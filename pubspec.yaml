@@ -1,7 +1,7 @@
 name: flauncher
 description: Flutter-based Android TV launcher.
 
-version: 2.9.1+77
+version: 2.9.2+78
 
 environment:
   sdk: ">=3.4.3"

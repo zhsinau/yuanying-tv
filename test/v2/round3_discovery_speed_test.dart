@@ -95,6 +95,34 @@ class Controller extends base.Controller {
           stagger: Duration.zero, searchTimeout: const Duration(seconds: 10));
 }
 
+/// 120 shares ahead of the live one: gone, or open but empty.
+class Many implements SearchProvider {
+  @override
+  String get id => 'many';
+  @override
+  Future<List<SearchResource>> search(SearchQuery q, {Cancellation? cancellation}) async => [
+        for (var i = 0; i < 120; i++)
+          res(ShareCandidate(shareId: 'front-$i', name: '嫁金钗 2026 4K DV 高码'), id),
+        res(liveShare, id),
+      ];
+}
+
+class ManyApi extends Api {
+  final bool gone;
+  ManyApi({required this.gone});
+  @override
+  Future<SerialDirectoryListing> listSerialDirectory(
+      ShareCandidate s, String parent, String path, Cancellation t,
+      {int maxPages = 4}) async {
+    if (!s.shareId.startsWith('front-')) {
+      return super.listSerialDirectory(s, parent, path, t, maxPages: maxPages);
+    }
+    reads.add(s.shareId);
+    if (gone) throw const PlaybackFailure('SHARE_NOT_FOUND');
+    return SerialDirectoryListing([]);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -187,4 +215,23 @@ void main() {
     smart.detachView(owner);
     c.dispose();
   });
+
+  for (final gone in [true, false]) {
+    test(gone ? 'dead shares do not use up the directory limit'
+        : 'the directory limit still holds for shares that open', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final api = ManyApi(gone: gone), memory = f.Memory();
+      await memory.write('${QuarkWorkspace.registryKey}:fixture-account', {'rootFid': 'root', 'jobs': {}});
+      final c = Controller(prefs, MovieWatchStateStore(prefs), api, memory, [Many()]);
+      final smart = SmartPreparationService(c, base.work, EpisodeBindingStore(prefs));
+      final owner = Object();
+      smart.attachView(owner);
+      await smart.discover(owner: owner);
+      expect(api.reads.length, gone ? 121 : 96);
+      expect(smart.choices.containsKey('1:1'), gone);
+      smart.detachView(owner);
+      c.dispose();
+    });
+  }
 }

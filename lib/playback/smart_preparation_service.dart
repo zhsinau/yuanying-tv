@@ -1263,6 +1263,9 @@ class SmartPreparationService extends ChangeNotifier {
             t.check();
             if (e is PlaybackFailure && e.kind == 'SHARE_NOT_FOUND' && item.depth == 0) {
               // The share itself is gone: definitive, not a partial result.
+              // It read no directory, so it must not use up the limit: with 82
+              // dead links in front, 43 shares were never opened. Time still caps it.
+              directoryBudget++;
               dead.markDead(row.candidate.shareId);
               service.sourceHealth.recordShare(row.providerId, live: false);
               newlyDead++;
