@@ -1,0 +1,2562 @@
+[
+  {
+    "target": {
+      "contentId": "tmdb:movie:1084244",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "玩具总动员5",
+      "originalTitle": "Toy Story 5",
+      "trustedAliases": [
+        "Priča o igračkama 5",
+        "Oyuncaq Hekayəsi 5",
+        "玩具總動員5",
+        "反斗奇兵 5",
+        "Toy Story 5",
+        "Histoire de jouets 5",
+        "Oyuncak Hikayesi 5",
+        "ทอย สตอรี่ 5",
+        "Leikfangasaga 5",
+        "ທອຍ ສະຕໍຣີ 5",
+        "Приказна за играчките 5",
+        "Pukllanamanta Willakuy 5",
+        "Oýunjak hekaýasy 5",
+        "反斗奇兵5",
+        "玩具总动员5",
+        "Η Ιστορία των Παιχνιδιών 5",
+        "داستان اسباب‌ بازی ۵",
+        "История игрушек 5",
+        "Disney Pixar'dan: Oyuncak Hikayesi 5"
+      ],
+      "description": "胡迪、巴斯光年、翠斯等“元老级”玩具将跟随小主人邦妮的成长脚步，共同迎接数字时代下的全新挑战。随着无所不能的科技产品逐渐走进童年世界，一批充满科技感的崭新角色也随之重磅亮相：青蛙造型的智能平板小荷、憨态可掬的导航玩具小不丢、活力十足的抓拍好手小拍侠，以及自带笑点的臭屁小机灵。当身边的同龄朋友们开始沉浸在科技玩具带来的“电子陪伴”中，而玩具伙伴们也迎来了前所未有的生存难题：在屏幕占据注意力的时代，玩具的时代真的结束了吗？在“被取代”危机的当下，这群玩具伙伴还能否携手，帮助邦妮找回属于自己的真实友谊与快乐？",
+      "date": "2026-06-17",
+      "genres": [
+        "动画",
+        "家庭",
+        "喜剧",
+        "冒险"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "runtimeMinutes": 102,
+      "directors": [
+        "安德鲁·斯坦顿"
+      ],
+      "cast": [
+        "琼·库萨克",
+        "汤姆·汉克斯",
+        "蒂姆·艾伦",
+        "柯南·奥布莱恩",
+        "Scarlett Spears",
+        "格蕾塔·李",
+        "Shelby Rabara",
+        "Mykal-Michelle Harris"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 8.3,
+          "votes": 2497
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1084244",
+        "tmdbCollection": "10194"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/8IfNwMFlqggaZ5dcJo8t4QIaSPX.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/qjTqY5coNiz6sVtPng40IzltsoN.jpg",
+      "alternatePosters": [
+        "https://image.tmdb.org/t/p/w500/oo46YfPuMcV9t7KsTiaMVUVRjvJ.jpg"
+      ],
+      "year": 2026,
+      "case_index": 3
+    },
+    "shareHash": "c8079a076b",
+    "sourceTitle": "电影 玩具总动员5 (2026) 美国 动画 冒险4K",
+    "files": [
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "W‑玩‑J‑总‑D‑员 5",
+        "path": "/W‑玩‑J‑总‑D‑员 5",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "1080P&4K 英语中字 1-4合集 39GB",
+        "path": "/W‑玩‑J‑总‑D‑员 5/1080P&4K 英语中字 1-4合集 39GB",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "4KSDR自压官中+国粤英三语.mkv",
+        "path": "/W‑玩‑J‑总‑D‑员 5/4KSDR自压官中+国粤英三语.mkv",
+        "bytes": "9505733001",
+        "duration": "6107",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "90",
+        "main": "85",
+        "tier": "HQ-B",
+        "bitrate_mbps": "12.452245621090551",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "2026.4k内封中字.mkv",
+        "path": "/W‑玩‑J‑总‑D‑员 5/2026.4k内封中字.mkv",
+        "bytes": "17241569670",
+        "duration": "6107",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "90",
+        "main": "100",
+        "tier": "HQ-B",
+        "bitrate_mbps": "22.58597631570329",
+        "strict_media_ready": "True"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "2026.1080p.AMZN.WEB-DL.DDP5.1.H.264-KyoGo.中英双字.srt",
+        "path": "/W‑玩‑J‑总‑D‑员 5/2026.1080p.AMZN.WEB-DL.DDP5.1.H.264-KyoGo.中英双字.srt",
+        "bytes": "259698",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "2026.1080p.iTunes.WEB-DL.DDP.7.1.Atmos.H.264.官方繁中.srt",
+        "path": "/W‑玩‑J‑总‑D‑员 5/2026.1080p.iTunes.WEB-DL.DDP.7.1.Atmos.H.264.官方繁中.srt",
+        "bytes": "112158",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "90",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "2026.1080p.iTunes.WEB-DL.DDP.7.1.Atmos.H.264.官方港繁中.srt",
+        "path": "/W‑玩‑J‑总‑D‑员 5/2026.1080p.iTunes.WEB-DL.DDP.7.1.Atmos.H.264.官方港繁中.srt",
+        "bytes": "113646",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "90",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "2026.1080p.iTunes.WEB-DL.DDP.7.1.Atmos.H.264.官方简中.srt",
+        "path": "/W‑玩‑J‑总‑D‑员 5/2026.1080p.iTunes.WEB-DL.DDP.7.1.Atmos.H.264.官方简中.srt",
+        "bytes": "112155",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "90",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "🔥直接点我：获取资源文档，加V群，每天更新.md",
+        "path": "/W‑玩‑J‑总‑D‑员 5/🔥直接点我：获取资源文档，加V群，每天更新.md",
+        "bytes": "949",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "[玩具总动员2].Toy.Story.2.1999.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS",
+        "path": "/W‑玩‑J‑总‑D‑员 5/1080P&4K 英语中字 1-4合集 39GB/[玩具总动员2].Toy.Story.2.1999.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "[玩具总动员3].Toy.Story.3.2010.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS",
+        "path": "/W‑玩‑J‑总‑D‑员 5/1080P&4K 英语中字 1-4合集 39GB/[玩具总动员3].Toy.Story.3.2010.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "[玩具总动员4].Toy.Story.4.2019.BluRay.2160p.x265.10bit.HDR.3Audio.mUHD-FRDS",
+        "path": "/W‑玩‑J‑总‑D‑员 5/1080P&4K 英语中字 1-4合集 39GB/[玩具总动员4].Toy.Story.4.2019.BluRay.2160p.x265.10bit.HDR.3Audio.mUHD-FRDS",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "[玩具总动员].Toy.Story.1995.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS",
+        "path": "/W‑玩‑J‑总‑D‑员 5/1080P&4K 英语中字 1-4合集 39GB/[玩具总动员].Toy.Story.1995.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "Toy.Story.2.1999.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-Le.mkv",
+        "path": "/W‑玩‑J‑总‑D‑员 5/1080P&4K 英语中字 1-4合集 39GB/[玩具总动员2].Toy.Story.2.1999.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS/Toy.Story.2.1999.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-Le.mkv",
+        "bytes": "17179920904",
+        "duration": "5575",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "100",
+        "tier": "HQ-A",
+        "bitrate_mbps": "24.65280129721973",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "玩具总动员5",
+        "cheap_rank": "1",
+        "share_hash": "c8079a076b",
+        "filename": "Toy.Story.3.2010.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS.mkv",
+        "path": "/W‑玩‑J‑总‑D‑员 5/1080P&4K 英语中字 1-4合集 39GB/[玩具总动员3].Toy.Story.3.2010.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS/Toy.Story.3.2010.BluRay.2160p.x265.10bit.HDR.5Audios.mUHD-FRDS.mkv",
+        "bytes": "18273931917",
+        "duration": "6185",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "100",
+        "tier": "HQ-A",
+        "bitrate_mbps": "23.63645195408246",
+        "strict_media_ready": "False"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1377237",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "护肝人",
+      "originalTitle": "Runner",
+      "trustedAliases": [
+        "Entrega Al Límite",
+        "Ātrā piegāde",
+        "พี่บึ้ก… โคตรคน ชนนรก",
+        "护肝人",
+        "特種快遞"
+      ],
+      "description": "高端特种押运员汉克·马龙必须在三小时内，将一颗肝脏从洛杉矶国际机场运往圣巴巴拉的一家医院，用于一台紧急移植手术。受赠者是一名濒危的七岁女孩，她拥有全球极为罕见的血型。偏偏南加州最危险犯罪集团的头目，也急需这颗器官。",
+      "date": "2026-09-07",
+      "genres": [
+        "动作",
+        "喜剧"
+      ],
+      "countries": [
+        "美国",
+        "澳大利亚",
+        "英国"
+      ],
+      "runtimeMinutes": 97,
+      "directors": [
+        "斯科特·沃"
+      ],
+      "cast": [
+        "艾伦·瑞奇森",
+        "欧文·威尔逊",
+        "罗德里戈·桑托罗",
+        "莱拉·乔治",
+        "凯特·博克斯",
+        "佩塔 萨金特",
+        "Cecilia Toussaint",
+        "杰拉尔丁·黑克威尔"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 8.3,
+          "votes": 394
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1377237"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/bou3s9jCvcZ1iGPiYilD7C0LdLo.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/iXR79oKsLHwLno9jdzxxeFP21sy.jpg",
+      "alternatePosters": [],
+      "year": 2026,
+      "case_index": 5
+    },
+    "shareHash": "f0172750f6",
+    "sourceTitle": "2026动作片《护肝人》",
+    "files": [
+      {
+        "movie": "护肝人",
+        "cheap_rank": "2",
+        "share_hash": "f0172750f6",
+        "filename": "2026动作片《护肝人》",
+        "path": "/2026动作片《护肝人》",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "100",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "护肝人",
+        "cheap_rank": "2",
+        "share_hash": "f0172750f6",
+        "filename": "Runner.2026.1080p人工中英字幕.mp4",
+        "path": "/2026动作片《护肝人》/Runner.2026.1080p人工中英字幕.mp4",
+        "bytes": "3896126494",
+        "duration": "5926",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "100",
+        "main": "100",
+        "tier": "HQ-C",
+        "bitrate_mbps": "5.259705020587242",
+        "strict_media_ready": "True"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1377237",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "护肝人",
+      "originalTitle": "Runner",
+      "trustedAliases": [
+        "Entrega Al Límite",
+        "Ātrā piegāde",
+        "พี่บึ้ก… โคตรคน ชนนรก",
+        "护肝人",
+        "特種快遞"
+      ],
+      "description": "高端特种押运员汉克·马龙必须在三小时内，将一颗肝脏从洛杉矶国际机场运往圣巴巴拉的一家医院，用于一台紧急移植手术。受赠者是一名濒危的七岁女孩，她拥有全球极为罕见的血型。偏偏南加州最危险犯罪集团的头目，也急需这颗器官。",
+      "date": "2026-09-07",
+      "genres": [
+        "动作",
+        "喜剧"
+      ],
+      "countries": [
+        "美国",
+        "澳大利亚",
+        "英国"
+      ],
+      "runtimeMinutes": 97,
+      "directors": [
+        "斯科特·沃"
+      ],
+      "cast": [
+        "艾伦·瑞奇森",
+        "欧文·威尔逊",
+        "罗德里戈·桑托罗",
+        "莱拉·乔治",
+        "凯特·博克斯",
+        "佩塔 萨金特",
+        "Cecilia Toussaint",
+        "杰拉尔丁·黑克威尔"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 8.3,
+          "votes": 394
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1377237"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/bou3s9jCvcZ1iGPiYilD7C0LdLo.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/iXR79oKsLHwLno9jdzxxeFP21sy.jpg",
+      "alternatePosters": [],
+      "year": 2026,
+      "case_index": 5
+    },
+    "shareHash": "f384b0a371",
+    "sourceTitle": "2026动作片《护肝人》",
+    "files": [
+      {
+        "movie": "护肝人",
+        "cheap_rank": "1",
+        "share_hash": "f384b0a371",
+        "filename": "2026动作片《护肝人》",
+        "path": "/2026动作片《护肝人》",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "100",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "护肝人",
+        "cheap_rank": "1",
+        "share_hash": "f384b0a371",
+        "filename": "Runner.2026.1080p人工中英字幕.mp4",
+        "path": "/2026动作片《护肝人》/Runner.2026.1080p人工中英字幕.mp4",
+        "bytes": "3896126494",
+        "duration": "5926",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "100",
+        "main": "100",
+        "tier": "HQ-C",
+        "bitrate_mbps": "5.259705020587242",
+        "strict_media_ready": "True"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1391021",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "欢迎来龙餐馆",
+      "originalTitle": "欢迎来龙餐馆",
+      "trustedAliases": [
+        "Once Upon A Time in the Middle East",
+        "龍飯店へようこそ",
+        "歡迎來龍餐館",
+        "Once Upon a Time in the Middle East"
+      ],
+      "description": "徐福为养家还债远赴中东中餐馆当厨师，在当地结识了大堂经理马俊生。他们以地道中国风味广招八方来客，龙餐馆声名鹊起。然而随着战争爆发，当地形势急转直下，没有人能够独善其身，徐福和马俊生也不例外，他们的命运将何去何从？战火中的龙餐馆又将如何维系？",
+      "date": "2026-08-08",
+      "genres": [
+        "剧情",
+        "战争"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "runtimeMinutes": 140,
+      "directors": [
+        "文牧野"
+      ],
+      "cast": [
+        "沈腾",
+        "蒋奇明",
+        "奥马尔·谢里夫",
+        "李治廷",
+        "谢里夫·萨比",
+        "艾哈迈德·萨利姆",
+        "法鲁克·穆罕穆德",
+        "Russell Shealy"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 9.0,
+          "votes": 44
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1391021"
+      },
+      "popularity": {
+        "originalLanguage": "zh"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/2OJX7udqqpk5c82pXXdL2hnny0D.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/zr7om0GOLOcLo7SXMmNEG5rz6de.jpg",
+      "alternatePosters": [],
+      "year": 2026,
+      "case_index": 8
+    },
+    "shareHash": "997454dd11",
+    "sourceTitle": "欢迎来龙餐馆 (2026) 1080P WEB-DL AAC2.0 内嵌中英双字【3.7GB】沈腾/蒋奇明,",
+    "files": [
+      {
+        "movie": "欢迎来龙餐馆",
+        "cheap_rank": "2",
+        "share_hash": "997454dd11",
+        "filename": "H 歡迊涞龙爘館",
+        "path": "/H 歡迊涞龙爘館",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "欢迎来龙餐馆",
+        "cheap_rank": "2",
+        "share_hash": "997454dd11",
+        "filename": "#更多zi源_www.panws.net",
+        "path": "/H 歡迊涞龙爘館/#更多zi源_www.panws.net",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "欢迎来龙餐馆",
+        "cheap_rank": "2",
+        "share_hash": "997454dd11",
+        "filename": "易和谐，在线解压吧！",
+        "path": "/H 歡迊涞龙爘館/易和谐，在线解压吧！",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "欢迎来龙餐馆",
+        "cheap_rank": "2",
+        "share_hash": "997454dd11",
+        "filename": "#重要说明.txt",
+        "path": "/H 歡迊涞龙爘館/#重要说明.txt",
+        "bytes": "711",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "欢迎来龙餐馆",
+        "cheap_rank": "2",
+        "share_hash": "997454dd11",
+        "filename": "cover.png",
+        "path": "/H 歡迊涞龙爘館/cover.png",
+        "bytes": "1269740",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "欢迎来龙餐馆",
+        "cheap_rank": "2",
+        "share_hash": "997454dd11",
+        "filename": "龙餐.zip",
+        "path": "/H 歡迊涞龙爘館/龙餐.zip",
+        "bytes": "3955274195",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "欢迎来龙餐馆",
+        "cheap_rank": "2",
+        "share_hash": "997454dd11",
+        "filename": "Readme.md",
+        "path": "/H 歡迊涞龙爘館/Readme.md",
+        "bytes": "1181",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "欢迎来龙餐馆",
+        "cheap_rank": "2",
+        "share_hash": "997454dd11",
+        "filename": "网盘分享管家.exe",
+        "path": "/H 歡迊涞龙爘館/网盘分享管家.exe",
+        "bytes": "3492766",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1633056",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "八仙！",
+      "originalTitle": "八仙！",
+      "trustedAliases": [
+        "Bát Tiên! Truy Tìm Lưu Ly Đăng",
+        "All Wishes Come True",
+        "Todos los deseos se hacen realidad",
+        "Все желания исполнятся!",
+        "8 เซียน ขอให้จึ้ง!",
+        "All Wishes Come True!"
+      ],
+      "description": "“八仙”在成仙和成功之间选择了“成团”，在搞钱和搞事业之间选择了“搞事情”？！八个身份各异的凡人因不同机缘稀里糊涂凑在了蓬莱仙境，有人临时起意有人开团秒跟，开起道观过足了“神仙”瘾！面对蓬莱百姓主打一个“有求必应”，草台班子的外壳下却暗藏着“瞒天过海”的胆识。怎料一个惊天阴谋正悄咪咪朝他们砸过来，这场啼笑皆非的奇幻之旅，最终会走向何处呢？",
+      "date": "2026-07-10",
+      "genres": [
+        "喜剧",
+        "动画",
+        "奇幻",
+        "冒险"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "runtimeMinutes": 144,
+      "directors": [
+        "牟正洋"
+      ],
+      "cast": [
+        "陈浩",
+        "李绍哲",
+        "立冬",
+        "Huang Guo",
+        "Dong Tianyi",
+        "Yu Pengli",
+        "Huang Yushuo",
+        "张运气"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 7.9,
+          "votes": 28
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1633056"
+      },
+      "popularity": {
+        "originalLanguage": "zh"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/ds5F1KKB1co55NXqS5rpioWA4z1.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/lMK3FnMfQ9O3DiC7hi4J2XBzNf.jpg",
+      "alternatePosters": [],
+      "year": 2026,
+      "case_index": 9
+    },
+    "shareHash": "b5f17fe72d",
+    "sourceTitle": "八仙！ (2026)（1080P超清）【喜剧/动画/奇幻/冒险】正式版",
+    "files": [
+      {
+        "movie": "八仙！",
+        "cheap_rank": "3",
+        "share_hash": "b5f17fe72d",
+        "filename": "8丨x",
+        "path": "/8丨x",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "3",
+        "share_hash": "b5f17fe72d",
+        "filename": "I 合，集 I",
+        "path": "/8丨x/I 合，集 I",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "3",
+        "share_hash": "b5f17fe72d",
+        "filename": "仅供尝鲜，喜欢还请院线支持",
+        "path": "/8丨x/仅供尝鲜，喜欢还请院线支持",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "3",
+        "share_hash": "b5f17fe72d",
+        "filename": "All.Wishes.Come.True.2026.1080p.WEB-SCREENER.LEAKED.CLEAN.Chinese.DDP5.1.Audio.x264.CHS.mp4",
+        "path": "/8丨x/All.Wishes.Come.True.2026.1080p.WEB-SCREENER.LEAKED.CLEAN.Chinese.DDP5.1.Audio.x264.CHS.mp4",
+        "bytes": "4255290192",
+        "duration": "8597",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "100",
+        "main": "100",
+        "tier": "HQ-C",
+        "bitrate_mbps": "3.959790803303478",
+        "strict_media_ready": "True"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "3",
+        "share_hash": "b5f17fe72d",
+        "filename": "djwp.png",
+        "path": "/8丨x/djwp.png",
+        "bytes": "23647",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "3",
+        "share_hash": "b5f17fe72d",
+        "filename": "djwp.png",
+        "path": "/8丨x/I 合，集 I/djwp.png",
+        "bytes": "23647",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "3",
+        "share_hash": "b5f17fe72d",
+        "filename": "副业暴利赚钱网盘推广拉新赛道.docx",
+        "path": "/8丨x/I 合，集 I/副业暴利赚钱网盘推广拉新赛道.docx",
+        "bytes": "1055542",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "3",
+        "share_hash": "b5f17fe72d",
+        "filename": "副业暴利赚钱项目网盘拉新赛道.docx",
+        "path": "/8丨x/仅供尝鲜，喜欢还请院线支持/副业暴利赚钱项目网盘拉新赛道.docx",
+        "bytes": "1055542",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1633056",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "八仙！",
+      "originalTitle": "八仙！",
+      "trustedAliases": [
+        "Bát Tiên! Truy Tìm Lưu Ly Đăng",
+        "All Wishes Come True",
+        "Todos los deseos se hacen realidad",
+        "Все желания исполнятся!",
+        "8 เซียน ขอให้จึ้ง!",
+        "All Wishes Come True!"
+      ],
+      "description": "“八仙”在成仙和成功之间选择了“成团”，在搞钱和搞事业之间选择了“搞事情”？！八个身份各异的凡人因不同机缘稀里糊涂凑在了蓬莱仙境，有人临时起意有人开团秒跟，开起道观过足了“神仙”瘾！面对蓬莱百姓主打一个“有求必应”，草台班子的外壳下却暗藏着“瞒天过海”的胆识。怎料一个惊天阴谋正悄咪咪朝他们砸过来，这场啼笑皆非的奇幻之旅，最终会走向何处呢？",
+      "date": "2026-07-10",
+      "genres": [
+        "喜剧",
+        "动画",
+        "奇幻",
+        "冒险"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "runtimeMinutes": 144,
+      "directors": [
+        "牟正洋"
+      ],
+      "cast": [
+        "陈浩",
+        "李绍哲",
+        "立冬",
+        "Huang Guo",
+        "Dong Tianyi",
+        "Yu Pengli",
+        "Huang Yushuo",
+        "张运气"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 7.9,
+          "votes": 28
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1633056"
+      },
+      "popularity": {
+        "originalLanguage": "zh"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/ds5F1KKB1co55NXqS5rpioWA4z1.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/lMK3FnMfQ9O3DiC7hi4J2XBzNf.jpg",
+      "alternatePosters": [],
+      "year": 2026,
+      "case_index": 9
+    },
+    "shareHash": "eea88863ee",
+    "sourceTitle": "八仙！ (2026)（1080P超清）【喜剧/动画/奇幻/冒险】正式版",
+    "files": [
+      {
+        "movie": "八仙！",
+        "cheap_rank": "4",
+        "share_hash": "eea88863ee",
+        "filename": "8丨x",
+        "path": "/8丨x",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "4",
+        "share_hash": "eea88863ee",
+        "filename": "I 合，集 I",
+        "path": "/8丨x/I 合，集 I",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "4",
+        "share_hash": "eea88863ee",
+        "filename": "仅供尝鲜，喜欢还请院线支持",
+        "path": "/8丨x/仅供尝鲜，喜欢还请院线支持",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "4",
+        "share_hash": "eea88863ee",
+        "filename": "All.Wishes.Come.True.2026.1080p.WEB-SCREENER.LEAKED.CLEAN.Chinese.DDP5.1.Audio.x264.CHS.mp4",
+        "path": "/8丨x/All.Wishes.Come.True.2026.1080p.WEB-SCREENER.LEAKED.CLEAN.Chinese.DDP5.1.Audio.x264.CHS.mp4",
+        "bytes": "4255290192",
+        "duration": "8597",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "100",
+        "main": "100",
+        "tier": "HQ-C",
+        "bitrate_mbps": "3.959790803303478",
+        "strict_media_ready": "True"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "4",
+        "share_hash": "eea88863ee",
+        "filename": "djwp.png",
+        "path": "/8丨x/djwp.png",
+        "bytes": "23647",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "4",
+        "share_hash": "eea88863ee",
+        "filename": "djwp.png",
+        "path": "/8丨x/I 合，集 I/djwp.png",
+        "bytes": "23647",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "4",
+        "share_hash": "eea88863ee",
+        "filename": "副业暴利赚钱网盘推广拉新赛道.docx",
+        "path": "/8丨x/I 合，集 I/副业暴利赚钱网盘推广拉新赛道.docx",
+        "bytes": "1055542",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "八仙！",
+        "cheap_rank": "4",
+        "share_hash": "eea88863ee",
+        "filename": "副业暴利赚钱项目网盘拉新赛道.docx",
+        "path": "/8丨x/仅供尝鲜，喜欢还请院线支持/副业暴利赚钱项目网盘拉新赛道.docx",
+        "bytes": "1055542",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1318413",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "诺曼底72小时",
+      "originalTitle": "Pressure",
+      "trustedAliases": [
+        "A Pressão",
+        "Pressure",
+        "الضغط",
+        "D-diena. Pirms vētras",
+        "Niebo nad Normandią",
+        "Myrskyn ikkuna",
+        "诺曼底72小时",
+        "諾曼第風暴"
+      ],
+      "description": "1944年，诺曼底登陆进入最后72小时，盟军大规模登陆部队已经集结完毕，一切准备就绪，唯独难以预测的天气成为决定行动成败的关键。气象学家詹姆斯·斯塔格上校根据自己的判断预警风暴即将来临，但推迟行动同样可能导致盟军部署暴露。面对来自盟军高层的巨大压力，斯塔格必须坚持自己的气象判断，而最终决定权则掌握在盟军最高司令德怀特·艾森豪威尔手中。数十万将士的安危与诺曼底登陆的成败，都悬于这场与时间和天气的艰难博弈之中……",
+      "date": "2026-05-28",
+      "genres": [
+        "惊悚",
+        "历史",
+        "战争"
+      ],
+      "countries": [
+        "英国",
+        "法国"
+      ],
+      "runtimeMinutes": 101,
+      "directors": [
+        "安东尼·马拉斯"
+      ],
+      "cast": [
+        "安德鲁·斯科特",
+        "布兰登·费舍",
+        "凯瑞·康顿",
+        "克里斯·梅西纳",
+        "戴米恩·路易斯",
+        "塔姆馨·托波尔斯基",
+        "糾糾·馬卡里",
+        "罗伯特·奥尼尔"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 7.7,
+          "votes": 491
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1318413"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/u0H4gCQLZ9WB73PE1zRbkD18HRu.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/apfyLCPVFttB8oXcsLJ7q0NSFLx.jpg",
+      "alternatePosters": [
+        "https://image.tmdb.org/t/p/w500/vNHIJncQMkFsDdgzAbg1lcgPfyg.jpg"
+      ],
+      "year": 2026,
+      "case_index": 1
+    },
+    "shareHash": "3f0821f094",
+    "sourceTitle": "🗄 诺曼底72小时 Pressure (2026) 外挂精修中字.1080p.AMZN.WEB-DL.DDP5.1.H.264.Atmos.mp4 （ 6.9G ）",
+    "files": [
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "2",
+        "share_hash": "3f0821f094",
+        "filename": "抢滩登陆 （2026）",
+        "path": "/抢滩登陆 （2026）",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "15",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "2",
+        "share_hash": "3f0821f094",
+        "filename": "没有就是河蟹了，看其他盘",
+        "path": "/抢滩登陆 （2026）/没有就是河蟹了，看其他盘",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "15",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "2",
+        "share_hash": "3f0821f094",
+        "filename": "P.2026.1080p.AMZN.WEB-DL.DDP5.1.H.264.Atmos-HamiltonShare.srt",
+        "path": "/抢滩登陆 （2026）/P.2026.1080p.AMZN.WEB-DL.DDP5.1.H.264.Atmos-HamiltonShare.srt",
+        "bytes": "88570",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "15",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1318413",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "诺曼底72小时",
+      "originalTitle": "Pressure",
+      "trustedAliases": [
+        "A Pressão",
+        "Pressure",
+        "الضغط",
+        "D-diena. Pirms vētras",
+        "Niebo nad Normandią",
+        "Myrskyn ikkuna",
+        "诺曼底72小时",
+        "諾曼第風暴"
+      ],
+      "description": "1944年，诺曼底登陆进入最后72小时，盟军大规模登陆部队已经集结完毕，一切准备就绪，唯独难以预测的天气成为决定行动成败的关键。气象学家詹姆斯·斯塔格上校根据自己的判断预警风暴即将来临，但推迟行动同样可能导致盟军部署暴露。面对来自盟军高层的巨大压力，斯塔格必须坚持自己的气象判断，而最终决定权则掌握在盟军最高司令德怀特·艾森豪威尔手中。数十万将士的安危与诺曼底登陆的成败，都悬于这场与时间和天气的艰难博弈之中……",
+      "date": "2026-05-28",
+      "genres": [
+        "惊悚",
+        "历史",
+        "战争"
+      ],
+      "countries": [
+        "英国",
+        "法国"
+      ],
+      "runtimeMinutes": 101,
+      "directors": [
+        "安东尼·马拉斯"
+      ],
+      "cast": [
+        "安德鲁·斯科特",
+        "布兰登·费舍",
+        "凯瑞·康顿",
+        "克里斯·梅西纳",
+        "戴米恩·路易斯",
+        "塔姆馨·托波尔斯基",
+        "糾糾·馬卡里",
+        "罗伯特·奥尼尔"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 7.7,
+          "votes": 491
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1318413"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/u0H4gCQLZ9WB73PE1zRbkD18HRu.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/apfyLCPVFttB8oXcsLJ7q0NSFLx.jpg",
+      "alternatePosters": [
+        "https://image.tmdb.org/t/p/w500/vNHIJncQMkFsDdgzAbg1lcgPfyg.jpg"
+      ],
+      "year": 2026,
+      "case_index": 1
+    },
+    "shareHash": "5b1af87fa4",
+    "sourceTitle": "【电影】 诺曼底72小时 (2026) 【英/法/美】 【历史 战争】 【中英字幕】 【流媒体正式版】 【更新4K高码】",
+    "files": [
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "N-诺-M-底-72-X-时",
+        "path": "/N-诺-M-底-72-X-时",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "没有就是河蟹了",
+        "path": "/N-诺-M-底-72-X-时/没有就是河蟹了",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "没有就是河蟹了，看其他盘",
+        "path": "/N-诺-M-底-72-X-时/没有就是河蟹了，看其他盘",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "🔥点我！获取更多资源，每天更新！",
+        "path": "/N-诺-M-底-72-X-时/🔥点我！获取更多资源，每天更新！",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "2026.1080p.AMZN.WEB-DL.DDP5.1.H264.MP4-BEN.THE.MEN.torrent",
+        "path": "/N-诺-M-底-72-X-时/2026.1080p.AMZN.WEB-DL.DDP5.1.H264.MP4-BEN.THE.MEN.torrent",
+        "bytes": "42939",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "2026.2026.1080p.AMZN.WEB-DL.DDP5.1.H.264-KyoGo.torrent",
+        "path": "/N-诺-M-底-72-X-时/2026.2026.1080p.AMZN.WEB-DL.DDP5.1.H.264-KyoGo.torrent",
+        "bytes": "137482",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "90",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "2026.2160p.WEB-DL.DV.HDR.H.265.DDP5.1.Atmos-HamiltonShare.srt",
+        "path": "/N-诺-M-底-72-X-时/2026.2160p.WEB-DL.DV.HDR.H.265.DDP5.1.Atmos-HamiltonShare.srt",
+        "bytes": "126376",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "90",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "精修双语字幕.ass",
+        "path": "/N-诺-M-底-72-X-时/精修双语字幕.ass",
+        "bytes": "172029",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "简中.srt",
+        "path": "/N-诺-M-底-72-X-时/简中.srt",
+        "bytes": "97082",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "简中英.srt",
+        "path": "/N-诺-M-底-72-X-时/简中英.srt",
+        "bytes": "141903",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "P.2026.1080p.AMZN.WEB-DL.DDP5.1.H.264.Atmos.srt",
+        "path": "/N-诺-M-底-72-X-时/P.2026.1080p.AMZN.WEB-DL.DDP5.1.H.264.Atmos.srt",
+        "bytes": "88570",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "90",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "Pressure 2026 2160p ìT WEB DL DDP5.1 Atmos DV HDR H.265-WarRunsOnWeather.mkv.torrent",
+        "path": "/N-诺-M-底-72-X-时/Pressure 2026 2160p ìT WEB DL DDP5.1 Atmos DV HDR H.265-WarRunsOnWeather.mkv.torrent",
+        "bytes": "22850",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "100",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "Pressure.2026.1080p.WEB.h264-ETHEL.torrent",
+        "path": "/N-诺-M-底-72-X-时/Pressure.2026.1080p.WEB.h264-ETHEL.torrent",
+        "bytes": "13960",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "100",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "🔥直接点我：获取资源文档，加V群，每天更新.md",
+        "path": "/N-诺-M-底-72-X-时/🔥直接点我：获取资源文档，加V群，每天更新.md",
+        "bytes": "1241",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "🔥 新用户手机端转存文件领取1TB+每日领取容量【图文指引】.png",
+        "path": "/N-诺-M-底-72-X-时/🔥点我！获取更多资源，每天更新！/🔥 新用户手机端转存文件领取1TB+每日领取容量【图文指引】.png",
+        "bytes": "2727323",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "1",
+        "share_hash": "5b1af87fa4",
+        "filename": "🔥直接点我：获取资源文档，加V群，每天更新.md",
+        "path": "/N-诺-M-底-72-X-时/🔥点我！获取更多资源，每天更新！/🔥直接点我：获取资源文档，加V群，每天更新.md",
+        "bytes": "1241",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1318413",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "诺曼底72小时",
+      "originalTitle": "Pressure",
+      "trustedAliases": [
+        "A Pressão",
+        "Pressure",
+        "الضغط",
+        "D-diena. Pirms vētras",
+        "Niebo nad Normandią",
+        "Myrskyn ikkuna",
+        "诺曼底72小时",
+        "諾曼第風暴"
+      ],
+      "description": "1944年，诺曼底登陆进入最后72小时，盟军大规模登陆部队已经集结完毕，一切准备就绪，唯独难以预测的天气成为决定行动成败的关键。气象学家詹姆斯·斯塔格上校根据自己的判断预警风暴即将来临，但推迟行动同样可能导致盟军部署暴露。面对来自盟军高层的巨大压力，斯塔格必须坚持自己的气象判断，而最终决定权则掌握在盟军最高司令德怀特·艾森豪威尔手中。数十万将士的安危与诺曼底登陆的成败，都悬于这场与时间和天气的艰难博弈之中……",
+      "date": "2026-05-28",
+      "genres": [
+        "惊悚",
+        "历史",
+        "战争"
+      ],
+      "countries": [
+        "英国",
+        "法国"
+      ],
+      "runtimeMinutes": 101,
+      "directors": [
+        "安东尼·马拉斯"
+      ],
+      "cast": [
+        "安德鲁·斯科特",
+        "布兰登·费舍",
+        "凯瑞·康顿",
+        "克里斯·梅西纳",
+        "戴米恩·路易斯",
+        "塔姆馨·托波尔斯基",
+        "糾糾·馬卡里",
+        "罗伯特·奥尼尔"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 7.7,
+          "votes": 491
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1318413"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/u0H4gCQLZ9WB73PE1zRbkD18HRu.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/apfyLCPVFttB8oXcsLJ7q0NSFLx.jpg",
+      "alternatePosters": [
+        "https://image.tmdb.org/t/p/w500/vNHIJncQMkFsDdgzAbg1lcgPfyg.jpg"
+      ],
+      "year": 2026,
+      "case_index": 1
+    },
+    "shareHash": "fba755ae01",
+    "sourceTitle": "🎬 ✅【诺曼底72小时  (2026)】【4k-HDR】【中文字幕】",
+    "files": [
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "3",
+        "share_hash": "fba755ae01",
+        "filename": "诺曼D72X时 (2026)",
+        "path": "/诺曼D72X时 (2026)",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "90",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "3",
+        "share_hash": "fba755ae01",
+        "filename": "简中.srt",
+        "path": "/诺曼D72X时 (2026)/简中.srt",
+        "bytes": "97082",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "90",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "诺曼底72小时",
+        "cheap_rank": "3",
+        "share_hash": "fba755ae01",
+        "filename": "简中英.srt",
+        "path": "/诺曼D72X时 (2026)/简中英.srt",
+        "bytes": "141903",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "90",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:969681",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "蜘蛛侠：崭新之日",
+      "originalTitle": "Spider-Man: Brand New Day",
+      "trustedAliases": [
+        "Spider-Man 4",
+        "스파이더맨 4",
+        "Homem-Aranha 4",
+        "ספיידרמן 4",
+        "Человек-паук 4",
+        "មនុស្សពីងពាង: ថ្ងៃថ្មីសន្លាង",
+        "Marvel Studios' Spider-Man: Brand New Day",
+        "蜘蛛侠4",
+        "ສະໄປເດີ-ແມນ: ແບນ ນິວ ເດ",
+        "Hörümçək Adam: Tamamilə Yeni Gün",
+        "স্পাইডার-ম্যান: ব্র্যান্ড নিউ ডে",
+        "ספיידרמן:יום חדש דנדש",
+        "Человек-паук КВМ 4",
+        "مرد عنکبوتی : روز کاملاً جدید",
+        "اسپایدر من : روز کاملاً جدید",
+        "Spider-Man: un nuevo día",
+        "Spider-Man - Brand New Day",
+        "蜘蛛侠：崭新之日",
+        "蜘蛛人：重生日",
+        "蜘蛛俠：英雄重生"
+      ],
+      "description": "全世界已经忘记了彼得·帕克的存在。失去曾经的朋友、爱人与家人后，他选择独自留在纽约，将全部生活投入打击犯罪，成为一名真正的全职蜘蛛侠。数年过去，日复一日的战斗和孤独让彼得承受着越来越沉重的压力，而他的身体也开始发生无法解释的异常变化。与此同时，一股难以察觉的新威胁正在城市中悄然蔓延。为了阻止危机继续扩大，彼得必须在自己逐渐失控的变化与这名甚至无法被看见的敌人之间寻找新的战斗方式，也再次面对那些他以为已经彻底放下的过去……",
+      "date": "2026-07-29",
+      "genres": [
+        "科幻",
+        "动作",
+        "冒险"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "runtimeMinutes": 145,
+      "directors": [
+        "德斯汀·丹尼尔·克雷顿"
+      ],
+      "cast": [
+        "汤姆·赫兰德",
+        "赞达亚·科尔曼",
+        "马克·鲁法洛",
+        "乔·博恩瑟",
+        "雅各布·贝塔隆",
+        "萨迪·辛克",
+        "弗洛伦丝·皮尤",
+        "丽莎·科伦-萨亚斯"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 8.11,
+          "votes": 3577
+        }
+      ],
+      "providerIds": {
+        "tmdb": "969681",
+        "tmdbCollection": "531241"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/zm6U98xC0dqaRJJjqoPjOmvt2Xu.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/eSvYccJm5ejJXFtJTqM2dIqrhK7.jpg",
+      "alternatePosters": [
+        "https://image.tmdb.org/t/p/w500/7AjIupf0lxNKNq0p8z36jv5ZpiJ.jpg"
+      ],
+      "year": 2026,
+      "case_index": 2
+    },
+    "shareHash": "6e6f3da893",
+    "sourceTitle": "《蜘蛛侠：崭新之日》夸克 迅雷网盘 4K 超清 2026 电影",
+    "files": [
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "2",
+        "share_hash": "6e6f3da893",
+        "filename": "蜘.朱.侠：崭.薪.之.日",
+        "path": "/蜘.朱.侠：崭.薪.之.日",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "80",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "2",
+        "share_hash": "6e6f3da893",
+        "filename": "2026.2160p.iT.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265.mkv",
+        "path": "/蜘.朱.侠：崭.薪.之.日/2026.2160p.iT.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265.mkv",
+        "bytes": "27162895738",
+        "duration": "8701",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "90",
+        "main": "100",
+        "tier": "HQ-A",
+        "bitrate_mbps": "24.9745047585335",
+        "strict_media_ready": "True"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "2",
+        "share_hash": "6e6f3da893",
+        "filename": "Spider-Man.Brand.New.Day.2026.1080p.AMZN.WEB-DL.DDP5.1.H.264.mkv",
+        "path": "/蜘.朱.侠：崭.薪.之.日/Spider-Man.Brand.New.Day.2026.1080p.AMZN.WEB-DL.DDP5.1.H.264.mkv",
+        "bytes": "9656512701",
+        "duration": "8701",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "100",
+        "main": "85",
+        "tier": "HQ-B",
+        "bitrate_mbps": "8.878531388116308",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "2",
+        "share_hash": "6e6f3da893",
+        "filename": "Spider-Man.Brand.New.Day.2026.2160p.iT.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265.mkv",
+        "path": "/蜘.朱.侠：崭.薪.之.日/Spider-Man.Brand.New.Day.2026.2160p.iT.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265.mkv",
+        "bytes": "27162894845",
+        "duration": "8701",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "100",
+        "main": "100",
+        "tier": "HQ-A",
+        "bitrate_mbps": "24.97450393747845",
+        "strict_media_ready": "False"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:969681",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "蜘蛛侠：崭新之日",
+      "originalTitle": "Spider-Man: Brand New Day",
+      "trustedAliases": [
+        "Spider-Man 4",
+        "스파이더맨 4",
+        "Homem-Aranha 4",
+        "ספיידרמן 4",
+        "Человек-паук 4",
+        "មនុស្សពីងពាង: ថ្ងៃថ្មីសន្លាង",
+        "Marvel Studios' Spider-Man: Brand New Day",
+        "蜘蛛侠4",
+        "ສະໄປເດີ-ແມນ: ແບນ ນິວ ເດ",
+        "Hörümçək Adam: Tamamilə Yeni Gün",
+        "স্পাইডার-ম্যান: ব্র্যান্ড নিউ ডে",
+        "ספיידרמן:יום חדש דנדש",
+        "Человек-паук КВМ 4",
+        "مرد عنکبوتی : روز کاملاً جدید",
+        "اسپایدر من : روز کاملاً جدید",
+        "Spider-Man: un nuevo día",
+        "Spider-Man - Brand New Day",
+        "蜘蛛侠：崭新之日",
+        "蜘蛛人：重生日",
+        "蜘蛛俠：英雄重生"
+      ],
+      "description": "全世界已经忘记了彼得·帕克的存在。失去曾经的朋友、爱人与家人后，他选择独自留在纽约，将全部生活投入打击犯罪，成为一名真正的全职蜘蛛侠。数年过去，日复一日的战斗和孤独让彼得承受着越来越沉重的压力，而他的身体也开始发生无法解释的异常变化。与此同时，一股难以察觉的新威胁正在城市中悄然蔓延。为了阻止危机继续扩大，彼得必须在自己逐渐失控的变化与这名甚至无法被看见的敌人之间寻找新的战斗方式，也再次面对那些他以为已经彻底放下的过去……",
+      "date": "2026-07-29",
+      "genres": [
+        "科幻",
+        "动作",
+        "冒险"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "runtimeMinutes": 145,
+      "directors": [
+        "德斯汀·丹尼尔·克雷顿"
+      ],
+      "cast": [
+        "汤姆·赫兰德",
+        "赞达亚·科尔曼",
+        "马克·鲁法洛",
+        "乔·博恩瑟",
+        "雅各布·贝塔隆",
+        "萨迪·辛克",
+        "弗洛伦丝·皮尤",
+        "丽莎·科伦-萨亚斯"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 8.11,
+          "votes": 3577
+        }
+      ],
+      "providerIds": {
+        "tmdb": "969681",
+        "tmdbCollection": "531241"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/zm6U98xC0dqaRJJjqoPjOmvt2Xu.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/eSvYccJm5ejJXFtJTqM2dIqrhK7.jpg",
+      "alternatePosters": [
+        "https://image.tmdb.org/t/p/w500/7AjIupf0lxNKNq0p8z36jv5ZpiJ.jpg"
+      ],
+      "year": 2026,
+      "case_index": 2
+    },
+    "shareHash": "d919b9c3df",
+    "sourceTitle": "〖电影上线〗蜘蛛侠：崭新之日（2026）［DDP5.1］【4K HDR DV内封简繁英＆4K内嵌中英＆1080P内封官中＆1080P内嵌中英】［美国］［动作 / 科幻 / 冒险］",
+    "files": [
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "🐷4",
+        "path": "/🐷4",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "4K HDR DV【内封简繁】",
+        "path": "/🐷4/4K HDR DV【内封简繁】",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "4K【内嵌中英】",
+        "path": "/🐷4/4K【内嵌中英】",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "1080P【内封官中】",
+        "path": "/🐷4/1080P【内封官中】",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "1080P【内嵌中英】",
+        "path": "/🐷4/1080P【内嵌中英】",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "【尘湫Share】→防失联",
+        "path": "/🐷4/4K HDR DV【内封简繁】/【尘湫Share】→防失联",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "2026.2160p.iT.WEB-DL.DDP5.1.Atmos.HDR10P.H.265.mkv",
+        "path": "/🐷4/4K HDR DV【内封简繁】/2026.2160p.iT.WEB-DL.DDP5.1.Atmos.HDR10P.H.265.mkv",
+        "bytes": "27113199475",
+        "duration": "8701",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "90",
+        "main": "100",
+        "tier": "HQ-A",
+        "bitrate_mbps": "24.928812297437076",
+        "strict_media_ready": "True"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "区别就是字幕分 画中字幕＆画外字幕",
+        "path": "/🐷4/4K【内嵌中英】/区别就是字幕分 画中字幕＆画外字幕",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "4K内嵌官方纯白中英字幕版本.2026.HD2160P×265.AAC.English.CHS-ENG.星球4K压制组_2.mp4",
+        "path": "/🐷4/4K【内嵌中英】/4K内嵌官方纯白中英字幕版本.2026.HD2160P×265.AAC.English.CHS-ENG.星球4K压制组_2.mp4",
+        "bytes": "12955483930",
+        "duration": "8701",
+        "directory": "False",
+        "confidence": "AMBIGUOUS",
+        "disposition": "suspected",
+        "identity": "15",
+        "main": "85",
+        "tier": "HQ-C",
+        "bitrate_mbps": "11.911719508102518",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "虫4.2026.2160p.iT.WEB-DL.H.265.CHS-ENG.mp4",
+        "path": "/🐷4/4K【内嵌中英】/虫4.2026.2160p.iT.WEB-DL.H.265.CHS-ENG.mp4",
+        "bytes": "19890328289",
+        "duration": "8701",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "90",
+        "main": "85",
+        "tier": "HQ-A",
+        "bitrate_mbps": "18.28785499505804",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "虫虫4.2026.2160p中英字幕.mp4",
+        "path": "/🐷4/4K【内嵌中英】/虫虫4.2026.2160p中英字幕.mp4",
+        "bytes": "13062120162",
+        "duration": "8701",
+        "directory": "False",
+        "confidence": "AMBIGUOUS",
+        "disposition": "suspected",
+        "identity": "15",
+        "main": "85",
+        "tier": "HQ-B",
+        "bitrate_mbps": "12.009764543845534",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "【尘湫Share】→防失联",
+        "path": "/🐷4/1080P【内封官中】/【尘湫Share】→防失联",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "蜘蛛侠：崭新之日",
+        "cheap_rank": "1",
+        "share_hash": "d919b9c3df",
+        "filename": "2026.1080p.AMZN.WEB-DL.H264.DDP5.1.mkv",
+        "path": "/🐷4/1080P【内封官中】/2026.1080p.AMZN.WEB-DL.H264.DDP5.1.mkv",
+        "bytes": "9651928500",
+        "duration": "8701",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "90",
+        "main": "85",
+        "tier": "HQ-B",
+        "bitrate_mbps": "8.874316515343065",
+        "strict_media_ready": "False"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1423191",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "生化危机：爆发夜",
+      "originalTitle": "Resident Evil",
+      "trustedAliases": [
+        "Biohazard",
+        "เรสซิเดนท์ อีวิล",
+        "Resident Evil: Noche cero",
+        "ᱨᱮᱥᱤᱰᱮᱱᱴ ᱤᱵᱷᱟᱞ",
+        "惡靈古堡：爆發夜",
+        "生化危机：爆发夜",
+        "生化危機",
+        "生化危机系列"
+      ],
+      "description": "奉命奔赴浣熊市的医疗速递员布莱恩，意外深陷全城失控的病毒浩劫。浣熊市彻底沦陷，异变怪物横行肆虐、嗜血猎捕，身陷末日绝境的他，能否在这场惊魂噩梦中突围求生，搏出一线生机？",
+      "date": "2026-09-16",
+      "genres": [
+        "恐怖",
+        "科幻",
+        "冒险"
+      ],
+      "countries": [
+        "美国",
+        "德国",
+        "法国"
+      ],
+      "runtimeMinutes": 95,
+      "directors": [
+        "扎克·克雷格"
+      ],
+      "cast": [
+        "奥斯汀·艾布拉姆斯",
+        "保罗·沃尔特·豪瑟",
+        "卡莉·瑞斯",
+        "扎克·切利",
+        "Johnno Wilson",
+        "Shaun W. Loeser",
+        "扎克·克雷格",
+        "Emily Piggford"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 7.313,
+          "votes": 763
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1423191"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/5hipqbegcFQRISzRXZio8ud4Xrh.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/3icyRAqgakNcQn6aDVz9libFmBA.jpg",
+      "alternatePosters": [
+        "https://image.tmdb.org/t/p/w500/qMvRqzzDVfQpLi5ZoKwttTQdaJe.jpg"
+      ],
+      "year": 2026,
+      "case_index": 6
+    },
+    "shareHash": "37b9740e4a",
+    "sourceTitle": "生化危机爆发夜",
+    "files": [
+      {
+        "movie": "生化危机：爆发夜",
+        "cheap_rank": "2",
+        "share_hash": "37b9740e4a",
+        "filename": "生化危机爆发夜",
+        "path": "/生化危机爆发夜",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "100",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "生化危机：爆发夜",
+        "cheap_rank": "2",
+        "share_hash": "37b9740e4a",
+        "filename": "v2版【区】",
+        "path": "/生化危机爆发夜/v2版【区】",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "90",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "生化危机：爆发夜",
+        "cheap_rank": "2",
+        "share_hash": "37b9740e4a",
+        "filename": "Resident.Evil.2026.1080p.BestXZ.NEW.SOURCE.PROPER.HDTS.CLEAN.English.Line.Audio.x26.mp4",
+        "path": "/生化危机爆发夜/v2版【区】/Resident.Evil.2026.1080p.BestXZ.NEW.SOURCE.PROPER.HDTS.CLEAN.English.Line.Audio.x26.mp4",
+        "bytes": "2946061449",
+        "duration": "5189",
+        "directory": "False",
+        "confidence": "CONFIRMED",
+        "disposition": "confirmed",
+        "identity": "100",
+        "main": "100",
+        "tier": "HQ-C",
+        "bitrate_mbps": "4.542010328001542",
+        "strict_media_ready": "True"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1368337",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "奥德赛",
+      "originalTitle": "The Odyssey",
+      "trustedAliases": [
+        "האודיסיאה",
+        "Odysseen",
+        "奧德賽",
+        "Οδύσσεια",
+        "دی اوڈیسی",
+        "ادیسه",
+        "দ্য অডিচি",
+        "দ্য ওডিসি",
+        "Адысея",
+        "Odisseya",
+        "奥德赛"
+      ],
+      "description": "特洛伊战争之后，奥德修斯踏上返回伊萨卡的艰险归途，途中遭遇了诸如独眼巨人波吕斐摩斯、塞壬女妖和喀耳刻等神话生物。",
+      "date": "2026-07-15",
+      "genres": [
+        "冒险",
+        "动作",
+        "奇幻"
+      ],
+      "countries": [
+        "英国",
+        "美国"
+      ],
+      "runtimeMinutes": 173,
+      "directors": [
+        "克里斯托弗·诺兰"
+      ],
+      "cast": [
+        "马特·达蒙",
+        "汤姆·赫兰德",
+        "安妮·海瑟薇",
+        "罗伯特·帕丁森",
+        "希米什·帕特尔",
+        "查理兹·塞隆",
+        "约翰·雷吉扎莫",
+        "Travis Scott"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 8.0,
+          "votes": 4028
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1368337"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/Aj0Uykxj0vhwVsyrRJka0aM3SP1.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/bulFtfy3oBQtCnAMSi7g6DSSds3.jpg",
+      "alternatePosters": [],
+      "year": 2026,
+      "case_index": 7
+    },
+    "shareHash": "837ed2b24c",
+    "sourceTitle": "奥德赛（2026）1080P正式版 WEB-DL❤️",
+    "files": [
+      {
+        "movie": "奥德赛",
+        "cheap_rank": "1",
+        "share_hash": "837ed2b24c",
+        "filename": "A 奥丨白丨勺丨日丨西",
+        "path": "/A 奥丨白丨勺丨日丨西",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "奥德赛",
+        "cheap_rank": "1",
+        "share_hash": "837ed2b24c",
+        "filename": "disc.png",
+        "path": "/A 奥丨白丨勺丨日丨西/disc.png",
+        "bytes": "1174635",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "奥德赛",
+        "cheap_rank": "1",
+        "share_hash": "837ed2b24c",
+        "filename": "The Odyssey (2026) - 1080p WEB-DL H264 DDP 5.1.mkv",
+        "path": "/A 奥丨白丨勺丨日丨西/The Odyssey (2026) - 1080p WEB-DL H264 DDP 5.1.mkv",
+        "bytes": "4673211458",
+        "duration": "5163",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "100",
+        "main": "0",
+        "tier": "HQ-C",
+        "bitrate_mbps": "7.241079152430757",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "奥德赛",
+        "cheap_rank": "1",
+        "share_hash": "837ed2b24c",
+        "filename": "！！.png",
+        "path": "/A 奥丨白丨勺丨日丨西/！！.png",
+        "bytes": "101756",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      }
+    ]
+  },
+  {
+    "target": {
+      "contentId": "tmdb:movie:1368337",
+      "originatingProvider": "tmdb",
+      "type": "movie",
+      "isTv": false,
+      "title": "奥德赛",
+      "originalTitle": "The Odyssey",
+      "trustedAliases": [
+        "האודיסיאה",
+        "Odysseen",
+        "奧德賽",
+        "Οδύσσεια",
+        "دی اوڈیسی",
+        "ادیسه",
+        "দ্য অডিচি",
+        "দ্য ওডিসি",
+        "Адысея",
+        "Odisseya",
+        "奥德赛"
+      ],
+      "description": "特洛伊战争之后，奥德修斯踏上返回伊萨卡的艰险归途，途中遭遇了诸如独眼巨人波吕斐摩斯、塞壬女妖和喀耳刻等神话生物。",
+      "date": "2026-07-15",
+      "genres": [
+        "冒险",
+        "动作",
+        "奇幻"
+      ],
+      "countries": [
+        "英国",
+        "美国"
+      ],
+      "runtimeMinutes": 173,
+      "directors": [
+        "克里斯托弗·诺兰"
+      ],
+      "cast": [
+        "马特·达蒙",
+        "汤姆·赫兰德",
+        "安妮·海瑟薇",
+        "罗伯特·帕丁森",
+        "希米什·帕特尔",
+        "查理兹·塞隆",
+        "约翰·雷吉扎莫",
+        "Travis Scott"
+      ],
+      "ratings": [
+        {
+          "provider": "TMDB",
+          "value": 8.0,
+          "votes": 4028
+        }
+      ],
+      "providerIds": {
+        "tmdb": "1368337"
+      },
+      "popularity": {
+        "originalLanguage": "en"
+      },
+      "poster": "https://image.tmdb.org/t/p/w500/Aj0Uykxj0vhwVsyrRJka0aM3SP1.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w780/bulFtfy3oBQtCnAMSi7g6DSSds3.jpg",
+      "alternatePosters": [],
+      "year": 2026,
+      "case_index": 7
+    },
+    "shareHash": "038146705d",
+    "sourceTitle": "奥德赛（2026）1080P正式版 WEB-DL❤️",
+    "files": [
+      {
+        "movie": "奥德赛",
+        "cheap_rank": "3",
+        "share_hash": "038146705d",
+        "filename": "A 奥丨白丨勺丨日丨西",
+        "path": "/A 奥丨白丨勺丨日丨西",
+        "bytes": "0",
+        "duration": "0",
+        "directory": "True",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "奥德赛",
+        "cheap_rank": "3",
+        "share_hash": "038146705d",
+        "filename": "disc.png",
+        "path": "/A 奥丨白丨勺丨日丨西/disc.png",
+        "bytes": "1174635",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "奥德赛",
+        "cheap_rank": "3",
+        "share_hash": "038146705d",
+        "filename": "The Odyssey (2026) - 1080p WEB-DL H264 DDP 5.1.mkv",
+        "path": "/A 奥丨白丨勺丨日丨西/The Odyssey (2026) - 1080p WEB-DL H264 DDP 5.1.mkv",
+        "bytes": "4673211458",
+        "duration": "5163",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "100",
+        "main": "0",
+        "tier": "HQ-C",
+        "bitrate_mbps": "7.241079152430757",
+        "strict_media_ready": "False"
+      },
+      {
+        "movie": "奥德赛",
+        "cheap_rank": "3",
+        "share_hash": "038146705d",
+        "filename": "！！.png",
+        "path": "/A 奥丨白丨勺丨日丨西/！！.png",
+        "bytes": "101756",
+        "duration": "0",
+        "directory": "False",
+        "confidence": "REJECT",
+        "disposition": "rejected",
+        "identity": "0",
+        "main": "0",
+        "tier": "UNKNOWN",
+        "bitrate_mbps": "",
+        "strict_media_ready": "False"
+      }
+    ]
+  }
+]

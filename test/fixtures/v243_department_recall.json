@@ -1,0 +1,275 @@
+[
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791338043233,
+    "sessionId": "movie-2",
+    "provider": "site2",
+    "filename": "4K国粤双语.mkv",
+    "path": "/一个/4K国粤双语.mkv",
+    "bytes": 1529090248,
+    "duration": 6528.0,
+    "targetRuntimeMinutes": 109,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 85,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "一个部门的诞生 点击打开 一个部门的诞生 第1集",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [],
+    "normalizedPath": "一个4k国粤双语mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "一个部门的诞生",
+      "一個部門的誕生"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791338043237,
+    "sessionId": "movie-2",
+    "provider": "site2",
+    "filename": "YIGEBU.mp4",
+    "path": "/一个/YIGEBU.mp4",
+    "bytes": 15117075974,
+    "duration": 6528.0,
+    "targetRuntimeMinutes": 109,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 100,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "一个部门的诞生 点击打开 一个部门的诞生 第1集",
+    "resolution": null,
+    "quality": "UNKNOWN",
+    "reasons": [],
+    "normalizedPath": "一个yigebump4",
+    "titleProcessing": null,
+    "aliases": [
+      "一个部门的诞生",
+      "一個部門的誕生"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791338043295,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "Dog.Day.Evening.2026.2160p.WEB-DL.AAC2.0.2Audio.H265.mkv",
+    "path": "/Y①ɡЁ蔀мＥⓝdè...аⓝ貹 (2026)/Dog.Day.Evening.2026.2160p.WEB-DL.AAC2.0.2Audio.H265.mkv",
+    "bytes": 1529089559,
+    "duration": 6528.0,
+    "targetRuntimeMinutes": 109,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 15,
+    "main": 85,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "一个部门的诞生 一個部門的誕生 (2026) [4K.HDR] [国粤双语] [内嵌简中英]",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [
+      "UNKNOWN_ENGLISH_TITLE_REQUIRES_CONTEXT"
+    ],
+    "normalizedPath": "y蔀d貹2026dogdayevening20262160pwebdlaac202audioh265mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "一个部门的诞生",
+      "一個部門的誕生"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791338043304,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "Dog.Day.Evening.2026.2160p.WEB-DL.H265.HDR.DDP5.1.mkv",
+    "path": "/Y①ɡЁ蔀мＥⓝdè...аⓝ貹 (2026)/Dog.Day.Evening.2026.2160p.WEB-DL.H265.HDR.DDP5.1.mkv",
+    "bytes": 6414379562,
+    "duration": 6528.0,
+    "targetRuntimeMinutes": 109,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 15,
+    "main": 100,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "一个部门的诞生 一個部門的誕生 (2026) [4K.HDR] [国粤双语] [内嵌简中英]",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [
+      "UNKNOWN_ENGLISH_TITLE_REQUIRES_CONTEXT"
+    ],
+    "normalizedPath": "y蔀d貹2026dogdayevening20262160pwebdlh265hdrddp51mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "一个部门的诞生",
+      "一個部門的誕生"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791338051099,
+    "sessionId": "movie-2",
+    "provider": "site7",
+    "filename": "Dog.Day.Evening.2026.2160p.WEB-DL.AAC2.0.2Audio.H265.mkv",
+    "path": "/Y①ɡЁ蔀мＥⓝdè...аⓝ貹 (2026)/Dog.Day.Evening.2026.2160p.WEB-DL.AAC2.0.2Audio.H265.mkv",
+    "bytes": 1529089559,
+    "duration": 6528.0,
+    "targetRuntimeMinutes": 109,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 15,
+    "main": 85,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "一个部门的诞生 一個部門的誕生 (2026) [4K-HDR] [国粤双语] [内嵌简中英]",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [
+      "UNKNOWN_ENGLISH_TITLE_REQUIRES_CONTEXT"
+    ],
+    "normalizedPath": "y蔀d貹2026dogdayevening20262160pwebdlaac202audioh265mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "一个部门的诞生",
+      "一個部門的誕生"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791338051108,
+    "sessionId": "movie-2",
+    "provider": "site7",
+    "filename": "Dog.Day.Evening.2026.2160p.WEB-DL.H265.HDR.DDP5.1.mkv",
+    "path": "/Y①ɡЁ蔀мＥⓝdè...аⓝ貹 (2026)/Dog.Day.Evening.2026.2160p.WEB-DL.H265.HDR.DDP5.1.mkv",
+    "bytes": 6414379562,
+    "duration": 6528.0,
+    "targetRuntimeMinutes": 109,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 15,
+    "main": 100,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "一个部门的诞生 一個部門的誕生 (2026) [4K-HDR] [国粤双语] [内嵌简中英]",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [
+      "UNKNOWN_ENGLISH_TITLE_REQUIRES_CONTEXT"
+    ],
+    "normalizedPath": "y蔀d貹2026dogdayevening20262160pwebdlh265hdrddp51mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "一个部门的诞生",
+      "一個部門的誕生"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791338053294,
+    "sessionId": "movie-2",
+    "provider": "site7",
+    "filename": "2026.2160p.WEB-DL.HQ.HEVC.DDP 5.1-WF.mkv",
+    "path": "/T-一-个-咅阝-门-D-诞-S/2026.2160p.WEB-DL.HQ.HEVC.DDP 5.1-WF.mkv",
+    "bytes": 15098499507,
+    "duration": 6528.0,
+    "targetRuntimeMinutes": 109,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 90,
+    "main": 100,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "电影：「一个部门的诞生」[4K高码率][喜剧 犯罪][国粤双语][2026]",
+    "resolution": 2160,
+    "quality": "HQ-A",
+    "reasons": [
+      "SOURCE_YEAR_RUNTIME_NEUTRAL_FEATURE_FUSION"
+    ],
+    "normalizedPath": "t一个咅阝门d诞s20262160pwebdlhqhevcddp51wfmkv",
+    "titleProcessing": null,
+    "aliases": [
+      "一个部门的诞生",
+      "一個部門的誕生"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791338053302,
+    "sessionId": "movie-2",
+    "provider": "site7",
+    "filename": "Dog.Day.Evening.2026.2160p.WEB-DL.AAC2.0.2Audio.H265.mkv",
+    "path": "/T-一-个-咅阝-门-D-诞-S/Dog.Day.Evening.2026.2160p.WEB-DL.AAC2.0.2Audio.H265.mkv",
+    "bytes": 1529089559,
+    "duration": 6528.0,
+    "targetRuntimeMinutes": 109,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 15,
+    "main": 85,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "电影：「一个部门的诞生」[4K高码率][喜剧 犯罪][国粤双语][2026]",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [
+      "UNKNOWN_ENGLISH_TITLE_REQUIRES_CONTEXT"
+    ],
+    "normalizedPath": "t一个咅阝门d诞sdogdayevening20262160pwebdlaac202audioh265mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "一个部门的诞生",
+      "一個部門的誕生"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791338087894,
+    "sessionId": "movie-2",
+    "provider": "site10",
+    "filename": "Dog Day Evening (2026) - 2160p WEB-DL HDR H265 DDP 5.1.mkv",
+    "path": "/一个–部门的DS (2026)/Dog Day Evening (2026) - 2160p WEB-DL HDR H265 DDP 5.1.mkv",
+    "bytes": 6414379562,
+    "duration": 6528.0,
+    "targetRuntimeMinutes": 109,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 90,
+    "main": 100,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "名称：一个部门的诞生(2026)【4K.HDR】【内嵌简英】【喜剧/犯罪】",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [
+      "MIXED_TITLE_SOURCE_RUNTIME_FUSION",
+      "SOURCE_YEAR_COHERENT_FEATURE_CONTEXT_FUSION",
+      "SOURCE_YEAR_RUNTIME_NEUTRAL_FEATURE_FUSION"
+    ],
+    "normalizedPath": "一个部门的ds2026dogdayevening20262160pwebdlhdrh265ddp51mkv",
+    "titleProcessing": "MIXED",
+    "aliases": [
+      "一个部门的诞生",
+      "一個部門的誕生"
+    ]
+  }
+]

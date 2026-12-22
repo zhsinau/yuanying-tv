@@ -1,0 +1,569 @@
+[
+  {
+    "contentId": "tmdb:movie:1318413",
+    "originatingProvider": "tmdb",
+    "type": "movie",
+    "isTv": false,
+    "title": "诺曼底72小时",
+    "originalTitle": "Pressure",
+    "trustedAliases": [
+      "A Pressão",
+      "Pressure",
+      "الضغط",
+      "D-diena. Pirms vētras",
+      "Niebo nad Normandią",
+      "Myrskyn ikkuna",
+      "诺曼底72小时",
+      "諾曼第風暴"
+    ],
+    "description": "1944年，诺曼底登陆进入最后72小时，盟军大规模登陆部队已经集结完毕，一切准备就绪，唯独难以预测的天气成为决定行动成败的关键。气象学家詹姆斯·斯塔格上校根据自己的判断预警风暴即将来临，但推迟行动同样可能导致盟军部署暴露。面对来自盟军高层的巨大压力，斯塔格必须坚持自己的气象判断，而最终决定权则掌握在盟军最高司令德怀特·艾森豪威尔手中。数十万将士的安危与诺曼底登陆的成败，都悬于这场与时间和天气的艰难博弈之中……",
+    "date": "2026-05-28",
+    "genres": [
+      "惊悚",
+      "历史",
+      "战争"
+    ],
+    "countries": [
+      "英国",
+      "法国"
+    ],
+    "runtimeMinutes": 101,
+    "directors": [
+      "安东尼·马拉斯"
+    ],
+    "cast": [
+      "安德鲁·斯科特",
+      "布兰登·费舍",
+      "凯瑞·康顿",
+      "克里斯·梅西纳",
+      "戴米恩·路易斯",
+      "塔姆馨·托波尔斯基",
+      "糾糾·馬卡里",
+      "罗伯特·奥尼尔"
+    ],
+    "ratings": [
+      {
+        "provider": "TMDB",
+        "value": 7.7,
+        "votes": 491
+      }
+    ],
+    "providerIds": {
+      "tmdb": "1318413"
+    },
+    "popularity": {
+      "originalLanguage": "en"
+    },
+    "poster": "https://image.tmdb.org/t/p/w500/u0H4gCQLZ9WB73PE1zRbkD18HRu.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w780/apfyLCPVFttB8oXcsLJ7q0NSFLx.jpg",
+    "alternatePosters": [
+      "https://image.tmdb.org/t/p/w500/vNHIJncQMkFsDdgzAbg1lcgPfyg.jpg"
+    ],
+    "year": 2026,
+    "case_index": 1
+  },
+  {
+    "contentId": "tmdb:movie:969681",
+    "originatingProvider": "tmdb",
+    "type": "movie",
+    "isTv": false,
+    "title": "蜘蛛侠：崭新之日",
+    "originalTitle": "Spider-Man: Brand New Day",
+    "trustedAliases": [
+      "Spider-Man 4",
+      "스파이더맨 4",
+      "Homem-Aranha 4",
+      "ספיידרמן 4",
+      "Человек-паук 4",
+      "មនុស្សពីងពាង: ថ្ងៃថ្មីសន្លាង",
+      "Marvel Studios' Spider-Man: Brand New Day",
+      "蜘蛛侠4",
+      "ສະໄປເດີ-ແມນ: ແບນ ນິວ ເດ",
+      "Hörümçək Adam: Tamamilə Yeni Gün",
+      "স্পাইডার-ম্যান: ব্র্যান্ড নিউ ডে",
+      "ספיידרמן:יום חדש דנדש",
+      "Человек-паук КВМ 4",
+      "مرد عنکبوتی : روز کاملاً جدید",
+      "اسپایدر من : روز کاملاً جدید",
+      "Spider-Man: un nuevo día",
+      "Spider-Man - Brand New Day",
+      "蜘蛛侠：崭新之日",
+      "蜘蛛人：重生日",
+      "蜘蛛俠：英雄重生"
+    ],
+    "description": "全世界已经忘记了彼得·帕克的存在。失去曾经的朋友、爱人与家人后，他选择独自留在纽约，将全部生活投入打击犯罪，成为一名真正的全职蜘蛛侠。数年过去，日复一日的战斗和孤独让彼得承受着越来越沉重的压力，而他的身体也开始发生无法解释的异常变化。与此同时，一股难以察觉的新威胁正在城市中悄然蔓延。为了阻止危机继续扩大，彼得必须在自己逐渐失控的变化与这名甚至无法被看见的敌人之间寻找新的战斗方式，也再次面对那些他以为已经彻底放下的过去……",
+    "date": "2026-07-29",
+    "genres": [
+      "科幻",
+      "动作",
+      "冒险"
+    ],
+    "countries": [
+      "美国"
+    ],
+    "runtimeMinutes": 145,
+    "directors": [
+      "德斯汀·丹尼尔·克雷顿"
+    ],
+    "cast": [
+      "汤姆·赫兰德",
+      "赞达亚·科尔曼",
+      "马克·鲁法洛",
+      "乔·博恩瑟",
+      "雅各布·贝塔隆",
+      "萨迪·辛克",
+      "弗洛伦丝·皮尤",
+      "丽莎·科伦-萨亚斯"
+    ],
+    "ratings": [
+      {
+        "provider": "TMDB",
+        "value": 8.11,
+        "votes": 3577
+      }
+    ],
+    "providerIds": {
+      "tmdb": "969681",
+      "tmdbCollection": "531241"
+    },
+    "popularity": {
+      "originalLanguage": "en"
+    },
+    "poster": "https://image.tmdb.org/t/p/w500/zm6U98xC0dqaRJJjqoPjOmvt2Xu.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w780/eSvYccJm5ejJXFtJTqM2dIqrhK7.jpg",
+    "alternatePosters": [
+      "https://image.tmdb.org/t/p/w500/7AjIupf0lxNKNq0p8z36jv5ZpiJ.jpg"
+    ],
+    "year": 2026,
+    "case_index": 2
+  },
+  {
+    "contentId": "tmdb:movie:1084244",
+    "originatingProvider": "tmdb",
+    "type": "movie",
+    "isTv": false,
+    "title": "玩具总动员5",
+    "originalTitle": "Toy Story 5",
+    "trustedAliases": [
+      "Priča o igračkama 5",
+      "Oyuncaq Hekayəsi 5",
+      "玩具總動員5",
+      "反斗奇兵 5",
+      "Toy Story 5",
+      "Histoire de jouets 5",
+      "Oyuncak Hikayesi 5",
+      "ทอย สตอรี่ 5",
+      "Leikfangasaga 5",
+      "ທອຍ ສະຕໍຣີ 5",
+      "Приказна за играчките 5",
+      "Pukllanamanta Willakuy 5",
+      "Oýunjak hekaýasy 5",
+      "反斗奇兵5",
+      "玩具总动员5",
+      "Η Ιστορία των Παιχνιδιών 5",
+      "داستان اسباب‌ بازی ۵",
+      "История игрушек 5",
+      "Disney Pixar'dan: Oyuncak Hikayesi 5"
+    ],
+    "description": "胡迪、巴斯光年、翠斯等“元老级”玩具将跟随小主人邦妮的成长脚步，共同迎接数字时代下的全新挑战。随着无所不能的科技产品逐渐走进童年世界，一批充满科技感的崭新角色也随之重磅亮相：青蛙造型的智能平板小荷、憨态可掬的导航玩具小不丢、活力十足的抓拍好手小拍侠，以及自带笑点的臭屁小机灵。当身边的同龄朋友们开始沉浸在科技玩具带来的“电子陪伴”中，而玩具伙伴们也迎来了前所未有的生存难题：在屏幕占据注意力的时代，玩具的时代真的结束了吗？在“被取代”危机的当下，这群玩具伙伴还能否携手，帮助邦妮找回属于自己的真实友谊与快乐？",
+    "date": "2026-06-17",
+    "genres": [
+      "动画",
+      "家庭",
+      "喜剧",
+      "冒险"
+    ],
+    "countries": [
+      "美国"
+    ],
+    "runtimeMinutes": 102,
+    "directors": [
+      "安德鲁·斯坦顿"
+    ],
+    "cast": [
+      "琼·库萨克",
+      "汤姆·汉克斯",
+      "蒂姆·艾伦",
+      "柯南·奥布莱恩",
+      "Scarlett Spears",
+      "格蕾塔·李",
+      "Shelby Rabara",
+      "Mykal-Michelle Harris"
+    ],
+    "ratings": [
+      {
+        "provider": "TMDB",
+        "value": 8.3,
+        "votes": 2497
+      }
+    ],
+    "providerIds": {
+      "tmdb": "1084244",
+      "tmdbCollection": "10194"
+    },
+    "popularity": {
+      "originalLanguage": "en"
+    },
+    "poster": "https://image.tmdb.org/t/p/w500/8IfNwMFlqggaZ5dcJo8t4QIaSPX.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w780/qjTqY5coNiz6sVtPng40IzltsoN.jpg",
+    "alternatePosters": [
+      "https://image.tmdb.org/t/p/w500/oo46YfPuMcV9t7KsTiaMVUVRjvJ.jpg"
+    ],
+    "year": 2026,
+    "case_index": 3
+  },
+  {
+    "contentId": "tmdb:movie:1546855",
+    "originatingProvider": "tmdb",
+    "type": "movie",
+    "isTv": false,
+    "title": "我，许可",
+    "originalTitle": "我，许可",
+    "trustedAliases": [
+      "两分钟的事",
+      "It's OK",
+      "我，許可"
+    ],
+    "description": "独自在外生活的年轻女孩许可正准备接受一场妇科手术，母亲胡春蓉却突然到来，打乱了她原本的生活计划。性格与观念截然不同的母女被迫住在同一屋檐下，从生活习惯到身体、婚恋与人生选择，积压已久的分歧也在朝夕相处中不断爆发。面对母亲根深蒂固的旧观念，许可不再一味妥协，而是开始用自己的方式进行一次次“反向教育”。然而在争吵与碰撞之外，她也逐渐看见了母亲隐藏已久的困惑与遗憾。一次意外开始的母女同居，让两个不同世代的女性第一次真正重新认识彼此，也开始学习如何为自己的人生作出选择……",
+    "date": "2026-03-21",
+    "genres": [
+      "剧情",
+      "喜剧"
+    ],
+    "countries": [
+      "中国大陆"
+    ],
+    "runtimeMinutes": 118,
+    "directors": [
+      "杨荔钠"
+    ],
+    "cast": [
+      "文淇",
+      "秦海璐",
+      "白客",
+      "李雪琴",
+      "牛莉",
+      "刘佳",
+      "啜妮",
+      "王和"
+    ],
+    "ratings": [
+      {
+        "provider": "TMDB",
+        "value": 6.4,
+        "votes": 16
+      }
+    ],
+    "providerIds": {
+      "tmdb": "1546855"
+    },
+    "popularity": {
+      "originalLanguage": "zh"
+    },
+    "poster": "https://image.tmdb.org/t/p/w500/udPLebC2Wys7LeMZyHT6dn6PsBw.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w780/zv83AJCPz9RngEPiWYTB5edPqkO.jpg",
+    "alternatePosters": [],
+    "year": 2026,
+    "case_index": 4
+  },
+  {
+    "contentId": "tmdb:movie:1377237",
+    "originatingProvider": "tmdb",
+    "type": "movie",
+    "isTv": false,
+    "title": "护肝人",
+    "originalTitle": "Runner",
+    "trustedAliases": [
+      "Entrega Al Límite",
+      "Ātrā piegāde",
+      "พี่บึ้ก… โคตรคน ชนนรก",
+      "护肝人",
+      "特種快遞"
+    ],
+    "description": "高端特种押运员汉克·马龙必须在三小时内，将一颗肝脏从洛杉矶国际机场运往圣巴巴拉的一家医院，用于一台紧急移植手术。受赠者是一名濒危的七岁女孩，她拥有全球极为罕见的血型。偏偏南加州最危险犯罪集团的头目，也急需这颗器官。",
+    "date": "2026-09-07",
+    "genres": [
+      "动作",
+      "喜剧"
+    ],
+    "countries": [
+      "美国",
+      "澳大利亚",
+      "英国"
+    ],
+    "runtimeMinutes": 97,
+    "directors": [
+      "斯科特·沃"
+    ],
+    "cast": [
+      "艾伦·瑞奇森",
+      "欧文·威尔逊",
+      "罗德里戈·桑托罗",
+      "莱拉·乔治",
+      "凯特·博克斯",
+      "佩塔 萨金特",
+      "Cecilia Toussaint",
+      "杰拉尔丁·黑克威尔"
+    ],
+    "ratings": [
+      {
+        "provider": "TMDB",
+        "value": 8.3,
+        "votes": 394
+      }
+    ],
+    "providerIds": {
+      "tmdb": "1377237"
+    },
+    "popularity": {
+      "originalLanguage": "en"
+    },
+    "poster": "https://image.tmdb.org/t/p/w500/bou3s9jCvcZ1iGPiYilD7C0LdLo.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w780/iXR79oKsLHwLno9jdzxxeFP21sy.jpg",
+    "alternatePosters": [],
+    "year": 2026,
+    "case_index": 5
+  },
+  {
+    "contentId": "tmdb:movie:1423191",
+    "originatingProvider": "tmdb",
+    "type": "movie",
+    "isTv": false,
+    "title": "生化危机：爆发夜",
+    "originalTitle": "Resident Evil",
+    "trustedAliases": [
+      "Biohazard",
+      "เรสซิเดนท์ อีวิล",
+      "Resident Evil: Noche cero",
+      "ᱨᱮᱥᱤᱰᱮᱱᱴ ᱤᱵᱷᱟᱞ",
+      "惡靈古堡：爆發夜",
+      "生化危机：爆发夜",
+      "生化危機",
+      "生化危机系列"
+    ],
+    "description": "奉命奔赴浣熊市的医疗速递员布莱恩，意外深陷全城失控的病毒浩劫。浣熊市彻底沦陷，异变怪物横行肆虐、嗜血猎捕，身陷末日绝境的他，能否在这场惊魂噩梦中突围求生，搏出一线生机？",
+    "date": "2026-09-16",
+    "genres": [
+      "恐怖",
+      "科幻",
+      "冒险"
+    ],
+    "countries": [
+      "美国",
+      "德国",
+      "法国"
+    ],
+    "runtimeMinutes": 95,
+    "directors": [
+      "扎克·克雷格"
+    ],
+    "cast": [
+      "奥斯汀·艾布拉姆斯",
+      "保罗·沃尔特·豪瑟",
+      "卡莉·瑞斯",
+      "扎克·切利",
+      "Johnno Wilson",
+      "Shaun W. Loeser",
+      "扎克·克雷格",
+      "Emily Piggford"
+    ],
+    "ratings": [
+      {
+        "provider": "TMDB",
+        "value": 7.313,
+        "votes": 763
+      }
+    ],
+    "providerIds": {
+      "tmdb": "1423191"
+    },
+    "popularity": {
+      "originalLanguage": "en"
+    },
+    "poster": "https://image.tmdb.org/t/p/w500/5hipqbegcFQRISzRXZio8ud4Xrh.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w780/3icyRAqgakNcQn6aDVz9libFmBA.jpg",
+    "alternatePosters": [
+      "https://image.tmdb.org/t/p/w500/qMvRqzzDVfQpLi5ZoKwttTQdaJe.jpg"
+    ],
+    "year": 2026,
+    "case_index": 6
+  },
+  {
+    "contentId": "tmdb:movie:1368337",
+    "originatingProvider": "tmdb",
+    "type": "movie",
+    "isTv": false,
+    "title": "奥德赛",
+    "originalTitle": "The Odyssey",
+    "trustedAliases": [
+      "האודיסיאה",
+      "Odysseen",
+      "奧德賽",
+      "Οδύσσεια",
+      "دی اوڈیسی",
+      "ادیسه",
+      "দ্য অডিচি",
+      "দ্য ওডিসি",
+      "Адысея",
+      "Odisseya",
+      "奥德赛"
+    ],
+    "description": "特洛伊战争之后，奥德修斯踏上返回伊萨卡的艰险归途，途中遭遇了诸如独眼巨人波吕斐摩斯、塞壬女妖和喀耳刻等神话生物。",
+    "date": "2026-07-15",
+    "genres": [
+      "冒险",
+      "动作",
+      "奇幻"
+    ],
+    "countries": [
+      "英国",
+      "美国"
+    ],
+    "runtimeMinutes": 173,
+    "directors": [
+      "克里斯托弗·诺兰"
+    ],
+    "cast": [
+      "马特·达蒙",
+      "汤姆·赫兰德",
+      "安妮·海瑟薇",
+      "罗伯特·帕丁森",
+      "希米什·帕特尔",
+      "查理兹·塞隆",
+      "约翰·雷吉扎莫",
+      "Travis Scott"
+    ],
+    "ratings": [
+      {
+        "provider": "TMDB",
+        "value": 8.0,
+        "votes": 4028
+      }
+    ],
+    "providerIds": {
+      "tmdb": "1368337"
+    },
+    "popularity": {
+      "originalLanguage": "en"
+    },
+    "poster": "https://image.tmdb.org/t/p/w500/Aj0Uykxj0vhwVsyrRJka0aM3SP1.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w780/bulFtfy3oBQtCnAMSi7g6DSSds3.jpg",
+    "alternatePosters": [],
+    "year": 2026,
+    "case_index": 7
+  },
+  {
+    "contentId": "tmdb:movie:1391021",
+    "originatingProvider": "tmdb",
+    "type": "movie",
+    "isTv": false,
+    "title": "欢迎来龙餐馆",
+    "originalTitle": "欢迎来龙餐馆",
+    "trustedAliases": [
+      "Once Upon A Time in the Middle East",
+      "龍飯店へようこそ",
+      "歡迎來龍餐館",
+      "Once Upon a Time in the Middle East"
+    ],
+    "description": "徐福为养家还债远赴中东中餐馆当厨师，在当地结识了大堂经理马俊生。他们以地道中国风味广招八方来客，龙餐馆声名鹊起。然而随着战争爆发，当地形势急转直下，没有人能够独善其身，徐福和马俊生也不例外，他们的命运将何去何从？战火中的龙餐馆又将如何维系？",
+    "date": "2026-08-08",
+    "genres": [
+      "剧情",
+      "战争"
+    ],
+    "countries": [
+      "中国大陆"
+    ],
+    "runtimeMinutes": 140,
+    "directors": [
+      "文牧野"
+    ],
+    "cast": [
+      "沈腾",
+      "蒋奇明",
+      "奥马尔·谢里夫",
+      "李治廷",
+      "谢里夫·萨比",
+      "艾哈迈德·萨利姆",
+      "法鲁克·穆罕穆德",
+      "Russell Shealy"
+    ],
+    "ratings": [
+      {
+        "provider": "TMDB",
+        "value": 9.0,
+        "votes": 44
+      }
+    ],
+    "providerIds": {
+      "tmdb": "1391021"
+    },
+    "popularity": {
+      "originalLanguage": "zh"
+    },
+    "poster": "https://image.tmdb.org/t/p/w500/2OJX7udqqpk5c82pXXdL2hnny0D.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w780/zr7om0GOLOcLo7SXMmNEG5rz6de.jpg",
+    "alternatePosters": [],
+    "year": 2026,
+    "case_index": 8
+  },
+  {
+    "contentId": "tmdb:movie:1633056",
+    "originatingProvider": "tmdb",
+    "type": "movie",
+    "isTv": false,
+    "title": "八仙！",
+    "originalTitle": "八仙！",
+    "trustedAliases": [
+      "Bát Tiên! Truy Tìm Lưu Ly Đăng",
+      "All Wishes Come True",
+      "Todos los deseos se hacen realidad",
+      "Все желания исполнятся!",
+      "8 เซียน ขอให้จึ้ง!",
+      "All Wishes Come True!"
+    ],
+    "description": "“八仙”在成仙和成功之间选择了“成团”，在搞钱和搞事业之间选择了“搞事情”？！八个身份各异的凡人因不同机缘稀里糊涂凑在了蓬莱仙境，有人临时起意有人开团秒跟，开起道观过足了“神仙”瘾！面对蓬莱百姓主打一个“有求必应”，草台班子的外壳下却暗藏着“瞒天过海”的胆识。怎料一个惊天阴谋正悄咪咪朝他们砸过来，这场啼笑皆非的奇幻之旅，最终会走向何处呢？",
+    "date": "2026-07-10",
+    "genres": [
+      "喜剧",
+      "动画",
+      "奇幻",
+      "冒险"
+    ],
+    "countries": [
+      "中国大陆"
+    ],
+    "runtimeMinutes": 144,
+    "directors": [
+      "牟正洋"
+    ],
+    "cast": [
+      "陈浩",
+      "李绍哲",
+      "立冬",
+      "Huang Guo",
+      "Dong Tianyi",
+      "Yu Pengli",
+      "Huang Yushuo",
+      "张运气"
+    ],
+    "ratings": [
+      {
+        "provider": "TMDB",
+        "value": 7.9,
+        "votes": 28
+      }
+    ],
+    "providerIds": {
+      "tmdb": "1633056"
+    },
+    "popularity": {
+      "originalLanguage": "zh"
+    },
+    "poster": "https://image.tmdb.org/t/p/w500/ds5F1KKB1co55NXqS5rpioWA4z1.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w780/lMK3FnMfQ9O3DiC7hi4J2XBzNf.jpg",
+    "alternatePosters": [],
+    "year": 2026,
+    "case_index": 9
+  }
+]

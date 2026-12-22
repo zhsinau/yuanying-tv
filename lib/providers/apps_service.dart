@@ -1,0 +1,1139 @@
+/*
+ * FLauncher
+ * Copyright (C) 2021  Étienne Fesser
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:collection';
+import 'package:collection/collection.dart' as collection;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:drift/drift.dart';
+import 'package:flauncher/database.dart';
+import 'package:flauncher/flauncher_channel.dart';
+import 'package:flutter/foundation.dart' hide Category;
+import 'package:flutter/widgets.dart';
+import 'package:pool/pool.dart';
+
+import '../models/app.dart';
+import '../models/category.dart';
+
+class AppsService extends ChangeNotifier {
+  final FLauncherChannel _fLauncherChannel;
+  final FLauncherDatabase _database;
+
+  bool _initialized = false;
+
+  List<LauncherSection> _launcherSections = List.empty(growable: true);
+  Map<String, App> _applications = Map();
+  Map<String, Uint8List> _iconCache = Map();
+  Map<String, Uint8List> _bannerCache = Map();
+
+  Map<int, Category> _categoriesById = Map();
+  Map<String, Category>? _categoriesByNameCache;
+  Category? _fallbackCategoryCache;
+
+  void _invalidateCategoryCache() {
+    _categoriesByNameCache = null;
+    _fallbackCategoryCache = null;
+  }
+
+  // Cached SharedPreferences instance to avoid repeated disk I/O
+  SharedPreferences? _prefs;
+  Future<SharedPreferences> get _prefsAsync async {
+    _prefs ??= await SharedPreferences.getInstance();
+    return _prefs!;
+  }
+
+  bool get initialized => _initialized;
+
+  String? _pendingReorderFocusPackage;
+  int? _pendingReorderFocusCategoryId;
+  int? _pendingReorderFocusIndex;
+  String? get pendingReorderFocusPackage => _pendingReorderFocusPackage;
+  int? get pendingReorderFocusCategoryId => _pendingReorderFocusCategoryId;
+  int? get pendingReorderFocusIndex => _pendingReorderFocusIndex;
+  void clearPendingReorderFocusPackage() {
+    _pendingReorderFocusPackage = null;
+    _pendingReorderFocusCategoryId = null;
+    _pendingReorderFocusIndex = null;
+  }
+
+  void setPendingReorderFocus(String packageName, int categoryId, int index) {
+    _pendingReorderFocusPackage = packageName;
+    _pendingReorderFocusCategoryId = categoryId;
+    _pendingReorderFocusIndex = index;
+  }
+
+  List<App> get applications => UnmodifiableListView(
+      _applications.values.sortedBy((application) => application.name));
+
+  List<LauncherSection> get launcherSections =>
+      List.unmodifiable(_launcherSections);
+  List<Category> get categories => _categoriesById.values
+      .map((category) => category.unmodifiable())
+      .toList(growable: false);
+
+  AppsService(this._fLauncherChannel, this._database) {
+    _init();
+  }
+
+  Future<void> _init() async {
+    await _refreshState(shouldNotifyListeners: false);
+    if (_database.wasCreated) {
+      await _initDefaultCategories();
+    } else {
+      await _mergeLegacyAppCategories();
+    }
+
+    _fLauncherChannel.addAppsChangedListener((event) async {
+      String? changedPackageName;
+      if (event.containsKey('packageName')) {
+        changedPackageName = event['packageName'];
+      } else if (event.containsKey('activityInfo')) {
+        changedPackageName = event['activityInfo']['packageName'];
+      }
+
+      if (changedPackageName != null) {
+        _iconCache.remove(changedPackageName);
+        _bannerCache.remove(changedPackageName);
+      }
+
+      switch (event["action"]) {
+        case "PACKAGE_ADDED":
+        case "PACKAGE_CHANGED":
+          Map<dynamic, dynamic> applicationInfo = event['activityInfo'];
+          await _database.persistApps([_buildAppCompanion(applicationInfo)]);
+
+          App newApp = App.fromSystem(applicationInfo);
+          App? existingApp = _applications[newApp.packageName];
+
+          if (existingApp != null) {
+            newApp.hidden = existingApp.hidden;
+            newApp.categoryOrders = Map.from(existingApp.categoryOrders);
+            for (int categoryId in newApp.categoryOrders.keys) {
+              final category = _categoriesById[categoryId];
+              if (category != null) {
+                int index = category.applications.indexOf(existingApp);
+                if (index != -1) {
+                  category.applications[index] = newApp;
+                } else {
+                  category.applications.add(newApp);
+                }
+              }
+            }
+            _applications[newApp.packageName] = newApp;
+          } else {
+            _applications[newApp.packageName] = newApp;
+            final targetCategory = _findTargetCategoryForNewApp();
+            if (targetCategory != null) {
+              await addToCategory(newApp, targetCategory,
+                  shouldNotifyListeners: false);
+            }
+          }
+          break;
+        case "PACKAGES_AVAILABLE":
+          List<dynamic> applicationsInfo = event["activitiesInfo"];
+          await _database
+              .persistApps((applicationsInfo).map(_buildAppCompanion));
+
+          for (Map<dynamic, dynamic> applicationInfo in applicationsInfo) {
+            App newApp = App.fromSystem(applicationInfo);
+            App? existingApp = _applications[newApp.packageName];
+
+            if (existingApp != null) {
+              newApp.hidden = existingApp.hidden;
+              newApp.categoryOrders = Map.from(existingApp.categoryOrders);
+              for (int categoryId in newApp.categoryOrders.keys) {
+                final category = _categoriesById[categoryId];
+                if (category != null) {
+                  int index = category.applications.indexOf(existingApp);
+                  if (index != -1) {
+                    category.applications[index] = newApp;
+                  } else {
+                    category.applications.add(newApp);
+                  }
+                }
+              }
+              _applications[newApp.packageName] = newApp;
+            } else {
+              _applications[newApp.packageName] = newApp;
+            }
+            _iconCache.remove(newApp.packageName);
+            _bannerCache.remove(newApp.packageName);
+          }
+          break;
+        case "PACKAGE_REMOVED":
+          String packageName = event['packageName'];
+          await _database.deleteApps([packageName]);
+
+          // Clear icon cache for removed app
+          _iconCache.remove(packageName);
+          _bannerCache.remove(packageName);
+
+          App? application = _applications.remove(packageName);
+
+          if (application != null) {
+            for (int categoryId in application.categoryOrders.keys) {
+              final category = _categoriesById[categoryId];
+              if (category != null) {
+                category.applications.remove(application);
+              }
+            }
+          }
+          break;
+      }
+
+      notifyListeners();
+    });
+
+    _initialized = true;
+    notifyListeners();
+
+    // Pre-cache icons for visible apps
+    _preCacheIcons();
+  }
+
+  Future<void> _preCacheIcons() async {
+    // Let the first frames and startup channel traffic finish first; icons are
+    // still fetched on demand by visible cards in the meantime.
+    await Future<void>.delayed(const Duration(seconds: 3));
+    // Only cache apps that are not hidden
+    final visibleApps =
+        _applications.values.where((app) => !app.hidden).toList();
+    final pool = Pool(10);
+    for (var app in visibleApps) {
+      // Don't await, let it run in background with concurrency limit
+      pool.withResource(() => getAppIcon(app.packageName));
+      // Also cache banner if it's likely to be needed soon
+      pool.withResource(() => getAppBanner(app.packageName));
+    }
+  }
+
+  AppsCompanion _buildAppCompanion(dynamic data) {
+    String? version = data["version"];
+    if (version == null) {
+      version = "";
+    }
+
+    return AppsCompanion(
+        packageName: Value(data["packageName"]),
+        name: Value(data["name"]),
+        version: Value(version),
+        hidden: const Value.absent());
+  }
+
+  Future<void> _initDefaultCategories() {
+    return _database.transaction(() async {
+      int categoryId = await addCategory("All Apps",
+          type: CategoryType.grid, shouldNotifyListeners: false);
+      if (_applications.isNotEmpty) {
+        await addAllToCategory(
+            _applications.values, _categoriesById[categoryId]!,
+            shouldNotifyListeners: false);
+      }
+
+      await addCategory("Favorites", shouldNotifyListeners: false);
+    });
+  }
+
+  /// Merge the old default sections transactionally; preserve custom categories,
+  /// Favorites, hidden flags, and the relative order of existing visible apps.
+  Future<void> _mergeLegacyAppCategories() async {
+    const legacyNames = {
+      'tv apps',
+      'tv applications',
+      'non-tv apps',
+      'non-tv applications',
+    };
+    final legacy = _launcherSections
+        .whereType<Category>()
+        .where(
+          (category) => legacyNames.contains(category.name.toLowerCase()),
+        )
+        .toList();
+    if (legacy.isEmpty) return;
+
+    await _database.transaction(() async {
+      final target = _categoriesById.values.firstWhereOrNull(
+            (category) => category.name.toLowerCase() == 'all apps',
+          ) ??
+          legacy.first;
+      await renameCategory(target, 'All Apps', shouldNotifyListeners: false);
+
+      final existing = _applications.values
+          .where(
+            (app) => app.categoryOrders.containsKey(target.id),
+          )
+          .map((app) => app.packageName)
+          .toSet();
+      final orderedApps = [
+        ...legacy.expand((category) => category.applications),
+        ..._applications.values
+      ];
+      final missing =
+          orderedApps.where((app) => existing.add(app.packageName)).toList();
+      await addAllToCategory(missing, target, shouldNotifyListeners: false);
+
+      for (final category
+          in legacy.where((category) => category.id != target.id)) {
+        await _database.deleteCategory(category.id);
+        _categoriesById.remove(category.id);
+        _launcherSections
+            .removeWhere((section) => identical(section, category));
+        for (final app in _applications.values) {
+          app.categoryOrders.remove(category.id);
+        }
+      }
+      _invalidateCategoryCache();
+      await persistSectionsOrder();
+    });
+  }
+
+  Future<void> refreshState() => _refreshState(shouldNotifyListeners: true);
+
+  Future<void> _refreshState({bool shouldNotifyListeners = true}) async {
+    Future<List<App>> appsFromDatabaseFuture = _database.getApplications();
+    Future<List<AppCategory>> appsCategoriesFuture =
+        _database.getAppsCategories();
+    Future<List<Category>> categoriesFuture = _database.getCategories();
+    Future<List<LauncherSpacer>> spacersFuture = _database.getLauncherSpacers();
+    List<Map<dynamic, dynamic>> appsFromSystem =
+        await _fLauncherChannel.getApplications();
+    Iterable<MapEntry<String, (Map, AppsCompanion)>> appEntries =
+        appsFromSystem.map((appFromSystem) => new MapEntry(
+            appFromSystem['packageName'],
+            (appFromSystem, _buildAppCompanion(appFromSystem))));
+    Map<String, (Map, AppsCompanion)> appsFromSystemByPackageName =
+        Map.fromEntries(appEntries);
+
+    List<App> appsFromDatabaseBefore = await appsFromDatabaseFuture;
+    final Set<String> knownPackageNames =
+        appsFromDatabaseBefore.map((a) => a.packageName).toSet();
+
+    final List<String> uninstalledPackageNames = knownPackageNames
+        .where((pkg) => !appsFromSystemByPackageName.containsKey(pkg))
+        .toList();
+    // An empty system list means the platform call failed (binder timeout,
+    // process restart); a TV always has launchable apps. Never treat that as
+    // "everything was uninstalled": it would delete hidden flags, favourites
+    // and category placement for every app.
+    if (uninstalledPackageNames.isNotEmpty && appsFromSystem.isNotEmpty) {
+      await _database.deleteApps(uninstalledPackageNames);
+    }
+
+    await _database.transaction(() async {
+      await _database.persistApps(
+          appsFromSystemByPackageName.values.map((record) => record.$2));
+    });
+
+    appsFromDatabaseFuture = _database.getApplications();
+
+    await Future.wait([
+      appsFromDatabaseFuture,
+      appsCategoriesFuture,
+      categoriesFuture,
+      spacersFuture
+    ]);
+
+    List<App> appsFromDatabase = await appsFromDatabaseFuture;
+    List<AppCategory> appsCategories = await appsCategoriesFuture;
+    List<Category> categories = await categoriesFuture;
+    List<LauncherSpacer> spacers = await spacersFuture;
+
+    _categoriesById = Map.fromEntries(
+        categories.map((category) => MapEntry(category.id, category)));
+    _invalidateCategoryCache();
+    _applications = Map.fromEntries(appsFromDatabase
+        .where((application) =>
+            appsFromSystemByPackageName.containsKey(application.packageName))
+        .map((application) => MapEntry(application.packageName, application)));
+
+    _launcherSections.clear();
+    _launcherSections.addAll(categories);
+    _launcherSections.addAll(spacers);
+    _launcherSections.sort((ls0, ls1) => ls0.order.compareTo(ls1.order));
+
+    Map<String, List<AppCategory>> appsCategoriesByPackage = {};
+    if (appsCategories.isNotEmpty) {
+      for (AppCategory appCategory in appsCategories) {
+        (appsCategoriesByPackage[appCategory.appPackageName] ??= [])
+            .add(appCategory);
+      }
+    }
+
+    final List<App> newAppsToCategorize = [];
+
+    for (App application in _applications.values) {
+      Map? applicationFromSystem =
+          appsFromSystemByPackageName[application.packageName]?.$1;
+
+      if (applicationFromSystem != null) {
+        if (applicationFromSystem.containsKey('action')) {
+          application.action = applicationFromSystem['action'];
+        }
+        if (applicationFromSystem.containsKey('sideloaded')) {
+          application.sideloaded = applicationFromSystem['sideloaded'];
+        }
+      }
+
+      if (_categoriesById.isNotEmpty) {
+        List<AppCategory>? currentApplicationCategories =
+            appsCategoriesByPackage[application.packageName];
+
+        if (currentApplicationCategories != null) {
+          for (AppCategory appCategory in currentApplicationCategories) {
+            final category = _categoriesById[appCategory.categoryId];
+            if (category != null) {
+              application.categoryOrders[category.id] = appCategory.order;
+              if (!application.hidden) {
+                category.applications.add(application);
+              }
+            }
+          }
+        } else if (!knownPackageNames.contains(application.packageName)) {
+          // This app was newly installed while the launcher was offline or rebooting.
+          // Existing apps with zero categories were intentionally removed by the user.
+          newAppsToCategorize.add(application);
+        }
+      }
+    }
+
+    if (newAppsToCategorize.isNotEmpty) {
+      await _assignCategoriesForNewApps(newAppsToCategorize);
+    }
+
+    for (Category category in _categoriesById.values) {
+      sortCategory(category);
+    }
+
+    if (shouldNotifyListeners) {
+      notifyListeners();
+    }
+  }
+
+  void sortCategory(Category category) {
+    if (category.sort == CategorySort.alphabetical) {
+      category.applications
+          .sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    } else if (category.sort == CategorySort.lastUsed) {
+      category.applications.sort((a, b) {
+        final aTime =
+            a.lastLaunchedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bTime =
+            b.lastLaunchedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bTime.compareTo(aTime); // Descending (newest first)
+      });
+    } else {
+      category.applications.sort((a, b) {
+        final aOrder = a.categoryOrders[category.id] ?? double.infinity;
+        final bOrder = b.categoryOrders[category.id] ?? double.infinity;
+        if (aOrder == bOrder) {
+          return a.packageName.compareTo(b.packageName);
+        }
+        return aOrder.compareTo(bOrder);
+      });
+    }
+  }
+
+  /// Assigns persisted category membership and manual order for newly installed apps
+  /// that are missing AppsCategories rows.
+  Future<void> _assignCategoriesForNewApps(Iterable<App> newApps) async {
+    if (newApps.isEmpty || _categoriesById.isEmpty) {
+      return;
+    }
+
+    final Map<int, List<App>> appsByCategoryId = {};
+    for (final app in newApps) {
+      final targetCategory = _findTargetCategoryForNewApp();
+      if (targetCategory == null) {
+        continue;
+      }
+      (appsByCategoryId[targetCategory.id] ??= []).add(app);
+    }
+
+    final List<AppsCategoriesCompanion> batch = [];
+    for (final entry in appsByCategoryId.entries) {
+      final category = _categoriesById[entry.key];
+      if (category == null) {
+        continue;
+      }
+
+      final sortedApps = List<App>.from(entry.value)
+        ..sort((a, b) => a.packageName.compareTo(b.packageName));
+      int nextOrder = await _database.nextAppCategoryOrder(category.id) ?? 0;
+
+      for (final app in sortedApps) {
+        batch.add(AppsCategoriesCompanion.insert(
+          categoryId: category.id,
+          appPackageName: app.packageName,
+          order: nextOrder,
+        ));
+        app.categoryOrders[category.id] = nextOrder;
+        if (!app.hidden) {
+          category.applications.add(app);
+        }
+        nextOrder++;
+      }
+    }
+
+    if (batch.isNotEmpty) {
+      await _database.insertAppsCategories(batch);
+    }
+  }
+
+  /// Finds the appropriate category for a newly installed app.
+  /// All newly installed apps share one category, regardless of launch intent.
+  Category? _findTargetCategoryForNewApp() {
+    if (_categoriesById.isEmpty) return null;
+
+    if (_categoriesByNameCache == null) {
+      _categoriesByNameCache = {};
+      for (var c in _categoriesById.values) {
+        _categoriesByNameCache!.putIfAbsent(c.name.toLowerCase(), () => c);
+      }
+      try {
+        _fallbackCategoryCache = _categoriesById.values.firstWhere(
+          (c) => c.name.toLowerCase() != 'favorites',
+          orElse: () => _categoriesById.values.first,
+        );
+      } catch (_) {
+        _fallbackCategoryCache = null;
+      }
+    }
+
+    return _categoriesByNameCache!['all apps'] ?? _fallbackCategoryCache;
+  }
+
+  Future<Uint8List> getAppBanner(String packageName) async {
+    if (_bannerCache.containsKey(packageName)) {
+      return _bannerCache[packageName]!;
+    }
+
+    try {
+      final prefs = await _prefsAsync;
+      final customBannerPath = prefs.getString('custom_banner_$packageName');
+      if (customBannerPath != null) {
+        final file = File(customBannerPath);
+        if (await file.exists()) {
+          final bytes = await file.readAsBytes();
+          _bannerCache[packageName] = bytes;
+          return bytes;
+        }
+      }
+    } on FileSystemException {
+      // File was deleted between check and read - clear stale reference
+      final prefs = await _prefsAsync;
+      await prefs.remove('custom_banner_$packageName');
+    } catch (_) {
+      // Ignore other errors reading custom banner
+    }
+
+    final bytes = await _fLauncherChannel.getApplicationBanner(packageName);
+    if (bytes.isNotEmpty) {
+      _bannerCache[packageName] = bytes;
+    }
+    return bytes;
+  }
+
+  Future<void> setCustomAppBanner(String packageName, String imagePath) async {
+    final prefs = await _prefsAsync;
+    await prefs.setString('custom_banner_$packageName', imagePath);
+    _bannerCache.remove(packageName);
+    notifyListeners();
+  }
+
+  Future<void> removeCustomAppBanner(String packageName) async {
+    final prefs = await _prefsAsync;
+    final customBannerPath = prefs.getString('custom_banner_$packageName');
+    if (customBannerPath != null) {
+      try {
+        await File(customBannerPath).delete();
+      } catch (_) {
+        // Ignore file deletion errors
+      }
+    }
+    await prefs.remove('custom_banner_$packageName');
+    _bannerCache.remove(packageName);
+    notifyListeners();
+  }
+
+  Future<bool> hasCustomBanner(String packageName) async {
+    final prefs = await _prefsAsync;
+    return prefs.containsKey('custom_banner_$packageName');
+  }
+
+  App? getApp(String packageName) => _applications[packageName];
+
+  Future<Uint8List> getAppIcon(String packageName) async {
+    if (_iconCache.containsKey(packageName)) {
+      return _iconCache[packageName]!;
+    }
+    final bytes = await _fLauncherChannel.getApplicationIcon(packageName);
+    if (bytes.isNotEmpty) {
+      _iconCache[packageName] = bytes;
+    }
+    return bytes;
+  }
+
+  Future<void> launchApp(App app) async {
+    // Dispatch the launch before database I/O and rebuilding the home screen.
+    if (app.action == null) {
+      await _fLauncherChannel.launchApp(app.packageName);
+    } else {
+      await _fLauncherChannel.launchActivityFromAction(app.action!);
+    }
+    app.lastLaunchedAt = DateTime.now();
+    await _database.updateApp(app.packageName,
+        AppsCompanion(lastLaunchedAt: Value(app.lastLaunchedAt)));
+    notifyListeners();
+  }
+
+  Future<void> openAppInfo(App app) =>
+      _fLauncherChannel.openAppInfo(app.packageName);
+
+  Future<void> uninstallApp(App app) =>
+      _fLauncherChannel.uninstallApp(app.packageName);
+
+  Future<void> openSettings() => _fLauncherChannel.openSettings();
+
+  Future<bool> isDefaultLauncher() => _fLauncherChannel.isDefaultLauncher();
+
+  Future<void> startAmbientMode() => _fLauncherChannel.startAmbientMode();
+
+  Future<void> addToCategory(App app, Category category,
+      {bool shouldNotifyListeners = true}) async {
+    await addAllToCategory([app], category,
+        shouldNotifyListeners: shouldNotifyListeners);
+  }
+
+  Future<void> addAllToCategory(Iterable<App> apps, Category category,
+      {bool shouldNotifyListeners = true}) async {
+    if (apps.isEmpty) return;
+
+    final categoryFound = _categoriesById[category.id];
+    if (categoryFound == null) return;
+
+    int nextOrder = await _database.nextAppCategoryOrder(categoryFound.id) ?? 0;
+    List<AppsCategoriesCompanion> batch = [];
+
+    for (final app in apps) {
+      batch.add(AppsCategoriesCompanion.insert(
+        categoryId: categoryFound.id,
+        appPackageName: app.packageName,
+        order: nextOrder,
+      ));
+      app.categoryOrders[categoryFound.id] = nextOrder;
+      if (!app.hidden &&
+          !categoryFound.applications.any(
+            (existing) => existing.packageName == app.packageName,
+          )) {
+        categoryFound.applications.add(app);
+      }
+      nextOrder++;
+    }
+
+    await _database.insertAppsCategories(batch);
+
+    sortCategory(
+        categoryFound); // also for new apps, which arrive without notify
+    if (shouldNotifyListeners) {
+      notifyListeners();
+    }
+  }
+
+  Future<void> removeFromCategory(App application, Category category) async {
+    await _database.deleteAppCategory(category.id, application.packageName);
+    final categoryFound = _categoriesById[category.id];
+    if (categoryFound != null) {
+      application.categoryOrders.remove(categoryFound.id);
+      categoryFound.applications.remove(application);
+
+      notifyListeners();
+    }
+  }
+
+  /// Auto-populates a category based on its special name
+  /// All Apps includes both TV and ordinary launchable applications.
+  Future<void> autoPopulateCategory(Category category) async {
+    // Get the actual category from internal map
+    if (!_categoriesById.containsKey(category.id)) {
+      return;
+    }
+    Category actualCategory = _categoriesById[category.id]!;
+
+    Iterable<App> appsToAdd;
+
+    switch (actualCategory.name) {
+      case 'All Apps':
+        appsToAdd = _applications.values.where((app) =>
+            !app.hidden && !app.categoryOrders.containsKey(actualCategory.id));
+        break;
+      default:
+        return; // Not a special category
+    }
+
+    await addAllToCategory(appsToAdd, actualCategory);
+  }
+
+  // === FAVORITES METHODS ===
+
+  /// Gets the Favorites category, creating it if it doesn't exist
+  Future<Category> getOrCreateFavoritesCategory() async {
+    // Look for existing Favorites category
+    Category? favorites = _categoriesById.values
+        .firstWhereOrNull((category) => category.name == 'Favorites');
+
+    if (favorites != null) {
+      return favorites;
+    }
+
+    // Create Favorites category if it doesn't exist
+    int categoryId =
+        await addCategory('Favorites', shouldNotifyListeners: false);
+    return _categoriesById[categoryId]!;
+  }
+
+  /// Checks if an app is in the Favorites category
+  bool isAppInFavorites(App app) {
+    Category? favorites = _categoriesById.values
+        .firstWhereOrNull((category) => category.name == 'Favorites');
+
+    if (favorites == null) {
+      return false;
+    }
+
+    return favorites.applications.any((a) => a.packageName == app.packageName);
+  }
+
+  /// Adds an app to Favorites
+  Future<void> addToFavorites(App app) async {
+    Category favorites = await getOrCreateFavoritesCategory();
+
+    // Check if already in favorites
+    if (!favorites.applications.any((a) => a.packageName == app.packageName)) {
+      await addToCategory(app, favorites);
+    }
+  }
+
+  /// Removes an app from Favorites
+  Future<void> removeFromFavorites(App app) async {
+    Category? favorites = _categoriesById.values
+        .firstWhereOrNull((category) => category.name == 'Favorites');
+
+    if (favorites != null) {
+      await removeFromCategory(app, favorites);
+    }
+  }
+
+  /// Toggles an app in/out of Favorites
+  Future<void> toggleFavorite(App app) async {
+    if (isAppInFavorites(app)) {
+      await removeFromFavorites(app);
+    } else {
+      await addToFavorites(app);
+    }
+  }
+
+  Future<void> saveApplicationOrderInCategory(Category category) async {
+    if (!_categoriesById.containsKey(category.id)) {
+      return;
+    }
+
+    Category categoryFound = _categoriesById[category.id]!;
+    List<App> applications = categoryFound.applications;
+    List<AppsCategoriesCompanion> orderedAppCategories = [];
+
+    for (int i = 0; i < applications.length; ++i) {
+      applications[i].categoryOrders[categoryFound.id] = i;
+      orderedAppCategories.add(AppsCategoriesCompanion(
+        categoryId: Value(categoryFound.id),
+        appPackageName: Value(applications[i].packageName),
+        order: Value(i),
+      ));
+    }
+    await _database.replaceAppsCategories(orderedAppCategories);
+    notifyListeners();
+  }
+
+  Future<void> moveAppToAdjacentCategory(
+      App app, Category currentCategory, AxisDirection direction) async {
+    int currentSectionIndex = _launcherSections.indexOf(currentCategory);
+    if (currentSectionIndex == -1) {
+      return;
+    }
+
+    Category? targetCategory;
+
+    // Find next valid category (skip spacers)
+    if (direction == AxisDirection.down) {
+      for (int i = currentSectionIndex + 1; i < _launcherSections.length; i++) {
+        if (_launcherSections[i] is Category) {
+          targetCategory = _launcherSections[i] as Category;
+          break;
+        }
+      }
+    } else if (direction == AxisDirection.up) {
+      for (int i = currentSectionIndex - 1; i >= 0; i--) {
+        if (_launcherSections[i] is Category) {
+          targetCategory = _launcherSections[i] as Category;
+          break;
+        }
+      }
+    }
+
+    if (targetCategory == null) {
+      return;
+    }
+
+    // Remove from current
+    await removeFromCategory(app, currentCategory);
+
+    // Add to target
+    // DB Insert Logic
+    // 1. Get current items in target
+    List<App> targetApps = targetCategory.applications;
+
+    // 2. Adjust local list
+    if (direction == AxisDirection.down) {
+      targetApps.insert(0, app); // Insert at top
+    } else {
+      targetApps.add(app); // Insert at bottom
+    }
+
+    int newIndex = direction == AxisDirection.down ? 0 : targetApps.length - 1;
+    setPendingReorderFocus(app.packageName, targetCategory.id, newIndex);
+
+    // 3. Update orders for all items in target category
+    List<AppsCategoriesCompanion> orderedAppCategories = [];
+    for (int i = 0; i < targetApps.length; ++i) {
+      App a = targetApps[i];
+      a.categoryOrders[targetCategory.id] = i; // Update local map
+      orderedAppCategories.add(AppsCategoriesCompanion(
+        categoryId: Value(targetCategory.id),
+        appPackageName: Value(a.packageName),
+        order: Value(i),
+      ));
+    }
+
+    // 4. Batch DB update
+    await _database.replaceAppsCategories(orderedAppCategories);
+
+    notifyListeners();
+  }
+
+  void reorderApplication(Category category, int oldIndex, int newIndex) {
+    if (!_categoriesById.containsKey(category.id)) {
+      return;
+    }
+    Category categoryFound = _categoriesById[category.id]!;
+    List<App> applications = categoryFound.applications;
+    App application = applications.removeAt(oldIndex);
+    applications.insert(newIndex, application);
+
+    notifyListeners();
+  }
+
+  void cancelReorderApplication(Category category) {
+    if (!_categoriesById.containsKey(category.id)) {
+      return;
+    }
+    Category categoryFound = _categoriesById[category.id]!;
+    sortCategory(categoryFound);
+    notifyListeners();
+  }
+
+  Future<int> addCategory(String categoryName,
+      {CategorySort sort = Category.Sort,
+      CategoryType type = Category.Type,
+      int columnsCount = Category.ColumnsCount,
+      int rowHeight = Category.RowHeight,
+      bool shouldNotifyListeners = true}) async {
+    int order = _launcherSections.length;
+    int newCategoryId = -1;
+
+    try {
+      newCategoryId = await _database.transaction(() async {
+        int newCategoryId = await _database.insertCategory(
+            CategoriesCompanion.insert(
+                name: categoryName,
+                order: order,
+                sort: Value(sort),
+                type: Value(type),
+                columnsCount: Value(columnsCount),
+                rowHeight: Value(rowHeight)));
+        return newCategoryId;
+      });
+
+      Category newCategory = Category(
+          id: newCategoryId,
+          name: categoryName,
+          sort: sort,
+          type: type,
+          columnsCount: columnsCount,
+          rowHeight: rowHeight,
+          order: order);
+
+      _categoriesById[newCategoryId] = newCategory;
+      _invalidateCategoryCache();
+      _launcherSections.add(newCategory);
+
+      if (shouldNotifyListeners) {
+        notifyListeners();
+      }
+    } catch (ex) {}
+
+    return newCategoryId;
+  }
+
+  Future<void> updateCategory(int categoryId, String name, CategorySort sort,
+      CategoryType type, int columnsCount, int rowHeight,
+      {bool shouldNotifyListeners = true}) async {
+    Category? category = _categoriesById[categoryId];
+    assert(category != null);
+
+    await _database.updateCategory(
+        categoryId,
+        CategoriesCompanion(
+            name: Value(name),
+            sort: Value(sort),
+            type: Value(type),
+            columnsCount: Value(columnsCount),
+            rowHeight: Value(rowHeight)));
+
+    CategorySort oldSort = category!.sort;
+
+    category.name = name;
+    _invalidateCategoryCache();
+    category.sort = sort;
+    category.type = type;
+    category.columnsCount = columnsCount;
+    category.rowHeight = rowHeight;
+
+    if (oldSort != sort) {
+      sortCategory(category);
+    }
+
+    if (shouldNotifyListeners) {
+      notifyListeners();
+    }
+  }
+
+  Future<void> addSpacer(int height) async {
+    int order = launcherSections.length;
+    int spacerId = await _database.insertSpacer(
+        LauncherSpacersCompanion.insert(height: height, order: order));
+
+    _launcherSections
+        .add(LauncherSpacer(id: spacerId, height: height, order: order));
+
+    notifyListeners();
+  }
+
+  Future<void> updateSpacerHeight(LauncherSpacer spacer, int height) async {
+    await _database.updateSpacer(
+        spacer.id, LauncherSpacersCompanion(height: Value(height)));
+
+    spacer.height = height;
+    notifyListeners();
+  }
+
+  Future<void> renameCategory(Category category, String categoryName,
+      {bool shouldNotifyListeners = true}) async {
+    await _database.updateCategory(
+        category.id, CategoriesCompanion(name: Value(categoryName)));
+
+    final categoryFound = _categoriesById[category.id];
+    if (categoryFound != null) {
+      categoryFound.name = categoryName;
+      _invalidateCategoryCache();
+      if (shouldNotifyListeners) notifyListeners();
+    }
+  }
+
+  Future<void> deleteSection(int index) async {
+    assert(index < _launcherSections.length);
+
+    LauncherSection section = _launcherSections[index];
+    if (section is Category) {
+      final appsInCategory = List<App>.from(section.applications);
+      for (final app in appsInCategory) {
+        app.categoryOrders.remove(section.id);
+      }
+
+      final Map<Category, List<App>> fallbackGroups = {};
+      for (final app in appsInCategory) {
+        final hasOtherCategories = app.categoryOrders.keys
+            .any((id) => id != section.id && _categoriesById.containsKey(id));
+        if (!hasOtherCategories) {
+          final targetCategory = _findTargetCategoryForNewApp();
+          if (targetCategory != null && targetCategory.id != section.id) {
+            (fallbackGroups[targetCategory] ??= []).add(app);
+          }
+        }
+      }
+
+      for (final entry in fallbackGroups.entries) {
+        await addAllToCategory(entry.value, entry.key,
+            shouldNotifyListeners: false);
+      }
+
+      await _database.deleteCategory(section.id);
+      _categoriesById.remove(section.id);
+      _invalidateCategoryCache();
+    } else {
+      await _database.deleteSpacer(section.id);
+    }
+
+    _launcherSections.removeAt(index);
+
+    notifyListeners();
+  }
+
+  void moveSectionInMemory(int oldIndex, int newIndex) {
+    if (oldIndex < 0 ||
+        oldIndex >= _launcherSections.length ||
+        newIndex < 0 ||
+        newIndex >= _launcherSections.length) return;
+
+    final section = _launcherSections.removeAt(oldIndex);
+    _launcherSections.insert(newIndex, section);
+    notifyListeners();
+  }
+
+  Future<void> persistSectionsOrder() async {
+    List<CategoriesCompanion> orderedCategories = [];
+    List<LauncherSpacersCompanion> orderedSpacers = [];
+
+    for (int i = 0; i < _launcherSections.length; ++i) {
+      LauncherSection section = _launcherSections[i];
+      // Update the order property on the object itself
+      if (section is Category)
+        section.order = i;
+      else if (section is LauncherSpacer) section.order = i;
+
+      if (section is Category) {
+        orderedCategories
+            .add(CategoriesCompanion(id: Value(section.id), order: Value(i)));
+      } else {
+        orderedSpacers.add(
+            LauncherSpacersCompanion(id: Value(section.id), order: Value(i)));
+      }
+    }
+
+    await Future.wait([
+      _database.updateCategories(orderedCategories),
+      _database.updateSpacers(orderedSpacers)
+    ]);
+  }
+
+  Future<void> moveSection(int oldIndex, int newIndex) async {
+    moveSectionInMemory(oldIndex, newIndex);
+    await persistSectionsOrder();
+  }
+
+  Future<void> hideApplication(App application) async {
+    await _database.updateApp(
+        application.packageName, const AppsCompanion(hidden: Value(true)));
+
+    final applicationFound = _applications[application.packageName];
+    if (applicationFound != null) {
+      applicationFound.hidden = true;
+
+      for (int categoryId in applicationFound.categoryOrders.keys) {
+        final category = _categoriesById[categoryId];
+        if (category != null) {
+          category.applications.removeWhere((application0) =>
+              application0.packageName == application.packageName);
+        }
+      }
+
+      notifyListeners();
+    }
+  }
+
+  Future<void> showApplication(App application) async {
+    await _database.updateApp(
+        application.packageName, const AppsCompanion(hidden: Value(false)));
+
+    final applicationFound = _applications[application.packageName];
+    if (applicationFound != null) {
+      applicationFound.hidden = false;
+
+      for (int categoryId in application.categoryOrders.keys) {
+        final category = _categoriesById[categoryId];
+        if (category != null) {
+          category.applications.add(application);
+          sortCategory(category);
+        }
+      }
+
+      notifyListeners();
+    }
+  }
+
+  Future<void> setCategoryType(Category category, CategoryType type,
+      {bool shouldNotifyListeners = true}) async {
+    await _database.updateCategory(
+        category.id, CategoriesCompanion(type: Value(type)));
+
+    final categoryFound = _categoriesById[category.id];
+    if (categoryFound != null) {
+      categoryFound.type = type;
+
+      if (shouldNotifyListeners) {
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> setCategorySort(Category category, CategorySort sort) async {
+    await _database.updateCategory(
+        category.id, CategoriesCompanion(sort: Value(sort)));
+    final categoryFound = _categoriesById[category.id];
+    if (categoryFound != null) {
+      categoryFound.sort = sort;
+      sortCategory(categoryFound);
+
+      notifyListeners();
+    }
+  }
+
+  Future<void> setCategoryColumnsCount(
+      Category category, int columnsCount) async {
+    await _database.updateCategory(
+        category.id, CategoriesCompanion(columnsCount: Value(columnsCount)));
+
+    final categoryFound = _categoriesById[category.id];
+    if (categoryFound != null) {
+      categoryFound.columnsCount = columnsCount;
+
+      notifyListeners();
+    }
+  }
+
+  Future<void> setCategoryRowHeight(Category category, int rowHeight) async {
+    await _database.updateCategory(
+        category.id, CategoriesCompanion(rowHeight: Value(rowHeight)));
+
+    final categoryFound = _categoriesById[category.id];
+    if (categoryFound != null) {
+      categoryFound.rowHeight = rowHeight;
+      notifyListeners();
+    }
+  }
+}

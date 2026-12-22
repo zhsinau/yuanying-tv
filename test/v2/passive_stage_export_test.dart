@@ -1,0 +1,38 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:crypto/crypto.dart';
+import 'package:flauncher/playback/playback_diagnostic.dart';
+import 'package:flauncher/playback/fault_evidence_relay.dart';
+void main(){TestWidgetsFlutterBinding.ensureInitialized();
+ test('actual record path seals sequence, never sends passive rows to MethodChannel',()async{
+  final batches=<dynamic>[];
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(FaultEvidenceRelay.channel,(c)async{batches.addAll(c.arguments as List);return true;});
+  final dir=await Directory.systemTemp.createTemp('isolated-path-');final d=PlaybackDiagnostic(Future.value(dir));
+  var clock=0;
+  final p=PassiveStageProbe(session:'a'*48,automatic:false,testClockUs:()=>clock,emit:d.recordPassive);
+  for(var i=1;i<=6;i++){clock=i*1000000;p.tick();}p.stop('SESSION_CLOSE');
+  expect(d.recordPassive('passive_second',{'Cookie':'SECRET'}),false);
+  expect(d.recordPassive('passive_second',{'media':'unhashed_private_fid'}),false);
+  await d.passiveArchive.sealed;expect(d.passiveArchive.state,'SEALED');
+  final root='${dir.path}/passive-stage-8227/capture-1';
+  final bytes=await File('$root/data.jsonl').readAsBytes();final seal=jsonDecode(await File('$root/seal.json').readAsString());
+  final rows=utf8.decode(bytes).trim().split('\n').map((s)=>jsonDecode(s) as Map).toList();
+  for(var i=0;i<rows.length;i++)expect(rows[i]['sequence'],i);
+  expect(rows.last['outputRows'],rows.length-1);expect(seal['sha256'],sha256.convert(bytes).toString());
+  d.record('player_launch',{'session':'a'*48});await d.close();
+  expect(batches.any((r)=>(r['event'] as String).startsWith('passive_')),false);
+  expect(batches.any((r)=>r['event']=='player_launch'),true);
+  expect(await File('${dir.path}/playback-0.jsonl').readAsString(),isNot(contains('passive_')));
+  final second=PlaybackDiagnostic(Future.value(dir));
+  expect(PassiveStageArchive.eligible(88618623682),true);
+  expect(second.recordPassive('passive_begin',{'session':'b'*48}),true);
+  expect(second.recordPassive('passive_stop',{'session':'b'*48,'outputRows':1}),true);
+  await second.passiveArchive.sealed;expect(second.passiveArchive.state,'SEALED');
+  expect(await File('$root/data.jsonl').readAsBytes(),bytes);
+  final secondSeal=jsonDecode(await File('${dir.path}/passive-stage-8227/capture-2/seal.json').readAsString());
+  expect(secondSeal['session'],'b'*48);expect(secondSeal['capture'],2);expect(PassiveStageArchive.eligible(88618623682),false);
+  await second.close();
+  await dir.delete(recursive:true);
+ });
+}

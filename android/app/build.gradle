@@ -1,0 +1,212 @@
+/*
+ * FLauncher
+ * Copyright (C) 2021  Étienne Fesser
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+    id "dev.flutter.flutter-gradle-plugin"
+}
+
+// Force Flutter to only build for ARMv7 and ARMv8a by default
+if (!project.hasProperty('target-platform')) {
+    project.ext.set('target-platform', 'android-arm,android-arm64')
+} else {
+    def platforms = project.property('target-platform').split(',')
+    def filtered = platforms.findAll { it == 'android-arm' || it == 'android-arm64' }.join(',')
+    if (filtered) {
+        project.ext.set('target-platform', filtered)
+    }
+}
+
+
+
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withReader('UTF-8') { reader ->
+        localProperties.load(reader)
+    }
+}
+
+def flutterVersionCode = localProperties.getProperty('flutter.versionCode')
+if (flutterVersionCode == null) {
+    flutterVersionCode = '1'
+}
+
+def flutterVersionName = localProperties.getProperty('flutter.versionName')
+if (flutterVersionName == null) {
+    flutterVersionName = '1.0'
+}
+
+android {
+    dependenciesInfo {
+        // Disables dependency metadata when building APKs (for IzzyOnDroid/F-Droid)
+        includeInApk = false
+        // Disables dependency metadata when building Android App Bundles (for Google Play)
+        includeInBundle = false
+    }
+
+    defaultConfig {
+        // The id decides which installed app a build updates.
+        applicationId System.getenv('LTV_APPLICATION_ID') ?: 'app.yuanying.tv'
+        compileSdk 35
+        minSdk 24
+        targetSdk 35
+        versionCode 76
+        versionName '2.9.1'
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    // Release signing comes from the environment. Without it, builds are signed
+    // with the Android debug key, so anyone can build the app.
+    def releaseKey = System.getenv('LTV_SMART_KEYSTORE')
+    signingConfigs {
+        if (releaseKey) smart {
+            if (!System.getenv('LTV_SMART_STORE_PASSWORD') || !System.getenv('LTV_SMART_KEY_ALIAS'))
+                throw new GradleException('LTV_SMART_STORE_PASSWORD and LTV_SMART_KEY_ALIAS are required with LTV_SMART_KEYSTORE')
+            def f = new File(releaseKey)
+            if (!f.isAbsolute() || !f.isFile()) throw new GradleException('Signing file unavailable')
+            if (f.canonicalPath.toLowerCase(Locale.ROOT).startsWith(rootProject.projectDir.parentFile.canonicalPath.toLowerCase(Locale.ROOT) + File.separator))
+                throw new GradleException('Signing file must be outside the source tree')
+            // Optional guard: a different key could not update an installed app.
+            def expected = System.getenv('LTV_SMART_KEYSTORE_SHA256')
+            if (expected && java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString() != expected)
+                throw new GradleException('Unexpected signing key')
+            storeFile f
+            storePassword System.getenv('LTV_SMART_STORE_PASSWORD')
+            keyAlias System.getenv('LTV_SMART_KEY_ALIAS')
+            keyPassword System.getenv('LTV_SMART_KEY_PASSWORD') ?: System.getenv('LTV_SMART_STORE_PASSWORD')
+        }
+    }
+    def appSigning = releaseKey ? signingConfigs.smart : signingConfigs.debug
+
+    buildTypes {
+        profile {
+            // Keep optimized TV test builds compatible with the Phase 0 APK.
+
+            signingConfig appSigning
+        }
+        debug {
+
+            signingConfig appSigning
+            ndk {
+                abiFilters 'armeabi-v7a', 'arm64-v8a'
+            }
+        }
+        release {
+            // Final V2 release updates the existing V2 namespace, not V1.
+
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig appSigning
+            ndk {
+                abiFilters 'armeabi-v7a', 'arm64-v8a'
+            }
+        }
+    }
+
+    splits {
+        abi {
+            // https://stackoverflow.com/a/39950584/21037183
+            enable gradle.startParameter.taskNames.any { it.contains("assembleRelease") } && System.getenv("UNIVERSAL_ONLY") != "true"
+            reset()
+            include "armeabi-v7a", "arm64-v8a"
+            universalApk true
+        }
+    }
+
+    // Playback channel methods a build can add; src/open adds none.
+    def extension = System.getenv('LTV_BUILD_EXTENSION') ?: 'open'
+    sourceSets {
+        main.java.srcDirs += "src/${extension}/java"
+        test.java.srcDirs += "src/${extension}Test/java"
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+        unitTests.includeAndroidResources = true
+        unitTests.all {
+            doFirst {
+                // Startup instrumentation avoids Windows sandbox dynamic-attach pipes.
+                def agent = classpath.files.find { it.name.startsWith('byte-buddy-agent-') && it.name.endsWith('.jar') }
+                if (agent != null) jvmArgs "-javaagent:${agent.absolutePath}"
+            }
+        }
+    }
+
+    kotlinOptions { jvmTarget = "21" }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    namespace 'com.leanbitlab.ltvL'
+
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            output.versionCodeOverride = variant.versionCode
+            def abi = output.getFilter(com.android.build.OutputFile.ABI)
+            if (abi != null) {
+                outputFileName = "yuanying-${abi}-${variant.buildType.name}.apk"
+            } else {
+                outputFileName = "yuanying-universal-${variant.buildType.name}.apk"
+            }
+        }
+    }
+}
+
+flutter {
+    source '../..'
+}
+
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.aar'])
+    implementation 'androidx.media3:media3-decoder:1.8.0'
+    implementation 'androidx.media3:media3-container:1.8.0'
+    implementation 'androidx.media3:media3-database:1.8.0'
+    implementation 'androidx.media3:media3-ui:1.8.0'
+    implementation 'androidx.annotation:annotation-experimental:1.3.1'
+    implementation 'com.google.guava:guava:33.3.1-android'
+    implementation 'com.squareup.okio:okio-jvm:3.18.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'io.mockk:mockk:1.13.16'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}
+configurations.all {
+    exclude group: 'androidx.media3', module: 'media3-common'
+    exclude group: 'androidx.media3', module: 'media3-exoplayer'
+    exclude group: 'androidx.media3', module: 'media3-datasource'
+    exclude group: 'androidx.media3', module: 'media3-datasource-okhttp'
+    exclude group: 'androidx.media3', module: 'media3-extractor'
+}
+
+// A release must retain the proven embedded Nuvio path, never an accidental
+// external-player default caused by omitting the Dart compilation flag.
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.name == 'assembleRelease' }) {
+        def defines = (project.findProperty('dart-defines') ?: '').split(',').findAll { it }.collect {
+            try { new String(it.decodeBase64(), 'UTF-8') } catch (Exception ignored) { '' }
+        }
+        if (!defines.contains('LTV_NUVIO_TEST=true')) throw new GradleException('A release needs --dart-define=LTV_NUVIO_TEST=true (the embedded player)')
+    }
+}

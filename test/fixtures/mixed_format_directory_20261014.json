@@ -1,0 +1,100 @@
+{
+  "queriedAt": "2026-10-13T21:52:01.936432+00:00",
+  "shareKey": "38183593cf",
+  "directoryFidHash": "fafda6ce8b3bb57d",
+  "responseStatus": 200,
+  "responseCode": 0,
+  "complete": true,
+  "files": [
+    {
+      "name": "01.mkv",
+      "fidHash": "d16bf5f0795c5465",
+      "size": 5416426171,
+      "duration": 2725,
+      "directory": false,
+      "sameHistoricalFid": true,
+      "sameHistoricalName": true
+    },
+    {
+      "name": "02.mkv",
+      "fidHash": "64b67290620d4830",
+      "size": 5404162086,
+      "duration": 2725,
+      "directory": false,
+      "sameHistoricalFid": true,
+      "sameHistoricalName": true
+    },
+    {
+      "name": "03.mkv",
+      "fidHash": "f209e3ec0bd20de4",
+      "size": 5456603987,
+      "duration": 2725,
+      "directory": false,
+      "sameHistoricalFid": true,
+      "sameHistoricalName": true
+    },
+    {
+      "name": "04.mkv",
+      "fidHash": "c12e407e34186ddd",
+      "size": 5415770392,
+      "duration": 2725,
+      "directory": false,
+      "sameHistoricalFid": true,
+      "sameHistoricalName": true
+    },
+    {
+      "name": "05.mp3",
+      "fidHash": "603d927f978eab78",
+      "size": 5419055576,
+      "duration": 0,
+      "directory": false,
+      "sameHistoricalFid": true,
+      "sameHistoricalName": true
+    },
+    {
+      "name": "06.mp3",
+      "fidHash": "8afd2ea213970eba",
+      "size": 5397928115,
+      "duration": 0,
+      "directory": false,
+      "sameHistoricalFid": true,
+      "sameHistoricalName": true
+    },
+    {
+      "name": "07.mp3",
+      "fidHash": "62b8fc292e30dcfa",
+      "size": 5353573719,
+      "duration": 0,
+      "directory": false,
+      "sameHistoricalFid": true,
+      "sameHistoricalName": true
+    },
+    {
+      "name": "08.mp3",
+      "fidHash": "d8ae03684ce29d01",
+      "size": 5381996917,
+      "duration": 0,
+      "directory": false,
+      "sameHistoricalFid": true,
+      "sameHistoricalName": true
+    },
+    {
+      "name": "09.mkv",
+      "fidHash": "11bca6726ec9395a",
+      "size": 5686665528,
+      "duration": 2725,
+      "directory": false,
+      "sameHistoricalFid": false,
+      "sameHistoricalName": false
+    },
+    {
+      "name": "10.mkv",
+      "fidHash": "2fea67aabd52daa8",
+      "size": 5606140985,
+      "duration": 2725,
+      "directory": false,
+      "sameHistoricalFid": false,
+      "sameHistoricalName": false
+    }
+  ]
+}

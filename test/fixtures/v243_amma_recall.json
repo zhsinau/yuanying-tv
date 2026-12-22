@@ -1,0 +1,699 @@
+[
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337279203,
+    "sessionId": "movie-2",
+    "provider": "site2",
+    "filename": "4KHQHDR60FPS_杜比音频_国语&潮汕话.mp4",
+    "path": "/给 A 嬷D情书/4KHQHDR60FPS_杜比音频_国语&潮汕话.mp4",
+    "bytes": 23069430604,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 90,
+    "main": 100,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "给阿嬷的情书 点击打开 给阿嬷的情书 第1集",
+    "resolution": 2160,
+    "quality": "HQ-A",
+    "reasons": [
+      "MIXED_TITLE_SOURCE_RUNTIME_FUSION"
+    ],
+    "normalizedPath": "给a嬷d情书4khqhdr60fps杜比音频国语潮汕话mp4",
+    "titleProcessing": "MIXED",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337279206,
+    "sessionId": "movie-2",
+    "provider": "site2",
+    "filename": "1080p.潮汕语中字.点语言切换潮汕语.mp4",
+    "path": "/给 A 嬷D情书/1080p.潮汕语中字.点语言切换潮汕语.mp4",
+    "bytes": 4190329421,
+    "duration": 7117.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 90,
+    "main": 85,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "给阿嬷的情书 点击打开 给阿嬷的情书 第1集",
+    "resolution": 1080,
+    "quality": "HQ-C",
+    "reasons": [
+      "MIXED_TITLE_SOURCE_RUNTIME_FUSION"
+    ],
+    "normalizedPath": "给a嬷d情书1080p潮汕语中字点语言切换潮汕语mp4",
+    "titleProcessing": "MIXED",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337279210,
+    "sessionId": "movie-2",
+    "provider": "site2",
+    "filename": "1080p.潮汕语中字.观看就是潮汕语言.mkv",
+    "path": "/给 A 嬷D情书/1080p.潮汕语中字.观看就是潮汕语言.mkv",
+    "bytes": 4069986241,
+    "duration": 7117.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 90,
+    "main": 85,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "给阿嬷的情书 点击打开 给阿嬷的情书 第1集",
+    "resolution": 1080,
+    "quality": "HQ-C",
+    "reasons": [
+      "MIXED_TITLE_SOURCE_RUNTIME_FUSION"
+    ],
+    "normalizedPath": "给a嬷d情书1080p潮汕语中字观看就是潮汕语言mkv",
+    "titleProcessing": "MIXED",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337279212,
+    "sessionId": "movie-2",
+    "provider": "site2",
+    "filename": "1080p.中文字幕.mp4",
+    "path": "/给 A 嬷D情书/1080p.中文字幕.mp4",
+    "bytes": 4190329421,
+    "duration": 7117.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 90,
+    "main": 85,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "给阿嬷的情书 点击打开 给阿嬷的情书 第1集",
+    "resolution": 1080,
+    "quality": "HQ-C",
+    "reasons": [
+      "MIXED_TITLE_SOURCE_RUNTIME_FUSION"
+    ],
+    "normalizedPath": "给a嬷d情书1080p中文字幕mp4",
+    "titleProcessing": "MIXED",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337279215,
+    "sessionId": "movie-2",
+    "provider": "site2",
+    "filename": "给A嬷D情S-无水印-可投屏.mp4",
+    "path": "/给 A 嬷D情书/给A嬷D情S-无水印-可投屏.mp4",
+    "bytes": 5622847786,
+    "duration": 7117.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 90,
+    "main": 85,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "给阿嬷的情书 点击打开 给阿嬷的情书 第1集",
+    "resolution": null,
+    "quality": "UNKNOWN",
+    "reasons": [
+      "MIXED_TITLE_SOURCE_RUNTIME_FUSION"
+    ],
+    "normalizedPath": "给a嬷d情书给a嬷d情s无水印可投屏mp4",
+    "titleProcessing": "MIXED",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337273529,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "[4K][潮汕话].mp4",
+    "path": "/G给阿MA的情BOOK/[4K][潮汕话].mp4",
+    "bytes": 5182071651,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 100,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "给阿嬷的情书 2026 4K 国语中字 【电影】",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [],
+    "normalizedPath": "g给阿ma的情book4k潮汕话mp4",
+    "titleProcessing": null,
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337273532,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "[4K][普通话].mp4",
+    "path": "/G给阿MA的情BOOK/[4K][普通话].mp4",
+    "bytes": 5178388641,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 100,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "给阿嬷的情书 2026 4K 国语中字 【电影】",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [],
+    "normalizedPath": "g给阿ma的情book4k普通话mp4",
+    "titleProcessing": null,
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337274417,
+    "sessionId": "movie-2",
+    "provider": "site3",
+    "filename": "2026.2160p.WEB-DL.HQ.DV.60fps.H265.10bit.DDP5.1&DTS5.1.mkv",
+    "path": "/G 給啊墨的倾述 国语+潮汕话/4K 高码率 DV 60帧率/2026.2160p.WEB-DL.HQ.DV.60fps.H265.10bit.DDP5.1&DTS5.1.mkv",
+    "bytes": 28730564106,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 90,
+    "main": 100,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "【电影】给阿嬷的情书 (2026) 4K 高码率 SDR DV 夸克网盘下载",
+    "resolution": 2160,
+    "quality": "HQ-A",
+    "reasons": [
+      "SOURCE_YEAR_RUNTIME_NEUTRAL_FEATURE_FUSION"
+    ],
+    "normalizedPath": "g給啊墨的倾述国语潮汕话4k高码率dv60帧率20262160pwebdlhqdv60fpsh26510bitddp51dts51mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337276861,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "4K.mp4",
+    "path": "/9.30-阿 ！玛/4K.mp4",
+    "bytes": 22685654975,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 100,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "电影：给阿嬷的情书 (2026) 4KDR 杜比视界",
+    "resolution": 2160,
+    "quality": "HQ-B",
+    "reasons": [],
+    "normalizedPath": "930阿玛4kmp4",
+    "titleProcessing": null,
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337278009,
+    "sessionId": "movie-2",
+    "provider": "site2",
+    "filename": "Dear.You.2026.1080p.H264.mkv",
+    "path": "/G 给阿.MDQS 1080P/Dear.You.2026.1080p.H264.mkv",
+    "bytes": 5682931662,
+    "duration": 7117.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 80,
+    "main": 100,
+    "confidence": "PROBABLE",
+    "disposition": "suspected",
+    "sourceTitle": "给阿嬷的情书 点击打开 给阿嬷的情书 第1集",
+    "resolution": 1080,
+    "quality": "HQ-C",
+    "reasons": [
+      "MIXED_TITLE_SOURCE_RUNTIME_FUSION",
+      "SOURCE_YEAR_RUNTIME_NEUTRAL_FEATURE_FUSION",
+      "UNKNOWN_ENGLISH_TITLE_REQUIRES_CONTEXT"
+    ],
+    "normalizedPath": "g给阿mdqs1080pdearyou20261080ph264mkv",
+    "titleProcessing": "MIXED",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337288775,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "2026.2160p.WEB-DL.HQ.DV.60fps.H265.10bit.DDP5.1&DTS5.1.mkv",
+    "path": "/给.啊.嬷.的.晴.书/4K 高码率 DV 60帧率/2026.2160p.WEB-DL.HQ.DV.60fps.H265.10bit.DDP5.1&DTS5.1.mkv",
+    "bytes": 28730564106,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 100,
+    "main": 100,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "《给阿嬷的情书》夸克 迅雷网盘 4K 超清 2026 电影",
+    "resolution": 2160,
+    "quality": "HQ-A",
+    "reasons": [
+      "SOURCE_YEAR_RUNTIME_NEUTRAL_FEATURE_FUSION"
+    ],
+    "normalizedPath": "给啊嬷的晴书4k高码率dv60帧率20262160pwebdlhqdv60fpsh26510bitddp51dts51mkv",
+    "titleProcessing": "FULL",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337291732,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "1080P.mp4",
+    "path": "/G-给---阿---嬷---的---情---书/1080P.mp4",
+    "bytes": 898355335,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 95,
+    "main": 70,
+    "confidence": "PROBABLE",
+    "disposition": "suspected",
+    "sourceTitle": "〖电影上线〗给阿嬷的情书（2026）［潮汕话普通话双语］【4K60帧＆1080P】［中国大陆］［剧情 / 家庭］［李思潼 / 王彦桐］［纯净］",
+    "resolution": 1080,
+    "quality": "HQ-C",
+    "reasons": [
+      "ANCESTOR_EXACT_TITLE"
+    ],
+    "normalizedPath": "g给阿嬷的情书1080pmp4",
+    "titleProcessing": "FULL",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337291737,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "2026.2160p.60fps.WEB-DL.H265.10bit.AAC-chenqiuWEB.mp4",
+    "path": "/G-给---阿---嬷---的---情---书/2026.2160p.60fps.WEB-DL.H265.10bit.AAC-chenqiuWEB.mp4",
+    "bytes": 5577177228,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 100,
+    "main": 85,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "〖电影上线〗给阿嬷的情书（2026）［潮汕话普通话双语］【4K60帧＆1080P】［中国大陆］［剧情 / 家庭］［李思潼 / 王彦桐］［纯净］",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [
+      "ANCESTOR_EXACT_TITLE",
+      "EXACT_PARENT_SOURCE_FEATURE_FUSION"
+    ],
+    "normalizedPath": "g给阿嬷的情书20262160p60fpswebdlh26510bitaacchenqiuwebmp4",
+    "titleProcessing": "FULL",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337291742,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "2026.2160p.60fps.WEB-DL.H265.10bit.HIFI2.0.6Audios-chenqiuWEB.mkv",
+    "path": "/G-给---阿---嬷---的---情---书/2026.2160p.60fps.WEB-DL.H265.10bit.HIFI2.0.6Audios-chenqiuWEB.mkv",
+    "bytes": 13861776443,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [
+      2026
+    ],
+    "targetYear": "2026",
+    "identity": 90,
+    "main": 100,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "〖电影上线〗给阿嬷的情书（2026）［潮汕话普通话双语］【4K60帧＆1080P】［中国大陆］［剧情 / 家庭］［李思潼 / 王彦桐］［纯净］",
+    "resolution": 2160,
+    "quality": "HQ-A",
+    "reasons": [
+      "ANCESTOR_EXACT_TITLE",
+      "DESCRIPTIVE_CHILD_IDENTITY_UNRESOLVED",
+      "EXACT_PARENT_SOURCE_FEATURE_FUSION"
+    ],
+    "normalizedPath": "g给阿嬷的情书20262160p60fpswebdlh26510bithifi206audioschenqiuwebmkv",
+    "titleProcessing": "FULL",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337300873,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "4K DV杜比视界 高码率.mkv",
+    "path": "/给阿嬷的情书/4K DV杜比视界 高码率.mkv",
+    "bytes": 29524905545,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 80,
+    "main": 100,
+    "confidence": "PROBABLE",
+    "disposition": "suspected",
+    "sourceTitle": "给阿嬷的情书‎ (2026) 4K HDR SDR DV杜比视界 高码率 DDP2.0+HiFi 普通话+潮汕话 中字【共70GB】蓝鸿春/李思潼",
+    "resolution": 2160,
+    "quality": "HQ-A",
+    "reasons": [
+      "ANCESTOR_EXACT_TITLE",
+      "DESCRIPTIVE_CHILD_IDENTITY_UNRESOLVED"
+    ],
+    "normalizedPath": "给阿嬷的情书4kdv杜比视界高码率mkv",
+    "titleProcessing": "FULL",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337300875,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "4K HDR 高码率.mkv",
+    "path": "/给阿嬷的情书/4K HDR 高码率.mkv",
+    "bytes": 23694820243,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 95,
+    "main": 85,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "给阿嬷的情书‎ (2026) 4K HDR SDR DV杜比视界 高码率 DDP2.0+HiFi 普通话+潮汕话 中字【共70GB】蓝鸿春/李思潼",
+    "resolution": 2160,
+    "quality": "HQ-A",
+    "reasons": [
+      "ANCESTOR_EXACT_TITLE",
+      "EXACT_PARENT_SOURCE_FEATURE_FUSION"
+    ],
+    "normalizedPath": "给阿嬷的情书4khdr高码率mkv",
+    "titleProcessing": "FULL",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337300877,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "4K SDR 高码率.mkv",
+    "path": "/给阿嬷的情书/4K SDR 高码率.mkv",
+    "bytes": 19239582297,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 95,
+    "main": 85,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "给阿嬷的情书‎ (2026) 4K HDR SDR DV杜比视界 高码率 DDP2.0+HiFi 普通话+潮汕话 中字【共70GB】蓝鸿春/李思潼",
+    "resolution": 2160,
+    "quality": "HQ-B",
+    "reasons": [
+      "ANCESTOR_EXACT_TITLE",
+      "EXACT_PARENT_SOURCE_FEATURE_FUSION"
+    ],
+    "normalizedPath": "给阿嬷的情书4ksdr高码率mkv",
+    "titleProcessing": "FULL",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337300880,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "4K.mkv",
+    "path": "/给阿嬷的情书/4K.mkv",
+    "bytes": 2543946785,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 95,
+    "main": 85,
+    "confidence": "CONFIRMED",
+    "disposition": "confirmed",
+    "sourceTitle": "给阿嬷的情书‎ (2026) 4K HDR SDR DV杜比视界 高码率 DDP2.0+HiFi 普通话+潮汕话 中字【共70GB】蓝鸿春/李思潼",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [
+      "ANCESTOR_EXACT_TITLE",
+      "EXACT_PARENT_SOURCE_FEATURE_FUSION"
+    ],
+    "normalizedPath": "给阿嬷的情书4kmkv",
+    "titleProcessing": "FULL",
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337299639,
+    "sessionId": "movie-2",
+    "provider": "site10",
+    "filename": "4K 60帧 HDR.mkv",
+    "path": "/忄青-输/4K 60帧 HDR.mkv",
+    "bytes": 3166609910,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 100,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "「给阿嬷的情书」[4K高码率][剧情 家庭][李思潼 王彦桐 吴少卿][国语+潮汕语中字][2026",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [],
+    "normalizedPath": "忄青输4k60帧hdrmkv",
+    "titleProcessing": null,
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337299641,
+    "sessionId": "movie-2",
+    "provider": "site10",
+    "filename": "1080P正式版.潮汕语.mkv",
+    "path": "/忄青-输/1080P正式版.潮汕语.mkv",
+    "bytes": 1966349655,
+    "duration": 7121.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 85,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "「给阿嬷的情书」[4K高码率][剧情 家庭][李思潼 王彦桐 吴少卿][国语+潮汕语中字][2026",
+    "resolution": 1080,
+    "quality": "HQ-C",
+    "reasons": [],
+    "normalizedPath": "忄青输1080p正式版潮汕语mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337302215,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "4K DV杜比视界 高码率.mkv",
+    "path": "/G 給啨书/4K DV杜比视界 高码率.mkv",
+    "bytes": 29524905545,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 100,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "🗄 给阿嬷的情书‎ (2026) 4K HDR SDR DV杜比视界 高码率 DDP2.0+HiFi 普通话+潮汕话 中字【共70GB】蓝鸿春/李思潼",
+    "resolution": 2160,
+    "quality": "HQ-A",
+    "reasons": [],
+    "normalizedPath": "g給啨书4kdv杜比视界高码率mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337302217,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "4K HDR 高码率.mkv",
+    "path": "/G 給啨书/4K HDR 高码率.mkv",
+    "bytes": 23694820243,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 85,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "🗄 给阿嬷的情书‎ (2026) 4K HDR SDR DV杜比视界 高码率 DDP2.0+HiFi 普通话+潮汕话 中字【共70GB】蓝鸿春/李思潼",
+    "resolution": 2160,
+    "quality": "HQ-A",
+    "reasons": [],
+    "normalizedPath": "g給啨书4khdr高码率mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337302220,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "4K SDR 高码率.mkv",
+    "path": "/G 給啨书/4K SDR 高码率.mkv",
+    "bytes": 19239582297,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 85,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "🗄 给阿嬷的情书‎ (2026) 4K HDR SDR DV杜比视界 高码率 DDP2.0+HiFi 普通话+潮汕话 中字【共70GB】蓝鸿春/李思潼",
+    "resolution": 2160,
+    "quality": "HQ-B",
+    "reasons": [],
+    "normalizedPath": "g給啨书4ksdr高码率mkv",
+    "titleProcessing": null,
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  },
+  {
+    "stage": "movieFileQualification",
+    "epochMs": 1791337302222,
+    "sessionId": "movie-2",
+    "provider": "site8",
+    "filename": "4K.mkv",
+    "path": "/G 給啨书/4K.mkv",
+    "bytes": 2543946785,
+    "duration": 7116.0,
+    "targetRuntimeMinutes": 118,
+    "yearEvidence": [],
+    "targetYear": "2026",
+    "identity": 0,
+    "main": 85,
+    "confidence": "AMBIGUOUS",
+    "disposition": "suspected",
+    "sourceTitle": "🗄 给阿嬷的情书‎ (2026) 4K HDR SDR DV杜比视界 高码率 DDP2.0+HiFi 普通话+潮汕话 中字【共70GB】蓝鸿春/李思潼",
+    "resolution": 2160,
+    "quality": "HQ-C",
+    "reasons": [],
+    "normalizedPath": "g給啨书4kmkv",
+    "titleProcessing": null,
+    "aliases": [
+      "给阿嬷的情书",
+      "给阿嬷的情书"
+    ]
+  }
+]

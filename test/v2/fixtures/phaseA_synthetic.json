@@ -1,0 +1,310 @@
+[
+  {
+    "title": "A计划",
+    "path": "/计划/4K.mkv",
+    "baseline": {
+      "IdentityScore": 0,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "AMBIGUOUS",
+      "autoHQ": false,
+      "reason_codes": []
+    },
+    "promoted": false,
+    "reason": "SEMANTIC_ASCII_OR_DIGIT_TITLE_PRESERVED"
+  },
+  {
+    "title": "007",
+    "path": "/00/4K.mkv",
+    "baseline": {
+      "IdentityScore": 0,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "AMBIGUOUS",
+      "autoHQ": false,
+      "reason_codes": []
+    },
+    "promoted": false,
+    "reason": "SEMANTIC_ASCII_OR_DIGIT_TITLE_PRESERVED"
+  },
+  {
+    "title": "F1",
+    "path": "/F/4K.mkv",
+    "baseline": {
+      "IdentityScore": 0,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "AMBIGUOUS",
+      "autoHQ": false,
+      "reason_codes": []
+    },
+    "promoted": false,
+    "reason": "SEMANTIC_ASCII_OR_DIGIT_TITLE_PRESERVED"
+  },
+  {
+    "title": "K-19",
+    "path": "/K/4K.mkv",
+    "baseline": {
+      "IdentityScore": 0,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "AMBIGUOUS",
+      "autoHQ": false,
+      "reason_codes": []
+    },
+    "promoted": false,
+    "reason": "SEMANTIC_ASCII_OR_DIGIT_TITLE_PRESERVED"
+  },
+  {
+    "title": "X战警",
+    "path": "/战警/4K.mkv",
+    "baseline": {
+      "IdentityScore": 0,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "AMBIGUOUS",
+      "autoHQ": false,
+      "reason_codes": []
+    },
+    "promoted": false,
+    "reason": "SEMANTIC_ASCII_OR_DIGIT_TITLE_PRESERVED"
+  },
+  {
+    "title": "3D",
+    "path": "/3/4K.mkv",
+    "baseline": {
+      "IdentityScore": 0,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "AMBIGUOUS",
+      "autoHQ": false,
+      "reason_codes": []
+    },
+    "promoted": false,
+    "reason": "SEMANTIC_ASCII_OR_DIGIT_TITLE_PRESERVED"
+  },
+  {
+    "title": "Part A",
+    "path": "/Part/4K.mkv",
+    "baseline": {
+      "IdentityScore": 0,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "AMBIGUOUS",
+      "autoHQ": false,
+      "reason_codes": []
+    },
+    "promoted": false,
+    "reason": "SEMANTIC_ASCII_OR_DIGIT_TITLE_PRESERVED"
+  },
+  {
+    "title": "给阿嬷的情书",
+    "path": "/给 A 嬷D情书 2025/4K.mkv",
+    "baseline": {
+      "IdentityScore": 0,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "REJECT",
+      "autoHQ": false,
+      "reason_codes": [
+        "CHILD_YEAR_OR_SEQUEL_CONFLICT",
+        "LOCAL_MIXED_PINYIN",
+        "SOURCE_TITLE_CORROBORATION"
+      ]
+    },
+    "promoted": false,
+    "reason": "INSUFFICIENT_FROZEN_IDENTITY_EVIDENCE"
+  },
+  {
+    "title": "给阿嬷的情书",
+    "path": "/给 A 嬷D情书/采访.4K.mkv",
+    "baseline": {
+      "IdentityScore": 75,
+      "MainFeatureScore": 0,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "REJECT",
+      "autoHQ": false,
+      "reason_codes": [
+        "LOCAL_MIXED_PINYIN",
+        "SOURCE_TITLE_CORROBORATION",
+        "EXTRA_EPISODE_OR_DOCUMENTARY"
+      ]
+    },
+    "promoted": false,
+    "reason": "MAIN_FEATURE_GATE"
+  },
+  {
+    "title": "给阿嬷的情书",
+    "path": "/给 A 嬷D情书/S01E01.4K.mkv",
+    "baseline": {
+      "IdentityScore": 75,
+      "MainFeatureScore": 0,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "REJECT",
+      "autoHQ": false,
+      "reason_codes": [
+        "LOCAL_MIXED_PINYIN",
+        "SOURCE_TITLE_CORROBORATION",
+        "EXTRA_EPISODE_OR_DOCUMENTARY"
+      ]
+    },
+    "promoted": false,
+    "reason": "MAIN_FEATURE_GATE"
+  },
+  {
+    "title": "给阿嬷的情书",
+    "path": "/给 A 嬷D情书 合集/4K.mkv",
+    "baseline": {
+      "IdentityScore": 75,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "PROBABLE",
+      "autoHQ": false,
+      "reason_codes": [
+        "LOCAL_MIXED_PINYIN",
+        "SOURCE_TITLE_CORROBORATION"
+      ]
+    },
+    "promoted": false,
+    "reason": "COLLECTION_NEEDS_STRONGER_IDENTITY"
+  },
+  {
+    "title": "给阿嬷的情书",
+    "path": "/给阿妈的情书/4K.mkv",
+    "baseline": {
+      "IdentityScore": 85,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "PROBABLE",
+      "autoHQ": false,
+      "reason_codes": [
+        "LOCAL_FULL_PINYIN",
+        "SOURCE_TITLE_CORROBORATION"
+      ]
+    },
+    "promoted": false,
+    "reason": "NO_COMPLETE_PHONETIC_SEQUENCE"
+  },
+  {
+    "title": "给阿嬷的情书",
+    "path": "/给 A 嬷D情书/Other.Movie.2026.4K.mkv",
+    "baseline": {
+      "IdentityScore": 90,
+      "MainFeatureScore": 100,
+      "qualityTier": "HQ-B",
+      "QualityScore": 80,
+      "averageMbps": 25.857,
+      "resolutionSignal": 2160,
+      "qualityTags": [
+        "4K"
+      ],
+      "resolutionBitstreamVerified": false,
+      "qualityTagScope": "filename-and-path; ancestor multi-edition tags are not per-stream proof",
+      "confidence": "CONFIRMED",
+      "autoHQ": true,
+      "reason_codes": [
+        "LOCAL_MIXED_PINYIN",
+        "SOURCE_TITLE_CORROBORATION",
+        "CHILD_YEAR_CORROBORATION"
+      ]
+    },
+    "promoted": false,
+    "reason": "BASELINE_CONFIRMED"
+  }
+]

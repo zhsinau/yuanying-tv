@@ -1,0 +1,58 @@
+plugins { id 'org.jetbrains.kotlin.jvm' version '2.2.10' }
+repositories { mavenCentral() }
+dependencies {
+    compileOnly files('binary/classes.jar')
+    implementation 'com.squareup.okio:okio-jvm:3.18.1'
+    testImplementation files('okhttp-jvm-5.3.2.jar')
+    testImplementation 'junit:junit:4.13.2'
+}
+kotlin { jvmToolchain(21) }
+compileKotlin {
+    compilerOptions {
+        moduleName = 'okhttp'
+        freeCompilerArgs.addAll('-Xfriend-paths=' + file('binary/classes.jar').absolutePath,
+            '-opt-in=okhttp3.internal.OkHttpInternalApi')
+    }
+}
+tasks.register('patchedClasses', Jar) {
+    dependsOn classes
+    archiveFileName = 'classes.jar'
+    destinationDirectory = layout.buildDirectory.dir('patched')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(sourceSets.main.output) { exclude 'META-INF/*.kotlin_module' }
+    from(zipTree('binary/classes.jar')) {
+        // Explicitly exclude replaced classes: archive traversal order is not a precedence guarantee.
+        exclude 'okhttp3/internal/connection/FastFallbackExchangeFinder*.class'
+        exclude 'okhttp3/internal/connection/RealRoutePlanner*.class'
+        exclude 'okhttp3/internal/connection/ConnectPlan*.class'
+        exclude 'okhttp3/internal/tls/CertificateBlocklist*.class'
+    }
+    doLast {
+        def archive = new java.util.zip.ZipFile(archiveFile.get().asFile)
+        try {
+            ['FastFallbackExchangeFinder','RealRoutePlanner','ConnectPlan'].each { name ->
+                def path = "okhttp3/internal/connection/${name}.class"
+                assert java.util.Arrays.equals(archive.getInputStream(archive.getEntry(path)).bytes,
+                    file("build/classes/kotlin/main/${path}").bytes): "Patch class not packaged: ${name}"
+            }
+        } finally { archive.close() }
+    }
+}
+tasks.register('patchedAar', Zip) {
+    dependsOn patchedClasses
+    archiveFileName = 'okhttp-android-5.3.2-ltv9011.aar'
+    destinationDirectory = layout.buildDirectory.dir('patched')
+    from('binary') { exclude 'classes.jar' }
+    from tasks.named('patchedClasses')
+}
+tasks.register('jvmPlatform', Copy) {
+    from(zipTree('okhttp-jvm-5.3.2.jar')) { include 'okhttp3/internal/platform/PlatformRegistry*.class' }
+    into layout.buildDirectory.dir('jvm-platform')
+}
+test {
+    dependsOn patchedClasses, jvmPlatform
+    // Test the packaged Android networking classes, using only the official JVM platform selector.
+    classpath = files(layout.buildDirectory.dir('jvm-platform'), tasks.named('patchedClasses').flatMap { it.archiveFile },
+        sourceSets.test.output) + configurations.testRuntimeClasspath
+    testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat 'full' }
+}
