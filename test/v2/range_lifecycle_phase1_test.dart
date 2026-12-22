@@ -6,6 +6,7 @@ import 'package:flauncher/playback/local_range_proxy.dart';
 import 'package:flauncher/playback/playback_diagnostic.dart';
 import 'package:flauncher/playback/playback_diagnostic_export.dart';
 import 'package:flauncher/playback/resource.dart';
+import '../support/wait.dart' hide until;
 
 class Trace extends PlaybackDiagnostic {
   final rows = <Map<String, dynamic>>[];
@@ -89,11 +90,11 @@ class Fixture {
   Future<void> dispose() async {
     if (!gate.isCompleted) gate.complete();
     for (final c in clients) c.close(force: true);
-    await proxy.dispose();
+    await disposeProxy(proxy);
     await Future.wait(calls);
     await upstream.close(force: true);
     await trace.close();
-    await dir.delete(recursive: true);
+    await deleteWhenReleased(dir);
   }
 }
 
@@ -338,7 +339,7 @@ void main() {
       expect(exported.log, contains('upstreamWaiting'));
     } finally {
       await log.close();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 }

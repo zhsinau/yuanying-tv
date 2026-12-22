@@ -12,6 +12,7 @@ import 'package:flauncher/playback/playback_controller.dart';
 import 'package:flauncher/playback/local_range_proxy.dart';
 import 'package:flauncher/playback/resource.dart';
 import 'package:flauncher/models/content_item.dart';
+import '../support/wait.dart';
 
 const show = ContentItem(
     id: 'tmdb:tv:1',
@@ -306,7 +307,7 @@ void main() {
       assert(root.parent.resolveSymbolicLinksSync().toLowerCase()==Directory.systemTemp.resolveSymbolicLinksSync().toLowerCase());
       assert(root.uri.pathSegments.where((s)=>s.isNotEmpty).last.startsWith('serial-resume-test-'));
       for(var attempt=0;attempt<10;attempt++) {
-        try {await root.delete(recursive:true);break;}
+        try {await deleteWhenReleased(root);break;}
         on FileSystemException catch(error) {
           if(error.osError?.errorCode!=32 || attempt==9) rethrow;
           await Future<void>.delayed(const Duration(milliseconds:50));
@@ -379,7 +380,7 @@ void main() {
       messenger.setMockMethodCallHandler(PlaybackController.platform, null);
       messenger.setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'), null);
-      await root.delete(recursive: true);
+      await deleteWhenReleased(root);
     }
   });
 }

@@ -1,7 +1,5 @@
 import 'package:flutter/services.dart';
-import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/models/content_item.dart';
@@ -74,148 +72,6 @@ void main() {
     expect(p.rank(pool), hasLength(10));
     p.dispose();
   });
-  test('multiple unfinished works remain isolated after other profiles play',
-      () async {
-    final p = Personalization(await SharedPreferences.getInstance());
-    for (final profile in ['dad', 'mom', 'daughter']) {
-      for (var work = 0; work < 10; work++) {
-        final item = movie('$profile-work-$work');
-        for (var i = 0; i <= 10; i++) {
-          p.applyObservation({
-            'profileId': profile,
-            'item': item.toJson(),
-            'title': item.title,
-            'artist': '第一集',
-            'state': 3,
-            'time': 100000 + i * 15000,
-            'position': 500000 + i * 15000,
-            'duration': 7200000
-          });
-        }
-      }
-    }
-    await p.switchProfile('mom');
-    expect(p.continueWatching, hasLength(10));
-    await p.switchProfile('daughter');
-    expect(p.continueWatching, hasLength(10));
-    await p.switchProfile('dad');
-    expect(p.continueWatching, hasLength(10));
-    expect(p.continueWatching.every((h) => h['profileId'] == 'dad'), true);
-    final prefs = p.preferences;
-    p.dispose();
-    final restored = Personalization(prefs);
-    await restored.collectObservations();
-    expect(restored.continueWatching, hasLength(10));
-    restored.dispose();
-  }, tags: 'historical-v1');
-  test(
-      'each profile retains only its ten most recent watched works, including migration',
-      () async {
-    final prefs = await SharedPreferences.getInstance();
-    final p = Personalization(prefs);
-    for (var work = 0; work < 12; work++) {
-      final item = movie('bounded-$work');
-      for (var i = 0; i <= 10; i++) {
-        p.applyObservation({
-          'profileId': 'dad',
-          'item': item.toJson(),
-          'title': item.title,
-          'artist': '',
-          'state': 3,
-          'time': 100000 + work * 200000 + i * 15000,
-          'position': 10000 + i * 15000,
-          'duration': 7200000
-        });
-      }
-    }
-    expect(p.continueWatching, hasLength(10));
-    final ids = p.continueWatching.map((h) => (h['item'] as Map)['contentId']);
-    expect(ids, isNot(contains('bounded-0')));
-    expect(ids, isNot(contains('bounded-1')));
-    expect(ids, contains('bounded-11'));
-    await p.switchProfile('mom'); // persists the bounded state
-    await p.switchProfile('dad');
-    p.dispose();
-    final restored = Personalization(prefs);
-    await restored.collectObservations();
-    expect(restored.continueWatching, hasLength(10));
-    restored.dispose();
-  }, tags: 'historical-v1');
-  test('resume follows an in-flight stale snapshot with a fresh collection',
-      () async {
-    final baseline = Completer<List<dynamic>>();
-    var calls = 0;
-    final item = movie('resumed-watch');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('ltv/content'),
-            (call) async {
-      if (call.method != 'consumeMediaObservations') return true;
-      calls++;
-      if (calls == 1) return baseline.future;
-      return [
-        for (var i = 0; i <= 10; i++)
-          {
-            'profileId': 'dad',
-            'title': item.title,
-            'item': item.toJson(),
-            'artist': '',
-            'time': 100000 + i * 15000,
-            'position': 1000 + i * 15000,
-            'duration': 7200000,
-            'state': 3,
-          }
-      ];
-    });
-    final people = Personalization(await SharedPreferences.getInstance());
-    await Future<void>.delayed(Duration.zero);
-    people.didChangeAppLifecycleState(AppLifecycleState.resumed);
-    baseline.complete([]);
-    await Future<void>.delayed(Duration.zero);
-    await people.collectObservations();
-    expect(calls, greaterThanOrEqualTo(2));
-    expect(people.continueWatching.single['watchedSeconds'], 150);
-    people.dispose();
-  }, tags: 'historical-v1');
-  test(
-      'valid viewing survives idle metadata, persists and remains profile-owned',
-      () async {
-    SharedPreferences.setMockInitialValues(threeViewers());
-    final prefs = await SharedPreferences.getInstance();
-    final p = Personalization(prefs), item = movie('new-session');
-    await p.collectObservations();
-    for (var i = 0; i <= 10; i++) {
-      p.applyObservation({
-        'profileId': 'dad',
-        'title': item.title,
-        'item': item.toJson(),
-        'time': 100000 + i * 15000,
-        'position': 600000 + i * 15000,
-        'duration': 7200000,
-        'state': 3,
-        'artist': '第一集'
-      });
-    }
-    expect(p.continueWatching.single['watchedSeconds'], 150);
-    p.applyObservation({
-      'profileId': 'dad',
-      'title': item.title,
-      'item': item.toJson(),
-      'time': 260000,
-      'position': 0,
-      'duration': -1,
-      'state': 1,
-      'artist': '第一集'
-    });
-    expect(p.continueWatching.single['position'], 750000);
-    await p.switchProfile('mom');
-    expect(p.continueWatching, isEmpty);
-    await p.switchProfile('dad');
-    p.dispose();
-    final restored = Personalization(prefs);
-    await restored.collectObservations();
-    expect(restored.continueWatching.single['profileId'], 'dad');
-    restored.dispose();
-  }, tags: 'historical-v1');
   test(
       'editable preferences enter ranking and survive restart and learning reset',
       () async {
@@ -236,7 +92,6 @@ void main() {
     expect(p.active.contentTypes, ['movie']);
     p.dispose();
     final restored = Personalization(prefs);
-    await restored.collectObservations();
     expect(restored.active.movieSeeds, ['犯罪']);
     expect(restored.profiles.firstWhere((p) => p.id == 'dad').movieSeeds,
         contains('悬疑'));
@@ -278,63 +133,6 @@ void main() {
     expect(p.rank([other, bad, seed]).any((r) => r.item.id == bad.id), false);
     await p.feedback(seed, watched: true);
     expect(p.rank([seed, other]).map((r) => r.item.id), ['other']);
-    p.dispose();
-  });
-  test('seek jumps and long observation gaps never count as actual viewing',
-      () async {
-    final p = Personalization(await SharedPreferences.getInstance()),
-        item = movie('observe');
-    Map<String, dynamic> sample(int time, int position,
-            {String profile = 'dad'}) =>
-        {
-          'profileId': profile,
-          'item': item.toJson(),
-          'title': item.title,
-          'artist': '',
-          'state': 3,
-          'time': time,
-          'position': position,
-          'duration': 7200000,
-        };
-    p.applyObservation(sample(100000, 0));
-    p.applyObservation(sample(115000, 4000000)); // seek jump
-    expect(p.continueWatching, isEmpty);
-    expect(p.learned, isEmpty);
-    p.applyObservation(
-        sample(500000, 4015000)); // process not observed for >45 seconds
-    expect(p.continueWatching, isEmpty);
-    for (var i = 1; i <= 10; i++) {
-      p.applyObservation(sample(500000 + i * 15000, 4015000 + i * 15000));
-    }
-    expect(p.continueWatching.single['watchedSeconds'], 150);
-    expect(p.continueWatching.single['completed'], false);
-    expect(p.learned['悬疑'], greaterThan(0));
-    await p.switchProfile('mom');
-    expect(p.continueWatching, isEmpty);
-    p.applyObservation(
-        sample(665000, 4180000)); // owned by dad even after switching
-    expect(p.continueWatching, isEmpty);
-    p.dispose();
-  }, tags: 'historical-v1');
-  test(
-      'a high completion requires observed viewing, and a brief exit stays hidden',
-      () async {
-    final p = Personalization(await SharedPreferences.getInstance()),
-        item = movie('complete');
-    for (var i = 0; i <= 24; i++) {
-      p.applyObservation({
-        'profileId': 'dad',
-        'item': item.toJson(),
-        'title': item.title,
-        'artist': '',
-        'state': 3,
-        'time': 100000 + i * 15000,
-        'position': i * 15000,
-        'duration': 360000
-      });
-    }
-    expect(p.continueWatching, isEmpty);
-    expect(p.rank([item]), isEmpty);
     p.dispose();
   });
   test(

@@ -1,4 +1,3 @@
-import 'package:flauncher/playback/quark_resolver.dart';
 import 'dart:io';
 import 'dart:async';
 import 'final_resolver_test.dart' as fixture;
@@ -134,7 +133,6 @@ void main() {
     results.add({'filename':f.name,'path':f.path,'provider':f.share.source,'before':row['disposition'],'after':q.confidence,'identity':q.identity,'main':q.main,'tier':q.tier,'reasons':q.reasons});
 
   }
-  await File('../research/v243_final/amma_corpus_results.json').writeAsString(const JsonEncoder.withIndent('  ').convert(results));
   expect(results.where((r)=>r['before']=='suspected' && r['after']!='CONFIRMED').map((r)=>r['path']).toList(),isEmpty);
  });
  test('saved Department multi-English-rendition corpus is not a collection ambiguity', () async {
@@ -150,7 +148,6 @@ void main() {
     results.add({'filename':f.name,'path':f.path,'provider':f.share.source,'before':row['disposition'],'after':q.confidence,'identity':q.identity,'main':q.main,'tier':q.tier,'reasons':q.reasons});
 
   }
-  await File('../research/v243_final/department_corpus_results.json').writeAsString(const JsonEncoder.withIndent('  ').convert(results));
   expect(results.where((r)=>r['before']=='suspected' && r['after']!='CONFIRMED').map((r)=>r['path']).toList(),isEmpty);
  });
  test('logical release presentation dedupes mirrors while retaining releases', () {

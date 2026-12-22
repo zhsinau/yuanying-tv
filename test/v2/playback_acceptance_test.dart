@@ -7,6 +7,7 @@ import 'package:flauncher/playback/local_range_proxy.dart';
 import 'package:flauncher/playback/playback_acceptance.dart';
 import 'package:flauncher/playback/playback_diagnostic.dart';
 import 'package:flauncher/playback/resource.dart';
+import '../support/wait.dart';
 
 const block = PlaybackSession.chunkSize;
 class Rig {
@@ -59,9 +60,9 @@ class Rig {
   }
   Future<void> close()async {
     await settle(); // Allow peer flush/cache-read handles to release on Windows.
-    client.close(force:true);await proxy.dispose();await upstream.close(force:true);
+    client.close(force:true);await disposeProxy(proxy);await upstream.close(force:true);
     await log?.close();
-    await scratch.delete(recursive:true);
+    await deleteWhenReleased(scratch);
   }
 }
 Future<void> settle()async=>Future<void>.delayed(const Duration(milliseconds:180));
@@ -83,7 +84,7 @@ void main(){
   });
   test('only complete validated blocks enter cache and telemetry records verified bytes',()async {
     final r=await Rig.create();
-    try{await r.read(0,block-1);await settle();
+    try{await r.read(0,block-1);await until(()=>r.proxy.current!.acceptanceSnapshot()['cursor']==block);
       final s=r.proxy.current!.acceptanceSnapshot();
       expect(s['upstreamVerifiedBytes'],greaterThanOrEqualTo(block));
       expect(s['upstreamReceivedBytes'],greaterThanOrEqualTo(s['upstreamVerifiedBytes']));
@@ -98,28 +99,31 @@ void main(){
       if(range.start==block*2)await gate.future;
       await Rig.respond(q,range);
     });
-    try{r.proxy.current!.prefetchFrom(0);await settle();
+    try{r.proxy.current!.prefetchFrom(0);
       r.proxy.current!.acceptance!.delivered(0,0,1,0);
+      await until((){final now=r.proxy.current!.acceptanceSnapshot();
+        return now['contiguousForwardBytes']==block*2 && (now['cacheBytes'] as int)>block*2;});
       final s=r.proxy.current!.acceptanceSnapshot();
       expect(s['contiguousForwardBytes'],block*2);
       expect(s['cacheBytes'],greaterThan(block*2));
       expect(s['pendingSpeculative'],greaterThan(0));
-      gate.complete();await settle();
-      expect(r.proxy.current!.acceptanceSnapshot()['contiguousForwardBytes'],block*16);
+      gate.complete();
+      await until(()=>r.proxy.current!.acceptanceSnapshot()['contiguousForwardBytes']==block*16);
     }finally{if(!gate.isCompleted)gate.complete();await r.close();}
   });
   test('Seek invalidates old cursor measurement without changing generation algorithm',()async {
     final r=await Rig.create();
-    try{await r.read(0,block-1);await settle();r.proxy.current!.seek(block*8);
+    try{await r.read(0,block-1);await until(()=>r.proxy.current!.acceptanceSnapshot()['cursor']==block);r.proxy.current!.seek(block*8);
       expect(r.proxy.current!.acceptanceSnapshot()['contiguousForwardBytes'],isNull);
       await r.read(block*8,block*9-1);
-      await settle(); // Peer consumption can precede the proxy flush callback.
-      expect(r.proxy.current!.acceptanceSnapshot()['cursor'],block*9);
+      // Peer consumption can precede the proxy flush callback.
+      await until(()=>r.proxy.current!.acceptanceSnapshot()['cursor']==block*9);
     }finally{await r.close();}
   });
   test('tail/index bytes are counted but cannot move forward delivery cursor',()async {
     final r=await Rig.create();
-    try{await r.read(0,block-1);await settle();await r.read(block*15,block*16-1);await settle();
+    try{await r.read(0,block-1);await until(()=>r.proxy.current!.acceptanceSnapshot()['cursor']==block);await r.read(block*15,block*16-1);
+      await until(()=>r.proxy.current!.acceptanceSnapshot()['localDeliveredBytes']==block*2);
       final s=r.proxy.current!.acceptanceSnapshot();expect(s['cursor'],block);
       expect(s['localDeliveredBytes'],block*2);
     }finally{await r.close();}
@@ -127,7 +131,8 @@ void main(){
   for(final seconds in [3,5,10,30]){
     test('${seconds}s configured outage preserves cached local HTTP and cancels explicitly',()async {
       final r=await Rig.create();
-      try{r.proxy.current!.prefetchFrom(0);await settle();final before=r.requests;
+      try{r.proxy.current!.prefetchFrom(0);
+      await until(()=>r.proxy.current!.acceptanceSnapshot()['cacheBytes']==block*16);final before=r.requests;
         expect((await r.api('outage',method:'POST',ms:seconds*1000)).$1,200);
         expect(r.proxy.current!.acceptance!.blocked,true);
         expect(await r.read(0,block-1),block);expect(r.requests,before);
@@ -231,7 +236,8 @@ void main(){
   }
   test('full 30-second auto-restoration leaves cached HTTP alive throughout',()async {
     final r=await Rig.create();
-    try{r.proxy.current!.prefetchFrom(0);await settle();final count=r.requests;
+    try{r.proxy.current!.prefetchFrom(0);
+      await until(()=>r.proxy.current!.acceptanceSnapshot()['cacheBytes']==block*16);final count=r.requests;
       await r.api('outage',method:'POST',ms:30000);final clock=Stopwatch()..start();
       while(clock.elapsedMilliseconds<30000){
         expect(await r.read(0,block-1),block);expect((await r.api('snapshot')).$1,200);

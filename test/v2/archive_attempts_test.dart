@@ -9,6 +9,7 @@ import 'package:flauncher/playback/quark_workspace.dart';
 import 'package:flauncher/playback/quark_resolver.dart';
 import 'final_resolver_test.dart' as f;
 import 'archive_batch_recovery_test.dart' show show;
+import '../support/wait.dart';
 
 class AttemptsApi extends f.ArchiveApi {
   final scopes = <String, String>{};
@@ -216,7 +217,7 @@ void main() {
       expect(await store.read('task'),isNull);
       await expectLater(store.readCritical('task'),throwsA(isA<FormatException>()));
       expect(await store.readCritical('missing'),isNull);
-    } finally {await dir.delete(recursive:true);}
+    } finally {await deleteWhenReleased(dir);}
   });
   test('parsed explicit rejection stays distinct from uncertain submission',() async {
     final a=AttemptsApi()..reject=true,m=f.Memory();

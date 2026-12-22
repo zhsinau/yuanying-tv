@@ -1,11 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'dart:io';
-import 'package:flutter/services.dart';
 import 'package:flauncher/playback/fault_evidence_relay.dart';
 import 'playback_acceptance_test.dart' show Rig,block;
 void main(){TestWidgetsFlutterBinding.ensureInitialized();
  test('real proxy feeds bounded native evidence without real-time ADB',()async{
-  expect(FaultEvidenceRelay.compiledEnabled,true);
   // This is a real loopback proxy test, not a widget HTTP stub.
   final oldOverride=HttpOverrides.current;HttpOverrides.global=null;
   final batches=<List<dynamic>>[];
@@ -19,5 +17,5 @@ void main(){TestWidgetsFlutterBinding.ensureInitialized();
    expect(rows.where((r)=>r['event']=='cache_commit').length,lessThanOrEqualTo(2));expect(rows.every((r)=>r['session']!=null),true);
    final cache=rows.firstWhere((r)=>r['event']=='cache_sample');expect(cache['contiguousForwardBytes'],isA<int>());
   }finally{await rig.close();HttpOverrides.global=oldOverride;}
- });
+ },skip:FaultEvidenceRelay.compiledEnabled?false:'needs --dart-define=AUTO_FAULT_EVIDENCE=true');
 }

@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/playback/episode_binding.dart';
 import 'package:flauncher/playback/serial_content_controller.dart';
-import 'package:flauncher/playback/quark_resolver.dart';
 import 'package:flauncher/widgets/serial_content_page.dart';
 import 'package:flauncher/widgets/tv_tile.dart';
 import 'v244_episodic_test.dart' as f;

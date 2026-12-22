@@ -13,14 +13,9 @@ import 'package:flauncher/widgets/serial_manual_rescue.dart';
 import 'proof_writer_pipeline_test.dart' show ProofPlayback;
 import 'package:flauncher/playback/quark_resolver.dart';
 import 'v244_episodic_test.dart' show show;
+import '../support/proof_fixture.dart';
+import '../support/wait.dart';
 
-Future<(Directory,List<ShareFile>)> historicalFixture()async {
-  final base=Directory('../proof_compat_8215/fixtures').absolute;
-  final root=Directory(jsonDecode(await File('${base.path}/historical-store-location.json').readAsString())['path']);
-  expect(root.resolveSymbolicLinksSync().startsWith('${base.resolveSymbolicLinksSync()}${Platform.pathSeparator}historical-store-'),true);
-  final raw=jsonDecode(await File('${root.path}/snapshot-fixture.json').readAsString()) as List;
-  return (root,[for(final r in raw)deserializeSerialFile(r,ShareCandidate.fromJson(Map<String,dynamic>.from(r['share'])))]);
-}
 ShareFile changed(ShareFile f,{String? id,String? name,String? parent,String? share,int? size,DateTime? modified,bool? owned})=>
   ShareFile(share:share==null?f.share:ShareCandidate(shareId:share,name:'changed'),id:id??f.id,
     parentId:parent??f.parentId,name:name??f.name,size:size??f.size,modified:modified??f.modified,
@@ -30,8 +25,8 @@ Future<Set<String>> known(ProofPlayback service,Iterable<ShareFile> files)async=
 void main(){
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(()=>SharedPreferences.setMockInitialValues({}));
-  test('8213 real writer disk records are read compatibly without rewriting or probing',()async{
-    final (root,files)=await historicalFixture();final prefs=await SharedPreferences.getInstance();
+  test('records without identity or time are read compatibly without rewriting or probing',()async{
+    final (root,files)=await legacyProofStore();addTearDown(()=>deleteWhenReleased(root));final prefs=await SharedPreferences.getInstance();
     final disk=ResourceDiscoveryStorage(directory:()async=>root),watch=MovieWatchStateStore(prefs);
     final service=ProofPlayback(prefs,watch,QuarkShareResolver(),disk);
     final before=<String,String>{};
@@ -45,7 +40,7 @@ void main(){
     expect(service.starts,0);service.dispose();watch.dispose();
   });
   test('legacy proof refuses changed fid share parent name size, insufficient identity and nonvideo entries',()async{
-    final (root,files)=await historicalFixture();final prefs=await SharedPreferences.getInstance();
+    final (root,files)=await legacyProofStore();addTearDown(()=>deleteWhenReleased(root));final prefs=await SharedPreferences.getInstance();
     final disk=ResourceDiscoveryStorage(directory:()async=>root),watch=MovieWatchStateStore(prefs);
     final service=ProofPlayback(prefs,watch,QuarkShareResolver(),disk),f=files[4];
     final record=await disk.read(manualVideoKey(f));
@@ -68,8 +63,8 @@ void main(){
     service.dispose();watch.dispose();
   });
   test('persisted schema2 uses directory metadata, embeds identity and refuses known timestamp conflict',()async{
-    final (root,files)=await historicalFixture();final f=files[4];
-    final temp=await Directory('../proof_compat_8215/fixtures').createTemp('schema2-');
+    final (root,files)=await legacyProofStore();addTearDown(()=>deleteWhenReleased(root));final f=files[4];
+    final temp=await Directory.systemTemp.createTemp('schema2-');addTearDown(()=>deleteWhenReleased(temp));
     final disk=ResourceDiscoveryStorage(directory:()async=>temp);
     final fresh=ShareFile(share:f.share,id:f.id,parentId:f.parentId,name:f.name,size:f.size);
     await writeManualVideoProof(disk,f,fresh,'MP4');
@@ -90,7 +85,7 @@ void main(){
     expect(root.existsSync(),true);
   });
   test('disk proofs drive mixed 8 then 10 projection, A B A, manual reload and old progress identity',()async{
-    final (root,files)=await historicalFixture();final prefs=await SharedPreferences.getInstance();
+    final (root,files)=await legacyProofStore();addTearDown(()=>deleteWhenReleased(root));final prefs=await SharedPreferences.getInstance();
     final disk=ResourceDiscoveryStorage(directory:()async=>root),watch=MovieWatchStateStore(prefs);
     final service=ProofPlayback(prefs,watch,QuarkShareResolver(),disk),store=EpisodeBindingStore(prefs,profile:'dad');
     final a=EpisodeSourceBinding(contentKey:show.key,kind:'tv',share:files.first.share,directoryFid:files.first.parentId,

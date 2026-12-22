@@ -14,6 +14,7 @@ import 'package:flauncher/playback/quark_resolver.dart';
 import 'package:flauncher/playback/pansou.dart';
 import 'package:flauncher/playback/resource.dart';
 import 'package:flauncher/widgets/metadata_search_page.dart';
+import '../support/wait.dart';
 
 const movie=ContentItem(id:'tmdb:movie:51533',isTv:false,title:'让子弹飞',originalTitle:'Let the Bullets Fly',overview:'',date:'2010',providerIds:{'tmdb':'51533'},trustedAliases:['讓子彈飛']);
 const tv=ContentItem(id:'tmdb:tv:2',isTv:true,title:'庆余年',originalTitle:'Joy of Life',overview:'',date:'2019',providerIds:{'tmdb':'2'});
@@ -82,7 +83,7 @@ void main(){
    await controller.loadMore();expect(controller.items.map((i)=>i.key),[movie.key,tv.key]);expect(controller.hasMore,false);expect(provider.calls,0);controller.dispose();
  });
  test('snapshot manual build reads local metadata; rebuild fail preserves; delete only index',() async {
-   final dir=await Directory.systemTemp.createTemp('ltv-index-test');addTearDown(()=>dir.delete(recursive:true));
+   final dir=await Directory.systemTemp.createTemp('ltv-index-test');addTearDown(()=>deleteWhenReleased(dir));
    final other=File('${dir.path}/watch-progress.json');await other.writeAsString('preserve');
    final index=LocalMetadataIndex(directory:() async=>dir);await index.initialize();expect(index.exists,false);expect(await dir.list().length,1);
    await index.rebuild([movie,movie,tv]);expect(index.count,2);expect(index.exists,true);
@@ -94,13 +95,13 @@ void main(){
    await index.delete();expect(index.exists,false);expect(await other.readAsString(),'preserve');index.dispose();
  });
  test('failed atomic replacement leaves old snapshot valid',() async {
-   final dir=await Directory.systemTemp.createTemp('ltv-index-atomic');addTearDown(()=>dir.delete(recursive:true));
+   final dir=await Directory.systemTemp.createTemp('ltv-index-atomic');addTearDown(()=>deleteWhenReleased(dir));
    final old=LocalMetadataIndex(directory:() async=>dir);await old.rebuild([movie]);old.dispose();
    final index=LocalMetadataIndex(directory:() async=>dir,writeOverride:(_,__) async=>throw const FileSystemException('write failed'));await index.initialize();await index.rebuild([tv]);
    expect(index.suggest('rzdf','movie').single.item!.key,movie.key);expect(index.error,isNotNull);index.dispose();
  });
  test('snapshot scans only explicit metadata namespaces never credentials/resource data',() async {
-   final dir=await Directory.systemTemp.createTemp('ltv-index-scope');addTearDown(()=>dir.delete(recursive:true));final prefs=await SharedPreferences.getInstance();
+   final dir=await Directory.systemTemp.createTemp('ltv-index-scope');addTearDown(()=>deleteWhenReleased(dir));final prefs=await SharedPreferences.getInstance();
    await Directory('${dir.path}/discovery').create();await File('${dir.path}/discovery/credential').writeAsString('not-json-secret');
    await File('${dir.path}/discovery/trending.json').writeAsString(jsonEncode({'items':[movie.toJson()]}));
    await File('${dir.path}/resolver.json').writeAsString(jsonEncode({'items':[tv.toJson()]}));

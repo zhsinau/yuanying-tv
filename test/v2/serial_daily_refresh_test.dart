@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/playback/episode_binding.dart';
 import 'package:flauncher/playback/serial_content_controller.dart';
-import 'package:flauncher/playback/serial_refresh_policy.dart';
 import 'package:flauncher/playback/manual_episode_assignment.dart';
 import 'v244_episodic_test.dart' show show,binding,file;
 

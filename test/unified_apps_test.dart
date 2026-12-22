@@ -9,6 +9,7 @@ import 'package:flauncher/models/category.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/wait.dart';
 
 class _Channel extends FLauncherChannel {
   final apps = <Map<dynamic, dynamic>>[
@@ -146,7 +147,7 @@ void main() {
         }
       }
     } finally {
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 

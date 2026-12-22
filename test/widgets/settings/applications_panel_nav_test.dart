@@ -17,7 +17,7 @@ void main() {
     binding.window.devicePixelRatioTestValue = 1.0;
   });
 
-  testWidgets("Left/Right arrow keys switch categories in ApplicationsPanelPage", (tester) async {
+  testWidgets("Left/Right arrow keys switch tabs in ApplicationsPanelPage", (tester) async {
     final appsService = MockAppsService();
     // Setup some fake apps to populate tabs
     when(appsService.applications).thenReturn([
@@ -42,34 +42,25 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Initial state: TV Applications (index 0)
-    expect(find.text("TV Apps"), findsOneWidget, reason: "Should start on TV Apps tab");
-
-    // Focus on the list (assuming list item is focusable, or we can just send keys if focus is set)
-    // To be safe, we'll try to focus the first list item.
-    // The list items are _AppListItem which contain Focus/InkWell.
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    
-    // Simulate Right Arrow
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pumpAndSettle();
-
-    // Should now be on Non-TV Applications (index 1)
-    expect(find.text("Non-TV Apps"), findsOneWidget, reason: "Should switch to Non-TV Apps after Right Arrow");
+    expect(find.text("Applications"), findsOneWidget);
+    expect(find.text("TV App"), findsOneWidget);
     expect(find.text("Sideload App"), findsOneWidget);
 
-    // Simulate Left Arrow
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(find.text("Favorite Apps"), findsOneWidget);
+    expect(find.text("TV App"), findsNothing);
+
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
-
-    // Should be back on TV Applications (index 0)
-    expect(find.text("TV Apps"), findsOneWidget, reason: "Should switch back to TV Apps after Left Arrow");
+    expect(find.text("Applications"), findsOneWidget);
     expect(find.text("TV App"), findsOneWidget);
 
-    // Check boundary (Left on first tab)
+    // Left on the first tab stays there.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
-    expect(find.text("TV Apps"), findsOneWidget, reason: "Should stay on TV Apps when pressing Left on first tab");
-  }, tags: 'historical-v1');
+    expect(find.text("Applications"), findsOneWidget);
+  });
 }

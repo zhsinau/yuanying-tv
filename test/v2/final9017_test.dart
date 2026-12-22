@@ -4,7 +4,6 @@ import 'package:flauncher/providers/personalization.dart';
 import 'package:flutter/material.dart';
 import 'package:flauncher/widgets/readonly_resource_directory.dart';
 import 'package:flauncher/playback/resource.dart';
-import 'package:flauncher/playback/pansou.dart';
 import 'package:flauncher/playback/quark_workspace.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/playback/movie_watch_state.dart';

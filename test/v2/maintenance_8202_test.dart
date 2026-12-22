@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/models/content_item.dart';
@@ -14,6 +15,8 @@ import 'package:flauncher/playback/serial_progress.dart';
 import 'package:flauncher/widgets/serial_manual_rescue.dart';
 import 'package:flauncher/widgets/episode_display_label.dart';
 import 'v244_manual_rescue_test.dart' show box, moov, RealHttp;
+import '../support/wait.dart';
+import '../support/native_verify.dart';
 
 const show = ContentItem(
     id: 'douban:show',
@@ -78,6 +81,11 @@ class PermissionPlayback extends PlaybackController {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  const channel = MethodChannel('ltv/playback');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  setUp(() => messenger.setMockMethodCallHandler(channel, fakePlaybackPlatform));
+  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
   test(
       'folder permission isolates account profile work share parent and excludes audio directories owned files',
       () {
@@ -205,7 +213,7 @@ void main() {
               } finally {
                 service.dispose();
                 await server.close(force: true);
-                await root.delete(recursive: true);
+                await deleteWhenReleased(root);
               }
             }, RealHttp()));
   }

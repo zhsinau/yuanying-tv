@@ -4,13 +4,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flauncher/playback/playback_diagnostic.dart';
 import 'package:flauncher/playback/playback_diagnostic_export.dart';
+import '../support/wait.dart';
 
 const sessionA='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const sessionB='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 void main() {
   late Directory root;
   setUp(() async { root=await Directory.systemTemp.createTemp('export-fixture-'); });
-  tearDown(() async { await root.delete(recursive:true); });
+  tearDown(() async { await deleteWhenReleased(root); });
   Future<void> legacy(List<Map<String,dynamic>> rows,{int segment=0}) async {
     await File('${root.path}/playback-$segment.jsonl').writeAsString(
       '${rows.map(jsonEncode).join('\n')}\n');

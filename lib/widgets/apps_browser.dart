@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/app.dart';
 import '../providers/apps_service.dart';
-import '../providers/personalization.dart';
 import 'discovery_widgets.dart';
 import 'tv_tile.dart';
 import 'dock_editor.dart';
@@ -55,12 +54,6 @@ class _AppIconState extends State<AppIcon> {
 
 Future<void> launchFromHome(BuildContext context, App app) async {
   try {
-    if (app.packageName == filmLibraryPackage) {
-      try {
-        final observer = context.read<Personalization>();
-        await observer.observe(0, null, profileId: observer.activeId);
-      } on ProviderNotFoundException catch (_) {}
-    }
     await context.read<AppsService>().launchApp(app);
   } on PlatformException {
     if (context.mounted)

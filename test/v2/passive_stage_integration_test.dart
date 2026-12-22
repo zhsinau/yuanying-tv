@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flauncher/playback/local_range_proxy.dart';
 import 'package:flauncher/playback/playback_diagnostic.dart';
 import 'package:flauncher/playback/resource.dart';
+import '../support/wait.dart';
 
 class Fixture {
   final rows=<Map<String,dynamic>>[];
@@ -39,7 +40,7 @@ class Fixture {
     final r=await client.getUrl(uri);if(range!=null)r.headers.set('Range',range);
     final response=await r.close();return response.fold<List<int>>([], (a,b)=>a..addAll(b)).timeout(const Duration(seconds:5));
   }
-  Future<void> close() async {client.close(force:true);await proxy.dispose();await server.close(force:true);await dir.delete(recursive:true);}
+  Future<void> close() async {client.close(force:true);await disposeProxy(proxy);await server.close(force:true);await deleteWhenReleased(dir);}
 }
 void main(){
   test('actual partial body retry has separate backoff and no occupied body slot',()async{

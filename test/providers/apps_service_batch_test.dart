@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/apps_service.dart';
-import 'package:flauncher/flauncher_channel.dart';
 import 'package:mockito/mockito.dart';
 import 'package:flauncher/models/app.dart';
 import 'package:flauncher/models/category.dart';
@@ -101,27 +100,27 @@ void main() {
       ),
     ]);
 
-    final tvCategoryId =
-        appsService.categories.firstWhere((c) => c.name == 'TV Apps').id;
+    final allId =
+        appsService.categories.firstWhere((c) => c.name == 'All Apps').id;
     await database.insertAppsCategories([
       AppsCategoriesCompanion.insert(
-        categoryId: tvCategoryId,
+        categoryId: allId,
         appPackageName: 'com.example.app0',
         order: 0,
       ),
       AppsCategoriesCompanion.insert(
-        categoryId: tvCategoryId,
+        categoryId: allId,
         appPackageName: 'com.example.app1',
         order: 1,
       ),
     ]);
     await appsService.refreshState();
 
-    var tvApps = appsService.categories.firstWhere((c) => c.name == 'TV Apps');
-    expect(tvApps.applications.length, 2);
+    var allApps = appsService.categories.firstWhere((c) => c.name == 'All Apps');
+    expect(allApps.applications.length, 2);
 
     // 1. Explicitly remove an app (simulate "Remove from section")
-    await database.deleteAppCategory(tvCategoryId, 'com.example.app1');
+    await database.deleteAppCategory(allId, 'com.example.app1');
     await appsService.refreshState();
 
     // Verify it stays removed across restarts (Issue #146: no phantom return)
@@ -131,10 +130,10 @@ void main() {
         .toList();
     expect(removed.length, 0);
 
-    final refreshedTvApps =
-        appsService.categories.firstWhere((c) => c.name == 'TV Apps');
-    expect(refreshedTvApps.applications.length, 1);
-    expect(refreshedTvApps.applications[0].packageName, 'com.example.app0');
+    final refreshed =
+        appsService.categories.firstWhere((c) => c.name == 'All Apps');
+    expect(refreshed.applications.length, 1);
+    expect(refreshed.applications[0].packageName, 'com.example.app0');
 
     // 2. Introduce a brand new app installed while launcher was closed
     when(mockChannel.getApplications()).thenAnswer((_) async => [
@@ -165,12 +164,12 @@ void main() {
         .where((row) => row.appPackageName == 'com.example.app2')
         .toList();
     expect(newAppRows.length, 1);
-    expect(newAppRows.first.categoryId, tvCategoryId);
+    expect(newAppRows.first.categoryId, allId);
     expect(newAppRows.first.order, 1);
 
-    final finalTvApps =
-        appsService.categories.firstWhere((c) => c.name == 'TV Apps');
-    expect(finalTvApps.applications.map((a) => a.packageName).toList(),
+    final finalApps =
+        appsService.categories.firstWhere((c) => c.name == 'All Apps');
+    expect(finalApps.applications.map((a) => a.packageName).toList(),
         ['com.example.app0', 'com.example.app2']);
   });
 
@@ -183,8 +182,8 @@ void main() {
     Category cat1 = appsService.categories.firstWhere((c) => c.id == catId1);
     Category cat2 = appsService.categories.firstWhere((c) => c.id == catId2);
 
-    expect(cat1.order, 3);
-    expect(cat2.order, 4);
+    expect(cat1.order, 2);
+    expect(cat2.order, 3);
   });
 
   test(
@@ -227,17 +226,17 @@ void main() {
     expect(appsService.categories.any((c) => c.id == customCatId), false);
     expect(app.categoryOrders.containsKey(customCatId), false);
 
-    // App migrated to TV Apps
-    final tvApps =
-        appsService.categories.firstWhere((c) => c.name == 'TV Apps');
-    expect(tvApps.applications.map((a) => a.packageName),
+    // App migrated to All Apps
+    final allApps =
+        appsService.categories.firstWhere((c) => c.name == 'All Apps');
+    expect(allApps.applications.map((a) => a.packageName),
         contains('com.example.custom_app'));
-    expect(app.categoryOrders.containsKey(tvApps.id), true);
+    expect(app.categoryOrders.containsKey(allApps.id), true);
 
     // Persisted in DB as well
     final dbRows = await database.getAppsCategories();
     final row = dbRows
         .firstWhere((r) => r.appPackageName == 'com.example.custom_app');
-    expect(row.categoryId, tvApps.id);
+    expect(row.categoryId, allApps.id);
   });
 }

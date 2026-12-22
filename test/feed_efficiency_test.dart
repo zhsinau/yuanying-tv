@@ -5,6 +5,7 @@ import 'package:transparent_image/transparent_image.dart';
 import 'package:flauncher/models/content_item.dart';
 import 'package:flauncher/providers/content_feed.dart';
 import 'package:flauncher/providers/poster_cache.dart';
+import 'support/wait.dart';
 
 ContentItem item(String id) =>
     ContentItem(id: id, isTv: false, title: '标题$id', overview: '', date: '2026');
@@ -85,7 +86,7 @@ void main() {
       expect(ContentItem.fromJson(Map<String, dynamic>.from(back['items'][399]))
           .title, '标题399');
     } finally {
-      await folder.delete(recursive: true);
+      await deleteWhenReleased(folder);
     }
   });
 
@@ -129,7 +130,7 @@ void main() {
       first.close();
       cache.close();
       await server.close(force: true);
-      await folder.delete(recursive: true);
+      await deleteWhenReleased(folder);
     }
   });
 
@@ -154,7 +155,7 @@ void main() {
       expect((c.items.length, c.hasMore), (120, false));
       for (final f in [a, b, c]) f.dispose();
     } finally {
-      await folder.delete(recursive: true);
+      await deleteWhenReleased(folder);
     }
   });
 }

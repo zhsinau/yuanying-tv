@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transparent_image/transparent_image.dart';
 import 'package:flauncher/providers/poster_cache.dart';
+import 'support/wait.dart';
 
 void main() {
   test(
@@ -39,7 +40,7 @@ void main() {
     } finally {
       cache.close();
       await server.close(force: true);
-      await folder.delete(recursive: true);
+      await deleteWhenReleased(folder);
     }
   });
   test('corrupt cache is repaired and unavailable disk does not block images',
@@ -75,7 +76,7 @@ void main() {
       cache.close();
       brokenDisk.close();
       await server.close(force: true);
-      await folder.delete(recursive: true);
+      await deleteWhenReleased(folder);
     }
   });
   test(
@@ -114,7 +115,7 @@ void main() {
     } finally {
       cache.close();
       await server.close(force: true);
-      await folder.delete(recursive: true);
+      await deleteWhenReleased(folder);
     }
   });
 
@@ -149,7 +150,7 @@ void main() {
     } finally {
       cache.close();
       await server.close(force: true);
-      await folder.delete(recursive: true);
+      await deleteWhenReleased(folder);
     }
   });
 }

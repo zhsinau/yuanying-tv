@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flauncher/playback/playback_diagnostic.dart';
 import 'package:flauncher/playback/fault_evidence_relay.dart';
+import '../support/wait.dart';
 
 void main() {
   test(
@@ -39,7 +40,7 @@ void main() {
       expect(sum, lessThanOrEqualTo(2048));
     } finally {
       await d.close();
-      await root.delete(recursive: true);
+      await deleteWhenReleased(root);
     }
   });
 
@@ -55,7 +56,7 @@ void main() {
       expect(rows.first['nativeTimeMs'],1234);expect(rows.first['resultCode'],0);
       expect(rows.last['playerStateObservable'],false);expect(rows.last.containsKey('readyObserved'),false);
       expect(raw, isNot(contains('secret')));
-    } finally { await d.close();await root.delete(recursive:true); }
+    } finally { await d.close();await deleteWhenReleased(root); }
   });
   test('diagnostic queue bounded and directory failure never escapes',
       () async {

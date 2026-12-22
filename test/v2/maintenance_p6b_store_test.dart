@@ -1,9 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/models/content_item.dart';
-import 'package:flauncher/playback/movie_watch_state.dart';
 import 'package:flauncher/playback/manual_resource_preference.dart';
-import 'package:flauncher/playback/resource.dart';
 import 'v244_episodic_test.dart' show file;
 const movie=ContentItem(id:'movie:1',isTv:false,title:'fixture',overview:'',date:'2026',providerIds:{'tmdb':'1'});
 void main(){

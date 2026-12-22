@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/playback/movie_watch_state.dart';
@@ -10,11 +9,13 @@ import 'v244_episodic_test.dart' as serial;
 import 'serial_progress_test.dart' show ctx;
 import 'serial_program_continue_test.dart' show subject;
 
+Map<String,Object> read(SharedPreferences prefs)=>{for(final key in prefs.getKeys())key:prefs.get(key)!};
 void main() {
- test('candidate -> compatible rollback -> candidate persisted envelope',() async {
-  const stage=String.fromEnvironment('ROUNDTRIP_STAGE',defaultValue:'upgrade');
-  final file=File(const String.fromEnvironment('ROUNDTRIP_FILE',defaultValue:'../serial_continue_evidence/compatibility-roundtrip.json'));
-  SharedPreferences.setMockInitialValues(stage=='upgrade'?{}:Map<String,Object>.from(jsonDecode(file.readAsStringSync())));
+ var saved=<String,Object>{};
+ setUp(()=>saved={});
+ test('saved progress survives three restarts, each changing it',() async {
+  for(final stage in ['upgrade','rollback','again']) {
+  SharedPreferences.setMockInitialValues(Map.of(saved));
   final prefs=await SharedPreferences.getInstance(),watch=MovieWatchStateStore(prefs),item=subject(total:12);
   final c3=ctx(content:item,episode:3),c4=ctx(content:item,episode:4),c5=ctx(content:item,episode:5);
   if(stage=='upgrade') {
@@ -46,12 +47,12 @@ void main() {
   final raw=prefs.getString('serial-watch-v1')!,data=jsonDecode(raw);
   final keys=(data['rows'] as List).map((r)=>r['key']).toSet();
   expect((data['stateOnlyRows'] as List).any((r)=>keys.contains(r['key'])),false);
-  file.writeAsStringSync(jsonEncode({for(final key in prefs.getKeys())key:prefs.get(key)}));
+  saved=read(prefs);
+  }
  });
- test('explicit source release survives rollback, rollback manual activation clears it for re-upgrade',() async {
-  const stage=String.fromEnvironment('ROUNDTRIP_STAGE',defaultValue:'upgrade');
-  final file=File(const String.fromEnvironment('ROUNDTRIP_FILE',defaultValue:'../serial_continue_evidence/compatibility-roundtrip.json'));
-  SharedPreferences.setMockInitialValues(Map<String,Object>.from(jsonDecode(file.readAsStringSync())));
+ test('a released source stays released after a restart until it is chosen again',() async {
+  for(final stage in ['upgrade','rollback','again']) {
+  SharedPreferences.setMockInitialValues(Map.of(saved));
   final prefs=await SharedPreferences.getInstance(),item=subject(total:12),store=EpisodeBindingStore(prefs,profile:'dad');
   final reset='serial.selection-reset.v1:${jsonEncode(['dad',item.key])}';
   if(stage=='upgrade') {
@@ -69,6 +70,7 @@ void main() {
   } else if(stage!='upgrade') {
     expect(prefs.getBool(reset),false);expect(c.presentationBinding!.identity,b.identity);
   } else {expect(c.presentationBinding,isNull);}
-  file.writeAsStringSync(jsonEncode({for(final key in prefs.getKeys())key:prefs.get(key)}));c.dispose();
+  saved=read(prefs);c.dispose();
+  }
  });
 }

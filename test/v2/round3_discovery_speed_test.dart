@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flauncher/models/content_item.dart';
 import 'package:flauncher/playback/dead_share_registry.dart';
 import 'package:flauncher/playback/episode_binding.dart';
 import 'package:flauncher/playback/movie_watch_state.dart';

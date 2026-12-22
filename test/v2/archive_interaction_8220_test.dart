@@ -1,7 +1,5 @@
 // Formal regression for the 8219 directory-focus and long-press failures.
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/playback/movie_watch_state.dart';
@@ -87,9 +85,6 @@ class BrowserFixture {
 }
 
 void main(){
- tearDownAll(()async {
-  await File('../8220_NAVIGATION_RESULTS.json').writeAsString(const JsonEncoder.withIndent('  ').convert(results));
- });
  testWidgets('full navigation then focused 7z long hold and repeats opens exactly one menu',(t)async {
   final f=BrowserFixture();await f.mount(t);await f.enterFolder(t);
   f.key.currentState!.focusContent();await t.pump();

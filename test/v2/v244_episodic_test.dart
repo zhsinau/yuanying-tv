@@ -15,7 +15,6 @@ import 'package:flauncher/playback/resource.dart';
 import 'package:flauncher/playback/local_range_proxy.dart';
 import 'package:flauncher/playback/pansou.dart';
 import 'package:flauncher/playback/quark_resolver.dart';
-import 'package:flauncher/playback/media_readiness.dart';
 import 'package:flauncher/playback/serial_playback.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flauncher/playback/movie_session.dart';

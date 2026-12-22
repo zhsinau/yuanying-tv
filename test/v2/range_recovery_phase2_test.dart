@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flauncher/playback/local_range_proxy.dart';
 import 'package:flauncher/playback/resource.dart';
 import 'range_lifecycle_phase1_test.dart' show Trace, until;
+import '../support/wait.dart' hide until;
 
 // The same workload is run before and after the production limit change.
 final expectedLimit = int.parse(Platform.environment['RANGE_CLIENT_LIMIT'] ?? '3');
@@ -66,14 +67,14 @@ class RecoveryFixture {
   void release(int offset) { if (!gate(offset).isCompleted) gate(offset).complete(); }
   Future<void> dispose() async {
     for (final client in clients) client.close(force: true);
-    await proxy.dispose();
+    await disposeProxy(proxy);
     // Closing upstream cancels clients, but handlers still waiting on our gates
     // must be unblocked explicitly before deleting the fixture directory.
     for (final item in gates.values) if (!item.isCompleted) item.complete();
     await Future.wait(calls);
     await upstream.close(force: true);
     await trace.close();
-    await directory.delete(recursive: true);
+    await deleteWhenReleased(directory);
   }
 }
 

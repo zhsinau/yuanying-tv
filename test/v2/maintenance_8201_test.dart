@@ -17,6 +17,7 @@ import 'package:flauncher/providers/personalization.dart';
 import 'package:flauncher/widgets/movie_playback_actions.dart';
 import 'recall_session_test.dart'
     show TestQuark, TestSources, TestBytes, MemoryStorage;
+import '../support/wait.dart';
 
 ContentItem movie(Map<String, String> ids, {String name = 'same'}) =>
     ContentItem(
@@ -247,7 +248,7 @@ void main() {
       messenger.setMockMethodCallHandler(PlaybackController.platform, null);
       messenger.setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'), null);
-      await root.delete(recursive: true);
+      await deleteWhenReleased(root);
     }
   });
   testWidgets(

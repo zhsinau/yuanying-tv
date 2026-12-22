@@ -7,6 +7,7 @@ import 'package:flauncher/playback/search_provider.dart';
 import 'package:flauncher/playback/pansou.dart';
 import 'package:flauncher/playback/resource.dart';
 import 'package:flauncher/playback/discovery_storage.dart';
+import '../support/wait.dart';
 
 class FakeProvider implements SearchProvider {
   @override
@@ -67,7 +68,7 @@ void main() {
       expect(await chain.search(const SearchQuery('film')), hasLength(1));
       expect(await storage.read('share-check:${resource('raw').candidate.checkKey}'), isNull);
       await storage.read('search:source:film');
-    } finally { await dir.delete(recursive: true); }
+    } finally { await deleteWhenReleased(dir); }
   });
 
   test(
@@ -89,7 +90,7 @@ void main() {
       // Successful cache reuse neither waits for nor invents network success.
       expect(chain.health['slow']!.lastSuccessAt, isNull);
     } finally {
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 
@@ -188,7 +189,7 @@ void main() {
           'bad');
       await storage.read('search:source:film');
     } finally {
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 
@@ -225,7 +226,7 @@ void main() {
       // Drain that independent write before removing the Windows fixture.
       await storage.read('search:source:film');
     } finally {
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
   test('late fallback gets a full inspection budget while first provider hangs',
@@ -404,7 +405,7 @@ void main() {
               accept: (_, __) async => true),
           throwsA(isA<PlaybackFailure>()));
     } finally {
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
   test('PanSou uses proven POST merge body and accepts nested data envelope',

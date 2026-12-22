@@ -9,7 +9,6 @@ import 'package:flauncher/playback/candidate_plausibility.dart';
 import 'package:flauncher/playback/context_qualification.dart';
 import 'package:flauncher/playback/discovery_storage.dart';
 import 'package:flauncher/playback/pansou.dart';
-import 'package:flauncher/playback/pooled_transport.dart';
 import 'package:flauncher/playback/provenance_qualification.dart';
 import 'package:flauncher/playback/quark_resolver.dart';
 import 'package:flauncher/playback/release_semantics.dart';

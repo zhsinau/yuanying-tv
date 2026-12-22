@@ -24,13 +24,10 @@ void main(){
   for(final f in fixture('phaseA_FN')){final match=results.firstWhere((r)=>r['target']==f['target']&&r['provider']==f['provider']&&r['filename']==f['raw_filename']);fn.add(match);expect(match['disposition'],isNot('rejected'),reason:match.toString());}
   final negatives=<Map<String,dynamic>>[],saved=fixture('phase8_qualification');
   for(final c in fixture('phase8_controls')){final r=saved[int.parse(c['record_index'])];final m=movie(r['target']);final fs=files({...r,'files':[for(final f in r['files']){...f,'file_name':f['file_name']??''}]});final f=fs[int.parse(c['file_index'])];final q=ContextQualifier.qualify(m,f,fs);final state=CandidateQualification.classify(m,f,fs,q);negatives.add({'case':c['case'],'label':c['label'],'target':m.title,'filename':f.name,'confidence':q.confidence,'disposition':state.name});expect(q.hq,false,reason:c.toString());if(c['label']!='LOW_QUALITY'){expect(q.confirmed,false,reason:c.toString());expect(state,CandidateDisposition.rejected,reason:c.toString());}}
-  final path=Directory('../research/v242_rebalance');path.createSync(recursive:true);
-  File('${path.path}/qualification_results.json').writeAsStringSync(jsonEncode({'files':results,'false_negatives':fn,'controls':negatives}));
  });
  test('synthetic semantic characters, conflicting year/episode/foreign feature cannot auto-confirm',()async{
   await ContextQualifier.load();final results=<Map<String,dynamic>>[];
   for(final row in fixture('phaseA_synthetic')){final m=movie({'title':row['title'],'year':2026});final path=row['path'] as String;final f=ShareFile(share:ShareCandidate(shareId:'synthetic',name:m.title),id:'f',parentId:'0',name:path.split('/').last,path:path,size:23000000000,duration:7116);final q=ContextQualifier.qualify(m,f,[f],corroboratingDurations:[7117]);final state=CandidateQualification.classify(m,f,[f],q,confirmedDurations:[7117]);results.add({'target':m.title,'path':path,'confidence':q.confidence,'disposition':state.name,'identity':q.identity});expect(q.confirmed,false,reason:path);}
-  File('../research/v242_rebalance/synthetic_results.json').writeAsStringSync(jsonEncode(results));
  });
  test('trusted metadata aliases are query stages and identity evidence, never provider-derived truth',()async{
   await ContextQualifier.load();final m=TmdbMapper.fromJson({'id':123,'title':'我的挚爱杀手','original_title':'My Dearest Assassin','release_date':'2026-05-07','alternative_titles':{'titles':[{'title':'血爱杀手','iso_3166_1':'CN'}]}});

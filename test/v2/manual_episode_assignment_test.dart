@@ -11,6 +11,7 @@ import 'package:flauncher/playback/resource.dart';
 import 'package:flauncher/widgets/manual_episode_assignment_page.dart';
 import 'package:flauncher/widgets/serial_content_page.dart';
 import 'v244_episodic_test.dart' show show,share,file,binding;
+import '../support/wait.dart';
 
 class Memory extends ResourceDiscoveryStorage {
   final data=<String,Map<String,dynamic>>{};
@@ -112,7 +113,7 @@ void main(){
   final dir=await Directory.systemTemp.createTemp('manual-episodes-test-');
   try{final storage=ResourceDiscoveryStorage(directory:()async=>dir);await ManualEpisodeStore(storage).save(show.key,'tv',{'unseasoned:9':assignment(9)});
     expect((await ManualEpisodeStore(ResourceDiscoveryStorage(directory:()async=>dir)).load(show.key,'tv')).values.single.episode,9);
-  }finally{await dir.delete(recursive:true);}
+  }finally{await deleteWhenReleased(dir);}
  });
  testWidgets('remote keypad editing and BACK preserve form without saving',(t)async{
   final mem=Memory(),c=await controller(mem);await c.loadManual();

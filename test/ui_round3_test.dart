@@ -1,9 +1,6 @@
-import 'dart:io';
-import 'package:transparent_image/transparent_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/models/content_item.dart';
 import 'package:flauncher/providers/discovery_service.dart';
@@ -13,7 +10,6 @@ import 'package:flauncher/widgets/content_layout.dart';
 import 'package:flauncher/widgets/tv_tile.dart';
 import 'package:flauncher/widgets/launcher_search_keyboard.dart';
 import 'package:flauncher/widgets/metadata_search_page.dart';
-import 'package:flauncher/widgets/detail_atmosphere.dart';
 import 'package:flauncher/widgets/detail_information.dart';
 import 'package:flauncher/widgets/detail_panel.dart';
 import 'package:flauncher/widgets/settings_appearance.dart';

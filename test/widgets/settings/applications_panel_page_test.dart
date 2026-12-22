@@ -16,10 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/models/app.dart';
-import 'package:flauncher/models/category.dart';
 import 'package:flauncher/widgets/add_to_category_dialog.dart';
 import 'package:flauncher/widgets/settings/applications_panel_page.dart';
 import 'package:flauncher/widgets/settings/app_details_page.dart';
@@ -44,42 +42,21 @@ void main() {
     binding.platformDispatcher.textScaleFactorTestValue = 0.8;
   });
 
-  testWidgets("TV Applications shows TV apps", (tester) async {
+  testWidgets("All Apps shows TV and other apps together", (tester) async {
     final appsService = MockAppsService();
     when(appsService.applications).thenReturn([
-      fakeApp(
-        packageName: "me.efesser.flauncher",
-        name: "FLauncher",
-        sideloaded: false,
-        hidden: false,
-      )
+      fakeApp(packageName: "tv", name: "TV app", sideloaded: false, hidden: false),
+      fakeApp(packageName: "other", name: "Other app", sideloaded: true, hidden: false),
+      fakeApp(packageName: "hidden", name: "Hidden app", sideloaded: false, hidden: true),
     ]);
 
     await _pumpWidgetWithProviders(tester, appsService);
 
-    expect(find.text("TV Apps"), findsOneWidget);
-    expect(find.text("FLauncher"), findsOneWidget);
-  }, tags: 'historical-v1');
-
-  testWidgets("Non-TV Applications shows Non-TV apps", (tester) async {
-    final appsService = MockAppsService();
-    when(appsService.applications).thenReturn([
-      fakeApp(
-        packageName: "me.efesser.flauncher",
-        name: "FLauncher",
-        sideloaded: true,
-        hidden: false,
-      )
-    ]);
-
-    await _pumpWidgetWithProviders(tester, appsService);
-
-    await tester.tap(find.byIcon(Icons.android));
-    await tester.pumpAndSettle();
-
-    expect(find.text("Non-TV Apps"), findsOneWidget);
-    expect(find.text("FLauncher"), findsOneWidget);
-  }, tags: 'historical-v1');
+    expect(find.text("Applications"), findsOneWidget);
+    expect(find.text("TV app"), findsOneWidget);
+    expect(find.text("Other app"), findsOneWidget);
+    expect(find.text("Hidden app"), findsNothing);
+  });
 
   testWidgets("Hidden Applications shows hidden apps", (tester) async {
     final appsService = MockAppsService();

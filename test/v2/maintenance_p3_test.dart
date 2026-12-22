@@ -4,8 +4,6 @@ import 'package:flauncher/playback/manual_episode_assignment.dart';
 import 'package:flauncher/playback/playback_controller.dart';
 import 'proof_writer_pipeline_test.dart' show ProofPlayback;
 import 'recall_session_test.dart' show TestQuark;
-import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,6 +85,5 @@ void main(){
    }
    expect(texts[1],texts[0]);expect(updates[1],updates[0]);expect(counts[1],resume=='manual-proof'?lessThanOrEqualTo(2):1);expect(counts[0],greaterThan(counts[1]));
   }
-  File('../p3-production-comparison.json').writeAsStringSync(const JsonEncoder.withIndent('  ').convert(output));
  });
 }

@@ -16,10 +16,7 @@ class RecommendationConfig {
       explorationBonus = 1.0,
       diversityPenalty = 2.5;
   static const meaningfulSeconds = 120,
-      highCompletion = .8,
-      completed = .94,
-      maximumSampleGapSeconds = 45,
-      minimumCompletionSeconds = 300;
+      completed = .94;
   static const count = 10, maxHistory = 10, maxBatches = 50;
   static const minimumVotes = 20,
       behaviorRampViews = 12,
@@ -30,9 +27,7 @@ class RecommendationConfig {
       previousBatchPenalty = 4.0,
       actorPenalty = 1.0,
       seriesPenalty = 3.0,
-      highCompletionWeight = 2.0,
-      maximumPlaybackSpeed = 2.0,
-      seekToleranceSeconds = 2.0;
+      highCompletionWeight = 2.0;
 }
 
 class ViewerProfile {
@@ -423,124 +418,6 @@ class Personalization extends ChangeNotifier with WidgetsBindingObserver {
         .skip(max(0, list.length - RecommendationConfig.maxBatches))
         .toList();
     await _save();
-  }
-
-  List<Map<String, dynamic>> get continueWatching => const [];
-  // Kept as harmless compatibility methods for V1 callers; V2 never polls
-  // FongMi or builds movie history from an external foreground application.
-  Future<void> observe(int port, ContentItem? item,
-      {bool resumeCurrent = false, String? profileId}) async {}
-  Future<void> collectObservations({bool refresh = false}) async {}
-  void applyObservation(Map raw) {
-    final profileId = '${raw['profileId'] ?? ''}';
-    if (!profiles.any((p) => p.id == profileId)) return;
-    final title = '${raw['title'] ?? ''}'.trim();
-    if (title.isEmpty) return;
-    final artwork = Uri.tryParse('${raw['artwork'] ?? ''}');
-    final poster =
-        artwork != null && ['http', 'https', 'content'].contains(artwork.scheme)
-            ? artwork
-            : null;
-    final existing =
-        (_state(profileId)['history'] as Map? ?? {}).values.whereType<Map>();
-    final matches = existing.where((h) {
-      final i = h['item'] as Map? ?? {};
-      return i['contentId'] == raw['itemKey'] ||
-          normalizedTitle('${i['title'] ?? ''}') == normalizedTitle(title);
-    }).toList();
-    ContentItem item;
-    try {
-      item = ContentItem.fromJson(Map<String, dynamic>.from(raw['item'] ??
-          (matches.length == 1 ? matches.single['item'] : null)));
-    } catch (_) {
-      item = ContentItem(
-          id: 'fongmi:${normalizedTitle(title)}',
-          isTv: false,
-          kind: 'unknown',
-          title: title,
-          poster: poster,
-          overview: '',
-          date: '');
-    }
-    // An unrelated title must not inherit the searched item's metadata.
-    if (normalizedTitle(title) != normalizedTitle(item.title) &&
-        normalizedTitle(title) != normalizedTitle(item.originalTitle)) {
-      item = ContentItem(
-          id: 'fongmi:${normalizedTitle(title)}',
-          isTv: false,
-          kind: 'unknown',
-          title: title,
-          poster: poster,
-          overview: '',
-          date: '');
-    }
-    final history =
-            Map<String, dynamic>.from(_state(profileId)['history'] ?? {}),
-        key = logicalKey(item);
-    final previous = Map<String, dynamic>.from(history[key] ?? {});
-    if ((raw['time'] as num? ?? 0) <= (previous['sampleTime'] as num? ?? -1))
-      return;
-    final now = (raw['time'] as num?)?.toInt() ?? 0,
-        position = (raw['position'] as num?)?.toInt() ?? 0,
-        duration = (raw['duration'] as num?)?.toInt() ?? 0,
-        artist = '${raw['artist'] ?? ''}';
-    // A released/idle player cannot erase the last valid unfinished position.
-    if (duration <= 0 ||
-        position < 0 ||
-        (raw['state'] == 1 &&
-            position == 0 &&
-            (previous['position'] as num? ?? 0) > 0)) return;
-    var watched = (previous['watchedSeconds'] as num? ?? 0).toDouble();
-    var episodeWatched = artist == previous['artist']
-        ? (previous['episodeWatchedSeconds'] as num? ?? 0).toDouble()
-        : 0.0;
-    final gap = (now - (previous['sampleTime'] as num? ?? now)) / 1000;
-    final delta =
-        (position - (previous['position'] as num? ?? position)) / 1000;
-    if (raw['state'] == 3 &&
-        previous['state'] == 3 &&
-        artist == previous['artist'] &&
-        gap > 0 &&
-        gap <= RecommendationConfig.maximumSampleGapSeconds &&
-        delta > 0 &&
-        delta <=
-            gap * RecommendationConfig.maximumPlaybackSpeed +
-                RecommendationConfig.seekToleranceSeconds) {
-      watched += min(delta, gap);
-      episodeWatched += min(delta, gap);
-    }
-    final completed = duration > 0 &&
-        position / duration >= RecommendationConfig.completed &&
-        episodeWatched >= RecommendationConfig.minimumCompletionSeconds &&
-        episodeWatched >= duration / 1000 * RecommendationConfig.highCompletion;
-    history[key] = {
-      'profileId': profileId,
-      'item': item.toJson(),
-      'artist': artist,
-      'position': position,
-      'duration': duration,
-      'state': raw['state'],
-      'sampleTime': now,
-      'watchedSeconds': watched,
-      'episodeWatchedSeconds': episodeWatched,
-      'engagement': completed
-          ? 'completed'
-          : duration > 0 &&
-                  episodeWatched >=
-                      duration / 1000 * RecommendationConfig.highCompletion
-              ? 'high_completion'
-              : watched >= RecommendationConfig.meaningfulSeconds
-                  ? 'substantial'
-                  : 'brief',
-      'completed': completed,
-      'updated': DateTime.fromMillisecondsSinceEpoch(now).toIso8601String(),
-      'episodes': {
-        ...List<String>.from(previous['episodes'] ?? []),
-        if (artist.isNotEmpty) artist
-      }.toList()
-    };
-    _trimHistory(history);
-    _state(profileId)['history'] = history;
   }
 
   static bool _trimHistory(Map<String, dynamic> history) {

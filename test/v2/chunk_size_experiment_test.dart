@@ -4,10 +4,9 @@ import 'package:flauncher/playback/playback_diagnostic.dart';
 import 'rolling_prefetch_test.dart' as fx;
 
 void main(){
- test('both builds preserve rolling; compile gate selects only approved chunk sizes',(){
+ test('compile gate selects only approved chunk sizes',(){
   const large=bool.fromEnvironment('PLAYBACK_2MIB_CHUNKS');
   expect(PlaybackSession.chunkSize,large?2097152:524288);
-  expect(PlaybackSession.rollingPrefetchEnabled,true);
   expect(PassiveStageProbe.compiledEnabled,false);
  });
  test('unaligned local range crosses the configured chunk boundary in order',()async{

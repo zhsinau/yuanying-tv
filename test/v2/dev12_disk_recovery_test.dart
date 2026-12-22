@@ -10,6 +10,7 @@ import 'scope_unknown_recovery_test.dart' as recovery;
 import 'archive_attempts_test.dart' as archive;
 import 'archive_batch_recovery_test.dart' show show;
 import 'final_resolver_test.dart' as f;
+import '../support/wait.dart';
 
 void main(){
  TestWidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +28,7 @@ void main(){
    for(final e in fixture.data.entries)expect(jsonEncode(await reader.readCritical(e.key)),jsonEncode(e.value));
    final after=<String,String>{};await for(final file in dir.list(recursive:true)){if(file is File)after[file.path]=await file.readAsString();}
    expect(after,before);
-  }finally{await dir.delete(recursive:true);}
+  }finally{await deleteWhenReleased(dir);}
  });
  test('completed current archive receipts reopen from real disk and never repeat save or unarchive',()async{
   final dir=await Directory.systemTemp.createTemp('ltv-dev12-complete-');
@@ -38,6 +39,6 @@ void main(){
    final second=await SerialArchiveAttempts(api,ResourceDiscoveryStorage(directory:()async=>dir)).rescue(show,f.archive,Cancellation(),recoveryOnly:false);
    expect(second.map((f)=>f.identity.id),first.map((f)=>f.identity.id));
    expect(api.saves,1);expect(api.extracts,1);expect(second.every((f)=>f.accountOwned),true);
-  }finally{await dir.delete(recursive:true);}
+  }finally{await deleteWhenReleased(dir);}
  });
 }

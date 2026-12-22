@@ -2,9 +2,7 @@ import 'ui_style.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../playback/playback_controller.dart';
-import 'tv_tile.dart';
 import '../playback/quality_preference.dart';
-import 'full_play_experiment_dialog.dart';
 
 class PlaybackSettings extends StatefulWidget {
   const PlaybackSettings({super.key});
@@ -27,10 +25,6 @@ class _PlaybackSettingsState extends State<PlaybackSettings> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Text('画质与播放器', style: TextStyle(fontSize: UiStyle.settingsTitleSize)),
-                          if (const bool.fromEnvironment('VIDEO_FULL_PLAY_EXPERIMENT'))
-                            TvTile(onPressed:()=>showDialog<void>(context:context,
-                              builder:(_)=>FullPlayExperimentDialog(resolver:service.quark)),
-                              child:const Padding(padding:EdgeInsets.all(12),child:Text('临时：正常播放接口实测'))),
                           const SizedBox(height: 16),
                           const Text('画质偏好（只影响这台设备）'),
                           Wrap(spacing: 8, runSpacing: 8, children: [

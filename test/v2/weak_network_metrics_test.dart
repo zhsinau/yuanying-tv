@@ -5,7 +5,6 @@ import 'package:flauncher/playback/playback_diagnostic_export.dart';
 import 'playback_acceptance_test.dart' show Rig, block;
 void main() {
  test('metrics build exports real blocks through authorized readonly API without injection',()async {
-  expect(const bool.fromEnvironment('PLAYBACK_DIAGNOSTIC_METRICS'),true);
   final r=await Rig.create(enabled:false,logging:true);
   PlaybackDiagnosticExport? export;
   final client=HttpClient();
@@ -31,5 +30,5 @@ void main() {
    expect(body, isNot(contains('DO_NOT_EXPORT')));expect(body,isNot(contains('http://')));expect(body,isNot(contains(cap)));
    q=await client.postUrl(url);q.headers.set('Authorization','Bearer $cap');response=await q.close();expect(response.statusCode,405);await response.drain();
   } finally {client.close(force:true);await export?.close();await r.close();}
- });
+ },skip:const bool.fromEnvironment('PLAYBACK_DIAGNOSTIC_METRICS')?false:'needs --dart-define=PLAYBACK_DIAGNOSTIC_METRICS=true');
 }

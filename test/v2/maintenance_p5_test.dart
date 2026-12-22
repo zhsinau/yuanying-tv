@@ -1,5 +1,4 @@
 import 'package:flauncher/playback/candidate_display_policy.dart';
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +18,8 @@ import 'package:flauncher/widgets/serial_manual_rescue.dart';
 import 'proof_writer_pipeline_test.dart' show ProofTransport,ProofPlayback,LoopbackTls;
 import 'v244_manual_rescue_test.dart' show box,moov;
 import 'v244_episodic_test.dart' show show;
+import '../support/proof_fixture.dart';
+import '../support/native_verify.dart';
 class ManualSuccessPlayback extends ProofPlayback {
  ConfirmedSerialPlayback? observed;
  bool fail=false,emit=true;
@@ -38,10 +39,10 @@ void main(){
   SharedPreferences.setMockInitialValues({});var account='PCfixture';
   const channel=MethodChannel('ltv/playback');
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel,
-    (call)async=>call.method=='readQuarkCookies'?['__pus=$account; Domain=.quark.cn; Path=/']:null);
-  final fixture=Directory('../proof_compat_8215/fixtures').absolute,root=await Directory.systemTemp.createTemp('ltv-p5-fixture-');
-  final tls=SecurityContext()..useCertificateChain('${fixture.path}/loopback-cert.pem')..usePrivateKey('${fixture.path}/loopback-test-key.pem');
-  SecurityContext.defaultContext.setTrustedCertificates('${fixture.path}/loopback-cert.pem');
+    (call)=>fakePlaybackPlatform(call,account:account));
+  final root=await Directory.systemTemp.createTemp('ltv-p5-fixture-');
+  final tls=SecurityContext()..useCertificateChain(loopbackCert)..usePrivateKey(loopbackKey);
+  SecurityContext.defaultContext.setTrustedCertificates(loopbackCert);
   final bytes=[...box('ftyp',List.filled(16,0)),...box('moov',moov('vide')),...box('mdat',List.filled(8192,0))];
   final audio=[...box('ftyp',List.filled(16,0)),...box('moov',moov('soun')),...box('mdat',List.filled(8192,0))];var serveAudio=false;
   final server=await HttpServer.bindSecure(InternetAddress.loopbackIPv4,0,tls);

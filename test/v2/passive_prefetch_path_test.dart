@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flauncher/playback/local_range_proxy.dart';
 import 'package:flauncher/playback/playback_diagnostic.dart';
 import 'package:flauncher/playback/resource.dart';
+import '../support/wait.dart';
 Future<void> until(bool Function() ready)async{
  final end=DateTime.now().add(const Duration(seconds:4));
  while(!ready()){if(DateTime.now().isAfter(end))throw StateError('fixture deadline');await Future<void>.delayed(const Duration(milliseconds:10));}
@@ -44,7 +44,6 @@ void main(){
    for(final end in rows.where((r)=>r['event']=='passive_prefetch_event'&&r['reason']=='BATCH_END')){
     expect(end['expected'],end['done']+end['failed']+end['pending']);
    }
-  }finally{if(!gate.isCompleted)gate.complete();await session.close();await server.close(force:true);if(await dir.exists())await dir.delete(recursive:true);}
-  File('../evidence/prefetch-path-fixture.json').writeAsStringSync(jsonEncode(rows));
+  }finally{if(!gate.isCompleted)gate.complete();await session.close();await server.close(force:true);if(await dir.exists())await deleteWhenReleased(dir);}
  });
 }

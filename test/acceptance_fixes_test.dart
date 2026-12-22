@@ -6,10 +6,8 @@ import 'package:flauncher/models/content_item.dart';
 import 'package:flauncher/widgets/content_grid.dart';
 import 'package:flauncher/widgets/content_layout.dart';
 import 'package:flauncher/widgets/cover_flow.dart';
-import 'package:flauncher/widgets/discovery_widgets.dart';
 import 'package:flauncher/widgets/dock_editor.dart';
 import 'package:flauncher/widgets/tv_tile.dart';
-import 'package:flauncher/providers/discovery_service.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/dock_service.dart';
 import 'package:flauncher/models/app.dart';
@@ -37,46 +35,6 @@ List<ContentItem> samples(int count, {String? kind}) => List.generate(
         date: '2026'));
 
 void main() {
-  testWidgets(
-      'detail feedback is above search with icons and explicit vertical focus',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(960, 540));
-    final service = DiscoveryService();
-    final item = ContentItem(
-        id: 'detail',
-        isTv: false,
-        title: 'Detail',
-        overview: 'Synopsis text',
-        date: '2026');
-    await tester.pumpWidget(ChangeNotifierProvider<DiscoveryService>.value(
-        value: service,
-        child: MaterialApp(
-            home: Scaffold(
-                body: MediaDetails(media: item, feedback: (_) async {})))));
-    await tester.pumpAndSettle();
-    expect(
-        FocusManager.instance.primaryFocus!.debugLabel, 'Find in film library');
-    expect(tester.getCenter(find.text('不感兴趣')).dy,
-        lessThan(tester.getCenter(find.text('在片库中查找')).dy));
-    expect(find.byIcon(Icons.thumb_down_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
-    expect(
-        tester.widget<Text>(find.text('Synopsis text')).style!.fontSize, 11.5);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await tester.pumpAndSettle();
-    expect(FocusManager.instance.primaryFocus!.debugLabel, 'Not interested');
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pumpAndSettle();
-    expect(FocusManager.instance.primaryFocus!.debugLabel, 'Already watched');
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(
-        FocusManager.instance.primaryFocus!.debugLabel, 'Find in film library');
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-    service.dispose();
-    await tester.binding.setSurfaceSize(null);
-  });
   testWidgets(
       'Dock vertical reorder preserves the selected application and final horizontal mapping',
       (tester) async {

@@ -8,6 +8,7 @@ import 'package:flauncher/playback/search_provider.dart';
 import 'package:flauncher/playback/pansou.dart';
 import 'package:flauncher/playback/resource.dart';
 import 'package:flauncher/playback/discovery_storage.dart';
+import '../support/wait.dart';
 
 const movie = ContentItem(
     id: 'tmdb:movie:157336',
@@ -147,7 +148,7 @@ void main() {
       expect(resolver.resources.single.identity.id, 'quark:valid:film');
     } finally {
       resolver.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 
@@ -169,7 +170,7 @@ void main() {
       expect(resolver.resources.single.identity.id, 'quark:valid:film');
     } finally {
       resolver.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 
@@ -192,7 +193,7 @@ void main() {
           greaterThan(0)); // Change-resource really refreshes choices.
     } finally {
       resolver.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 
@@ -221,7 +222,7 @@ void main() {
       expect(resolver.resources.single.identity.id, 'quark:valid:film');
     } finally {
       resolver.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 
@@ -245,7 +246,7 @@ void main() {
       source.primary.complete([]);
     } finally {
       resolver.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 
@@ -270,7 +271,7 @@ void main() {
       expect(resolver.resources, isEmpty);
     } finally {
       resolver.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
   test('real Resolver continues after candidate share contains no video',
@@ -286,7 +287,7 @@ void main() {
       expect(resolver.error, isNull);
     } finally {
       resolver.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
   test(
@@ -312,7 +313,7 @@ void main() {
           saved!['resources']);
     } finally {
       resolver.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 }

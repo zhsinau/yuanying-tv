@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flauncher/playback/playback_diagnostic.dart';
 import 'package:flauncher/playback/fault_evidence_relay.dart';
+import '../support/wait.dart';
 void main(){TestWidgetsFlutterBinding.ensureInitialized();
  test('actual record path seals sequence, never sends passive rows to MethodChannel',()async{
   final batches=<dynamic>[];
@@ -22,7 +23,7 @@ void main(){TestWidgetsFlutterBinding.ensureInitialized();
   expect(rows.last['outputRows'],rows.length-1);expect(seal['sha256'],sha256.convert(bytes).toString());
   d.record('player_launch',{'session':'a'*48});await d.close();
   expect(batches.any((r)=>(r['event'] as String).startsWith('passive_')),false);
-  expect(batches.any((r)=>r['event']=='player_launch'),true);
+  expect(batches.any((r)=>r['event']=='player_launch'),FaultEvidenceRelay.compiledEnabled);
   expect(await File('${dir.path}/playback-0.jsonl').readAsString(),isNot(contains('passive_')));
   final second=PlaybackDiagnostic(Future.value(dir));
   expect(PassiveStageArchive.eligible(88618623682),true);
@@ -33,6 +34,6 @@ void main(){TestWidgetsFlutterBinding.ensureInitialized();
   final secondSeal=jsonDecode(await File('${dir.path}/passive-stage-8227/capture-2/seal.json').readAsString());
   expect(secondSeal['session'],'b'*48);expect(secondSeal['capture'],2);expect(PassiveStageArchive.eligible(88618623682),false);
   await second.close();
-  await dir.delete(recursive:true);
+  await deleteWhenReleased(dir);
  });
 }

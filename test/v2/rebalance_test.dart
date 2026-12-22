@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flauncher/models/content_item.dart';
@@ -139,8 +138,6 @@ void main() {
               reason: 'downgrade must be explained: ${f.path}');
       }
     }
-    File('../research/v242_rebalance/qualification_before_after.json')
-        .writeAsStringSync(jsonEncode(results));
     final groupA = results
         .where((r) =>
             ['诺曼底72小时', '蜘蛛侠：崭新之日', '玩具总动员5', '我，许可'].contains(r['target']) &&

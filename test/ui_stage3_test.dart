@@ -1,6 +1,3 @@
-import 'dart:io';
-import 'dart:ui' as ui;
-import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +10,6 @@ import 'package:flauncher/providers/watchlist.dart';
 import 'package:flauncher/playback/playback_controller.dart';
 import 'package:flauncher/playback/movie_watch_state.dart';
 import 'package:flauncher/widgets/discovery_widgets.dart';
-import 'package:flauncher/widgets/movie_playback_actions.dart';
 import 'package:flauncher/widgets/detail_panel.dart';
 import 'package:flauncher/playback/episode_binding.dart';
 import 'package:flauncher/playback/serial_content_controller.dart';
@@ -49,16 +45,6 @@ void main(){
         expect(FocusManager.instance.primaryFocus!.nearestScope!.descendants.any((n)=>n.debugLabel=='Details poster trailer'),isFalse);
       }
       expect(find.byType(DetailPanel),findsOneWidget);expect(find.text('返回'),findsNothing);expect(tester.takeException(),isNull);
-      if(!trailer) {
-        final boundary=find.byType(RepaintBoundary).first;
-        final render=tester.renderObject<RenderRepaintBoundary>(boundary);
-        await tester.runAsync(()async {
-          final image=await render.toImage(pixelRatio:1);
-          final bytes=await image.toByteData(format:ui.ImageByteFormat.png);
-          await File('../research/ui_implementation/movie_detail_preview.png').writeAsBytes(bytes!.buffer.asUint8List());
-          image.dispose();
-        });
-      }
       await tester.pumpWidget(const SizedBox());control.dispose();watch.dispose();people.dispose();wants.dispose();
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ltv/content'),null);
     });

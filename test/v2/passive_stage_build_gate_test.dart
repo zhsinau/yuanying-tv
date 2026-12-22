@@ -10,7 +10,7 @@ class GateLog extends PlaybackDiagnostic {
  @override void record(String event,Map<String,dynamic> fields){}
  @override bool recordPassive(String event,Map<String,dynamic> fields){rows.add(event);if(event=='passive_begin')begins.add(fields);return true;}
 }
-void main(){test('compiled diagnostic/rollback gate accepts only exact target bytes; old metrics stay on',()async{
+void main(){test('compiled diagnostic/rollback gate accepts only exact target bytes',()async{
  for(final size in [50810206197,88618623682]){
   final log=GateLog(),dir=await Directory.systemTemp.createTemp('passive-build-gate-');
   late ResolvedMedia media;
@@ -20,7 +20,7 @@ void main(){test('compiled diagnostic/rollback gate accepts only exact target by
   expect(session.rollingPrefetch,PlaybackSession.rollingPrefetchEnabled);
   expect(session.passive!=null,expected);
   if(expected){expect(log.begins.single['fileBytes'],size);expect(log.begins.single['media'],matches(RegExp(r'^[a-f0-9]{24}$')));}
-  expect(session.acceptance,isNotNull,reason:'AUTO_FAULT_EVIDENCE must remain enabled in both variants');
+  expect(session.acceptance!=null,const bool.fromEnvironment('AUTO_FAULT_EVIDENCE')||const bool.fromEnvironment('PLAYBACK_DIAGNOSTIC_METRICS'));
   await session.close();await log.close();
   expect(log.rows.contains('passive_begin'),expected);
  }

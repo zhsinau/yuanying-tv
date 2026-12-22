@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:transparent_image/transparent_image.dart';
 import 'package:flauncher/models/content_item.dart';
 import 'package:flauncher/providers/content_feed.dart';
 import 'package:flauncher/providers/discovery_hub.dart';
@@ -203,12 +204,7 @@ void main() {
   for (final mode in ['backdrop', 'fallback', 'corrupt', 'missing', 'stale']) {
     testWidgets('Atmosphere $mode uses bounded images without changing focus',
         (tester) async {
-      late Uint8List bytes;
-      await tester.runAsync(() async {
-        bytes = await File(
-                '../research/ui_visual_rework/assets/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg')
-            .readAsBytes();
-      });
+      final bytes = kTransparentImage;
       final calls = <String>[];
       final lateImage = Completer<Uint8List>();
       final node = FocusNode();

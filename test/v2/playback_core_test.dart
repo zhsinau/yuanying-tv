@@ -10,6 +10,7 @@ import 'package:flauncher/playback/movie_watch_state.dart';
 import 'package:flauncher/playback/local_range_proxy.dart';
 import 'package:flauncher/playback/recent_releases.dart';
 import 'package:flauncher/playback/movie_matcher.dart';
+import '../support/wait.dart';
 
 const movie = ContentItem(
     id: 'tmdb:movie:157336',
@@ -58,7 +59,7 @@ void main() {
       expect(result.takeBytes(),data);
     } finally {
       if(!gate.isCompleted)gate.complete();
-      client.close(force:true);await proxy.dispose();await server.close(force:true);await root.delete(recursive:true);
+      client.close(force:true);await disposeProxy(proxy);await server.close(force:true);await deleteWhenReleased(root);
     }
   });
   test('player completion without position marks only captured profile/movie and stable resource', () async {
@@ -123,9 +124,9 @@ void main() {
     } finally {
       if (!gate.isCompleted) gate.complete();
       client.close(force: true);
-      await proxy.dispose();
+      await disposeProxy(proxy);
       await server.close(force: true);
-      await root.delete(recursive: true);
+      await deleteWhenReleased(root);
     }
   });
   test(
@@ -183,9 +184,9 @@ void main() {
     } finally {
       if (!gate.isCompleted) gate.complete();
       client.close(force: true);
-      await proxy.dispose();
+      await disposeProxy(proxy);
       await server.close(force: true);
-      await root.delete(recursive: true);
+      await deleteWhenReleased(root);
     }
   });
   test('a distant seek releases two abandoned ranges without closing session',
@@ -250,9 +251,9 @@ void main() {
     } finally {
       if (!gate.isCompleted) gate.complete();
       client.close(force: true);
-      await proxy.dispose();
+      await disposeProxy(proxy);
       await server.close(force: true);
-      await root.delete(recursive: true);
+      await deleteWhenReleased(root);
     }
   });
   test('a transient disconnected Range retries the same selected resource',
@@ -313,9 +314,9 @@ void main() {
     } finally {
       if (!gate.isCompleted) gate.complete();
       client.close(force: true);
-      await proxy.dispose();
+      await disposeProxy(proxy);
       await server.close(force: true);
-      await root.delete(recursive: true);
+      await deleteWhenReleased(root);
     }
   });
   test('closing a streaming session releases blocked workers after headers',
@@ -369,9 +370,9 @@ void main() {
     } finally {
       if (!gate.isCompleted) gate.complete();
       client.close(force: true);
-      await proxy.dispose();
+      await disposeProxy(proxy);
       await server.close(force: true);
-      await root.delete(recursive: true);
+      await deleteWhenReleased(root);
     }
   });
   test(
@@ -533,9 +534,9 @@ void main() {
       expect(await session.directory.exists(), false);
     } finally {
       client.close(force: true);
-      await proxy.dispose();
+      await disposeProxy(proxy);
       await upstream.close(force: true);
-      await root.delete(recursive: true);
+      await deleteWhenReleased(root);
     }
   });
   test('upstream ignoring Range cannot poison the playback cache', () async {
@@ -568,9 +569,9 @@ void main() {
           isEmpty);
     } finally {
       client.close(force: true);
-      await proxy.dispose();
+      await disposeProxy(proxy);
       await server.close(force: true);
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
 }

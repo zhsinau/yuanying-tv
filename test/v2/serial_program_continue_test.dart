@@ -3,7 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/models/content_item.dart';
 import 'package:flauncher/providers/douban_feed.dart';
 import 'package:flauncher/playback/movie_watch_state.dart';
-import 'package:flauncher/playback/serial_program_progress.dart';
 import 'serial_progress_test.dart' show ctx;
 
 ContentItem subject({int? total,String title='搜索得到的剧',String id='42',String? countId}) {

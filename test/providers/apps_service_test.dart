@@ -8,9 +8,7 @@ import 'package:flauncher/providers/apps_service.dart';
 import 'package:flutter_test/flutter_test.dart' hide Category;
 import 'package:mockito/mockito.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
-import '../mocks.dart';
 import '../mocks.mocks.dart';
 
 void main() {
@@ -260,25 +258,6 @@ void main() {
           ["a", "b", "c"]);
     });
 
-    test("default categories places TV Apps section before Non-TV Apps section",
-        () async {
-      final channel = MockFLauncherChannel();
-      final database = MockFLauncherDatabase();
-
-      when(database.insertCategory(any)).thenAnswer((inv) {
-        return Future.value(1);
-      });
-      when(database.insertAppsCategories(any))
-          .thenAnswer((_) => Future.value());
-
-      final appsService = await _buildInitialisedAppsService(channel, database);
-      await appsService.addCategory("TV Apps");
-      await appsService.addCategory("Non-TV Apps");
-
-      expect((appsService.launcherSections[0] as Category).name, "TV Apps");
-      expect((appsService.launcherSections[1] as Category).name, "Non-TV Apps");
-    });
-
     test(
         "newly installed app missing AppsCategories row receives category assignment",
         () async {
@@ -295,8 +274,8 @@ void main() {
           name: "Orphan App",
           version: "1.0.0",
           hidden: false);
-      final tvCategory =
-          Category(id: 1, name: "TV Apps", order: 0, sort: CategorySort.manual);
+      final allCategory =
+          Category(id: 1, name: "All Apps", order: 0, sort: CategorySort.manual);
 
       when(channel.getApplications()).thenAnswer((_) => Future.value([
             {
@@ -326,7 +305,7 @@ void main() {
         return Future.value([orderedApp, orphanApp]);
       });
       when(database.getCategories())
-          .thenAnswer((_) => Future.value([tvCategory]));
+          .thenAnswer((_) => Future.value([allCategory]));
       when(database.getAppsCategories()).thenAnswer((_) => Future.value([
             AppCategory(categoryId: 1, appPackageName: "app.ordered", order: 0),
           ]));
@@ -347,8 +326,8 @@ void main() {
 
       expect(appsService.initialized, isTrue);
 
-      final tvApps = appsService.categories.first;
-      expect(tvApps.applications.map((app) => app.packageName).toList(),
+      final allApps = appsService.categories.first;
+      expect(allApps.applications.map((app) => app.packageName).toList(),
           ["app.ordered", "app.orphan"]);
       expect(orderedApp.categoryOrders[1], 0);
       expect(orphanApp.categoryOrders[1], 1);
@@ -378,8 +357,8 @@ void main() {
           name: "Removed App",
           version: "1.0.0",
           hidden: false);
-      final tvCategory =
-          Category(id: 1, name: "TV Apps", order: 0, sort: CategorySort.manual);
+      final allCategory =
+          Category(id: 1, name: "All Apps", order: 0, sort: CategorySort.manual);
 
       when(channel.getApplications()).thenAnswer((_) => Future.value([
             {
@@ -404,7 +383,7 @@ void main() {
       when(database.getApplications())
           .thenAnswer((_) => Future.value([orderedApp, removedApp]));
       when(database.getCategories())
-          .thenAnswer((_) => Future.value([tvCategory]));
+          .thenAnswer((_) => Future.value([allCategory]));
       when(database.getAppsCategories()).thenAnswer((_) => Future.value([
             AppCategory(categoryId: 1, appPackageName: "app.ordered", order: 0),
           ]));
@@ -422,8 +401,8 @@ void main() {
 
       expect(appsService.initialized, isTrue);
 
-      final tvApps = appsService.categories.first;
-      expect(tvApps.applications.map((app) => app.packageName).toList(),
+      final allApps = appsService.categories.first;
+      expect(allApps.applications.map((app) => app.packageName).toList(),
           ["app.ordered"]);
       expect(orderedApp.categoryOrders[1], 0);
       expect(removedApp.categoryOrders.containsKey(1), isFalse);
@@ -446,8 +425,8 @@ void main() {
           name: "Hidden App",
           version: "1.0.0",
           hidden: true);
-      final tvCategory =
-          Category(id: 1, name: "TV Apps", order: 0, sort: CategorySort.manual);
+      final allCategory =
+          Category(id: 1, name: "All Apps", order: 0, sort: CategorySort.manual);
 
       when(channel.getApplications()).thenAnswer((_) => Future.value([
             {
@@ -477,7 +456,7 @@ void main() {
         return Future.value([visibleApp, hiddenOrphan]);
       });
       when(database.getCategories())
-          .thenAnswer((_) => Future.value([tvCategory]));
+          .thenAnswer((_) => Future.value([allCategory]));
       when(database.getAppsCategories()).thenAnswer((_) => Future.value([
             AppCategory(categoryId: 1, appPackageName: "app.visible", order: 0),
           ]));
@@ -495,9 +474,9 @@ void main() {
         await Future.delayed(const Duration(milliseconds: 10));
       }
 
-      final tvApps = appsService.categories.first;
-      expect(tvApps.applications.length, 1);
-      expect(tvApps.applications.first.packageName, "app.visible");
+      final allApps = appsService.categories.first;
+      expect(allApps.applications.length, 1);
+      expect(allApps.applications.first.packageName, "app.visible");
       expect(hiddenOrphan.categoryOrders[1], 1);
       verify(database.insertAppsCategories(any)).called(1);
     });
@@ -511,8 +490,8 @@ void main() {
           packageName: "app.b", name: "Bravo", version: "1.0.0", hidden: false);
       final orphanA = App(
           packageName: "app.a", name: "Alpha", version: "1.0.0", hidden: false);
-      final tvCategory =
-          Category(id: 1, name: "TV Apps", order: 0, sort: CategorySort.manual);
+      final allCategory =
+          Category(id: 1, name: "All Apps", order: 0, sort: CategorySort.manual);
 
       when(channel.getApplications()).thenAnswer((_) => Future.value([
             {
@@ -542,7 +521,7 @@ void main() {
         return Future.value([orphanA, orphanB]);
       });
       when(database.getCategories())
-          .thenAnswer((_) => Future.value([tvCategory]));
+          .thenAnswer((_) => Future.value([allCategory]));
       when(database.getAppsCategories()).thenAnswer((_) => Future.value([]));
       when(database.getLauncherSpacers()).thenAnswer((_) => Future.value([]));
       when(database.transaction(any)).thenAnswer(
@@ -567,66 +546,6 @@ void main() {
           ["app.a", "app.b"]);
     });
 
-    test("newly installed sideloaded app is assigned to Non-TV Apps category",
-        () async {
-      final channel = MockFLauncherChannel();
-      final database = MockFLauncherDatabase();
-
-      final sideloadedApp = App(
-          packageName: "app.sideloaded",
-          name: "Sideloaded",
-          version: "1.0.0",
-          hidden: false);
-      final tvCategory =
-          Category(id: 1, name: "TV Apps", order: 0, sort: CategorySort.manual);
-      final nonTvCategory = Category(
-          id: 2, name: "Non-TV Apps", order: 1, sort: CategorySort.manual);
-
-      when(channel.getApplications()).thenAnswer((_) => Future.value([
-            {
-              'packageName': 'app.sideloaded',
-              'name': 'Sideloaded',
-              'version': '1.0.0',
-              'sideloaded': true
-            },
-          ]));
-      when(channel.getApplicationIcon(any))
-          .thenAnswer((_) => Future.value(Uint8List(0)));
-      when(channel.getApplicationBanner(any))
-          .thenAnswer((_) => Future.value(Uint8List(0)));
-
-      int getAppsCallCount = 0;
-      when(database.getApplications()).thenAnswer((_) {
-        getAppsCallCount++;
-        if (getAppsCallCount == 1) {
-          return Future.value([]);
-        }
-        return Future.value([sideloadedApp]);
-      });
-      when(database.getCategories())
-          .thenAnswer((_) => Future.value([tvCategory, nonTvCategory]));
-      when(database.getAppsCategories()).thenAnswer((_) => Future.value([]));
-      when(database.getLauncherSpacers()).thenAnswer((_) => Future.value([]));
-      when(database.transaction(any)).thenAnswer(
-          (realInvocation) => realInvocation.positionalArguments[0]());
-      when(database.persistApps(any)).thenAnswer((_) => Future.value());
-      when(database.wasCreated).thenReturn(false);
-      when(database.nextAppCategoryOrder(2)).thenAnswer((_) => Future.value(0));
-      when(database.insertAppsCategories(any))
-          .thenAnswer((_) => Future.value());
-
-      final appsService = AppsService(channel, database);
-      while (!appsService.initialized) {
-        await Future.delayed(const Duration(milliseconds: 10));
-      }
-
-      final nonTvApps =
-          appsService.categories.firstWhere((c) => c.name == "Non-TV Apps");
-      expect(nonTvApps.applications.map((app) => app.packageName).toList(),
-          ["app.sideloaded"]);
-      expect(sideloadedApp.categoryOrders[2], 0);
-    });
-
     test("sortCategory does not throw when manual order is missing", () async {
       final channel = MockFLauncherChannel();
       final database = MockFLauncherDatabase();
@@ -643,7 +562,7 @@ void main() {
           version: "1.0.0",
           hidden: false);
       final category =
-          Category(id: 1, name: "TV Apps", order: 0, sort: CategorySort.manual);
+          Category(id: 1, name: "All Apps", order: 0, sort: CategorySort.manual);
       category.applications.addAll([appWithoutOrder, appWithOrder]);
 
       final appsService = await _buildInitialisedAppsService(channel, database);
@@ -674,42 +593,6 @@ void main() {
           ["newer", "older"]);
     });
 
-    test(
-        "existing install with Non-TV Apps above TV Apps is reordered so TV Apps is on top",
-        () async {
-      final channel = MockFLauncherChannel();
-      final database = MockFLauncherDatabase();
-
-      final nonTvCat = Category(id: 1, name: "Non-TV Apps", order: 0);
-      final tvCat = Category(id: 2, name: "TV Apps", order: 1);
-
-      when(channel.getApplications()).thenAnswer((_) => Future.value([]));
-      when(channel.getApplicationIcon(any))
-          .thenAnswer((_) => Future.value(Uint8List(0)));
-      when(channel.getApplicationBanner(any))
-          .thenAnswer((_) => Future.value(Uint8List(0)));
-      when(database.getApplications()).thenAnswer((_) => Future.value([]));
-      when(database.getAppsCategories()).thenAnswer((_) => Future.value([]));
-      when(database.getCategories())
-          .thenAnswer((_) => Future.value([nonTvCat, tvCat]));
-      when(database.getLauncherSpacers()).thenAnswer((_) => Future.value([]));
-      when(database.transaction(any)).thenAnswer(
-          (realInvocation) => realInvocation.positionalArguments[0]());
-      when(database.persistApps(any)).thenAnswer((_) => Future.value());
-      when(database.updateCategories(any)).thenAnswer((_) => Future.value());
-      when(database.updateSpacers(any)).thenAnswer((_) => Future.value());
-      when(database.updateCategory(any, any))
-          .thenAnswer((_) => Future.value(true));
-      when(database.wasCreated).thenReturn(false);
-
-      final appsService = AppsService(channel, database);
-      while (!appsService.initialized) {
-        await Future.delayed(const Duration(milliseconds: 10));
-      }
-
-      expect((appsService.launcherSections[0] as Category).name, "TV Apps");
-      expect((appsService.launcherSections[1] as Category).name, "Non-TV Apps");
-    }, tags: 'historical-v1');
   });
 }
 

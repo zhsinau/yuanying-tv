@@ -90,9 +90,6 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
       _resolving == null &&
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
   Future<void> _checkOneWanted() async {
-    // The temporary address experiment must not race the existing idle GC or
-    // write watchlist results. Normal/rollback builds retain the original path.
-    if (const bool.fromEnvironment('VIDEO_FULL_PLAY_EXPERIMENT')) return;
     if (!_backgroundIdle ||
         _watchProbe != null ||
         _watchCooldown?.isAfter(DateTime.now()) == true ||

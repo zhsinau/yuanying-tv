@@ -23,6 +23,7 @@ import '../playback/pansou.dart';
 import '../playback/search_trace.dart';
 import 'navigation_row.dart';
 import 'tv_tile.dart';
+import 'source_health_panel.dart';
 
 class MoviePlaybackActions extends StatefulWidget {
   final ContentItem movie;
@@ -398,7 +399,7 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
                                                         style:
                                                             UiStyle.searchMain),
                                                     Text(
-                                                        '${candidate.file.share.source} · ${candidate.file.share.name}',
+                                                        '${SourceHealthPanel.label(candidate.file.share.source)} · ${candidate.file.share.name}',
                                                         style: const TextStyle(
                                                             fontSize: 12,
                                                             color: Colors
@@ -514,7 +515,7 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
                                                                   const EdgeInsets
                                                                       .all(10),
                                                               child: Text(
-                                                                  '${share.source} · ${share.name}'))),
+                                                                  '${SourceHealthPanel.label(share.source)} · ${share.name}'))),
                                                   ])),
                                 ])),
                                 ValueListenableBuilder<String>(
@@ -819,7 +820,7 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
                         Text(resource.file.name,
                           key: const ValueKey('default-movie-filename'),
                           maxLines: 1, overflow: TextOverflow.ellipsis,style: UiStyle.metadata),
-                        Text('${resource.label} · ${resource.file.share.source} · 媒体头已验证（规格来自目录）',
+                        Text('${resource.label} · ${SourceHealthPanel.label(resource.file.share.source)} · 媒体头已验证（规格来自目录）',
                           maxLines:1,overflow:TextOverflow.ellipsis,style:UiStyle.metadata),
                       ]))
                   : showWanted

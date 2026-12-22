@@ -592,58 +592,6 @@ class QuarkShareResolver {
   Future<ResolvedMedia> resolveShare(
       ShareFile file, Cancellation cancel) => _resolveShare(file, cancel);
 
-  // Temporary experiment, independent of normal resolver and watch state.
-  // Only a file returned by an authenticated PERSONAL directory read can be
-  // passed to the normal-play endpoint. Share fids cannot enter this gate.
-  final _fullPlayExperimentOwned = <String, ShareFile>{};
-  Future<List<ShareFile>> experimentalFullPlayDirectory(
-      String parent, Cancellation cancel) async {
-    if (!const bool.fromEnvironment('VIDEO_FULL_PLAY_EXPERIMENT')) {
-      throw const PlaybackFailure('UNSUPPORTED_API');
-    }
-    final rows = await listOwned(ShareFile(
-      share:const ShareCandidate(shareId:'owned',name:'experiment'),
-      id:parent,parentId:parent,name:'',size:0,accountOwned:true),cancel);
-    for (final row in rows) {
-      if (row.isVideo && row.size==90416675890) {
-        _fullPlayExperimentOwned[row.identity.id]=row;
-      }
-    }
-    return rows;
-  }
-  Future<Map<String,dynamic>> experimentalFullPlay(
-      ShareFile file, Cancellation cancel, {bool defaultResolution=false}) async {
-    if (!const bool.fromEnvironment('VIDEO_FULL_PLAY_EXPERIMENT')) {
-      throw const PlaybackFailure('UNSUPPORTED_API');
-    }
-    final known=_fullPlayExperimentOwned[file.identity.id];
-    if (!file.accountOwned || known==null || known.size!=file.size ||
-        known.parentId!=file.parentId) throw const PlaybackFailure('OWNED_IDENTITY_REQUIRED');
-    if (!await loggedIn()) throw const PlaybackFailure('AUTH_REQUIRED');
-    cancel.check();
-    // The existing official Windows play() JSON shape, not invented preview
-    // parameters or an imitation mobile device identity. Unknown/denied rights
-    // are left to the server. All account material stays in _request.
-    return _request(Uri.https('drive-pc.quark.cn','/1/clouddrive/file/v2/play',
-      {'pr':'ucpro','fr':'pc'}), body:{
-        'fid':file.id,
-        'resolutions':defaultResolution?'low':'raw,super,high,normal,low',
-        'supports':'fmp4',
-      }, cancellation:cancel);
-  }
-  Future<Map<String,String>> experimentalFullPlayHeaders(Uri url) async {
-    if (!const bool.fromEnvironment('VIDEO_FULL_PLAY_EXPERIMENT')) {
-      throw const PlaybackFailure('UNSUPPORTED_API');
-    }
-    await _load();
-    final cookies=url.host.endsWith('.quark.cn') ? _cookies.values.where((c){
-      final domain=(c.domain??'').replaceFirst(RegExp(r'^\.'),'').toLowerCase();
-      return domain.isNotEmpty && (url.host==domain || url.host.endsWith('.$domain')) &&
-        url.path.startsWith(c.path??'/') && (c.expires==null || c.expires!.isAfter(DateTime.now()));
-    }).map((c)=>'${c.name}=${c.value}').join('; ') : '';
-    return {'User-Agent':ua,'Referer':'https://pan.quark.cn/',if(cookies.isNotEmpty)'Cookie':cookies};
-  }
-
   /// Explicit user rescue only; caller must prove video tracks before playback.
   Future<ResolvedMedia> resolveManualFile(ShareFile file, Cancellation cancel) =>
       _resolveShare(file, cancel, manualExtensionOverride: true);

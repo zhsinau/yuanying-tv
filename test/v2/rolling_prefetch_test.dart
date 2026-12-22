@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flauncher/playback/local_range_proxy.dart';
 import 'package:flauncher/playback/playback_diagnostic.dart';
 import 'package:flauncher/playback/resource.dart';
+import '../support/wait.dart';
 
 Future<void> until(bool Function() ok,{int seconds=8})async{
  final deadline=DateTime.now().add(Duration(seconds:seconds));
@@ -34,7 +34,7 @@ class RollingFixture {
   });
   late ResolvedMedia m;m=ResolvedMedia(file:ShareFile(share:const ShareCandidate(shareId:'fixture',name:'fixture'),id:'fixture',parentId:'0',name:'fixture.mkv',size:size),upstream:Uri.parse('http://127.0.0.1:${upstream.port}'),headers:const{},refresh:(_)async=>m);
   probe=PassiveStageProbe(session:'a'*48,workerLimit:24,automatic:false,emit:(e,f){rows.add({'event':e,...f});return !brokenObserver;});
-  s=PlaybackSession(id:'a'*48,media:m,directory:dir,workers:24,cacheBytes:256*1024*1024,rollingPrefetch:rolling,passiveProbe:probe);
+  s=PlaybackSession(id:'a'*48,media:m,directory:dir,workers:24,cacheBytes:256*1024*1024,rollingPrefetch:rolling,passiveProbe:probe,acceptanceEnabled:true);
   local=await HttpServer.bind(InternetAddress.loopbackIPv4,0);local.listen((r){unawaited(s.serve(r));});
  }
  bool get ended=>rows.any((r)=>r['event']=='passive_prefetch_event'&&r['reason']=='END');
@@ -46,7 +46,7 @@ class RollingFixture {
  Future<void> close()async{
   client.close(force:true);for(final g in hold.values){if(!g.isCompleted)g.complete();}
   await s.close();await upstream.close(force:true);await local.close(force:true);await Future<void>.delayed(const Duration(milliseconds:50));
-  if(await dir.exists())await dir.delete(recursive:true);
+  if(await dir.exists())await deleteWhenReleased(dir);
  }
 }
 void main(){
@@ -60,7 +60,6 @@ void main(){
     final sample=f.rows.lastWhere((r)=>r['event']=='passive_supply');expect(sample['pfTarget'],f.size);expect(sample['pfMode'],rolling?1:0);expect(sample['pfPending'],1);
     f.hold[23]!.complete();await until(()=>f.ended);expect(f.calls.length,48);expect(f.calls.values.every((n)=>n==1),true);
    }finally{await f.close();}
-   await File('../../maintenance_chunk_8229/evidence/prefetch-${rolling?1:0}-${PlaybackSession.chunkSize}.json').writeAsString(jsonEncode(f.rows));
   }
  });
  test('demand slow first block does not prevent rolling supply; delivery remains ordered',()async{

@@ -21,6 +21,7 @@ import 'package:flauncher/providers/personalization.dart';
 import 'package:flauncher/providers/discovery_service.dart';
 import 'package:flauncher/widgets/movie_playback_actions.dart';
 import 'package:flauncher/providers/douban_feed.dart';
+import '../support/wait.dart';
 
 class PendingPanSou implements SearchProvider {
   final pending = Completer<List<SearchResource>>();
@@ -87,7 +88,7 @@ void main() {
       expect(cache.items.single.key, film('1', '2026-09-01').key);
     } finally {
       cache.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
   test('current Douban pubdate supplies only explicit mainland theatrical dates', () {
@@ -163,7 +164,7 @@ void main() {
       expect(cache.items, isEmpty);
     } finally {
       cache.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
   test('uncertain check retries at most daily and never creates availability',
@@ -191,7 +192,7 @@ void main() {
       expect(calls, 2);
     } finally {
       cache.dispose();
-      await dir.delete(recursive: true);
+      await deleteWhenReleased(dir);
     }
   });
   test('file sort handles mixed sequence spellings, dates and natural numbers',

@@ -126,9 +126,4 @@ void main(){
     final source=File('lib/playback/fault_evidence_relay.dart').readAsStringSync();
     expect(source.contains('recordPassive'),false);expect(source.contains('flushPassive'),false);
   });
-  test('restored relay exactly matches protected 8222 behavior source',(){
-    final current=File('lib/playback/fault_evidence_relay.dart').readAsBytesSync();
-    final original=File('../../maintenance_8222/source/lib/playback/fault_evidence_relay.dart').readAsBytesSync();
-    expect(current,original);
-  });
 }

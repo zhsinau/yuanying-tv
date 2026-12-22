@@ -67,7 +67,7 @@ android {
         compileSdk 35
         minSdk 24
         targetSdk 35
-        versionCode 76
+        versionCode 77
         versionName '2.9.1'
         ndk {
             abiFilters 'armeabi-v7a', 'arm64-v8a'

@@ -1,10 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/playback/discovery_storage.dart';
-import 'package:flauncher/playback/episode_binding.dart';
 import 'package:flauncher/playback/local_range_proxy.dart';
 import 'package:flauncher/playback/movie_watch_state.dart';
 import 'package:flauncher/playback/pansou.dart';
@@ -14,6 +12,9 @@ import 'package:flauncher/playback/resource.dart';
 import 'package:flauncher/playback/serial_progress.dart';
 import 'package:flauncher/widgets/serial_manual_rescue.dart';
 import 'v244_manual_rescue_test.dart' show box,moov;
+import '../support/proof_fixture.dart';
+import '../support/native_verify.dart';
+import '../support/wait.dart';
 
 class LoopbackTls extends HttpOverrides {
   final int port;
@@ -51,18 +52,14 @@ class ProofPlayback extends PlaybackController {
 void main(){
   TestWidgetsFlutterBinding.ensureInitialized();
   test('real resolver, real video track probe, readiness and disk proof roundtrip',()async{
-    const legacy=bool.fromEnvironment('LEGACY_PROOF_WRITER');
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('ltv/playback'),(call)async=>call.method=='readQuarkCookies'?['__pus=PCfixture; Domain=.quark.cn; Path=/']:null);
-    final fixture=Directory('../proof_compat_8215/fixtures').absolute;
-    final diskRoot=Directory('${fixture.path}/${legacy?'historical':'current'}-store-${DateTime.now().microsecondsSinceEpoch}');
-    await diskRoot.create(recursive:true);
-    final tls=SecurityContext()..useCertificateChain('${fixture.path}/loopback-cert.pem')
-      ..usePrivateKey('${fixture.path}/loopback-test-key.pem');
+      const MethodChannel('ltv/playback'),fakePlaybackPlatform);
+    final diskRoot=await Directory.systemTemp.createTemp('proof-writer-');
+    final tls=SecurityContext()..useCertificateChain(loopbackCert)..usePrivateKey(loopbackKey);
     // The protected IPv4 connection factory creates SecureSocket directly.
     // Trust this loopback fixture only in the test process, not in the OS.
-    SecurityContext.defaultContext.setTrustedCertificates('${fixture.path}/loopback-cert.pem');
+    SecurityContext.defaultContext.setTrustedCertificates(loopbackCert);
     final bytes=[...box('ftyp',List.filled(16,0)),...box('moov',moov('vide')),...box('mdat',List.filled(8192,0))];
     final server=await HttpServer.bindSecure(InternetAddress.loopbackIPv4,0,tls);
     var mediaReads=0;
@@ -88,13 +85,13 @@ void main(){
           await manualVideoPlay(service,f,Cancellation());
           final record=await ResourceDiscoveryStorage(directory:()async=>diskRoot).read(manualVideoKey(f));
           expect(record,isNotNull);expect(record!['container'],'MP4');
-          expect(record['modified'],legacy?null:f.modified!.toIso8601String());
-          if(!legacy)expect(record['identity'],f.identity.id);
+          expect(record['modified'],f.modified!.toIso8601String());
+          expect(record['identity'],f.identity.id);
           final restarted=ProofPlayback(prefs,watch,api,ResourceDiscoveryStorage(directory:()async=>diskRoot));
-          expect(await manualVideoKnown(restarted,f),!legacy);restarted.dispose();
+          expect(await manualVideoKnown(restarted,f),true);restarted.dispose();
         }
         expect(service.starts,4);expect(mediaReads,greaterThanOrEqualTo(8));
-        if (!legacy) {
+        {
           // Real filesystem failure after the real probe/readiness path must
           // escape the awaited proof write and must never start playback.
           final obstruction=File('${diskRoot.path}/not-a-directory');
@@ -113,11 +110,9 @@ void main(){
           } finally { broken.dispose(); }
         }
         expect(transport.paths.every((p)=>p.endsWith('/token') || p.endsWith('/detail') || p.endsWith('/file/download')),true);
-        await File('${diskRoot.path}/snapshot-fixture.json').writeAsString(jsonEncode(snapshot.map(serializeSerialFile).toList()));
-        await File('${fixture.path}/${legacy?'historical':'current'}-store-location.json').writeAsString(jsonEncode({'path':diskRoot.path}));
       },LoopbackTls(server.port));
     }finally{
-      service.dispose();watch.dispose();await server.close(force:true);
+      service.dispose();watch.dispose();await server.close(force:true);await deleteWhenReleased(diskRoot);
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('ltv/playback'),null);
     }
   });

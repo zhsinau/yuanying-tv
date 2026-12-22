@@ -7,7 +7,6 @@ import 'package:flauncher/playback/pansou.dart';
 import 'package:flauncher/playback/quark_workspace.dart';
 import 'package:flauncher/playback/resource.dart';
 import 'package:flauncher/playback/search_provider.dart';
-import 'package:flauncher/playback/smart_preparation.dart';
 import 'package:flauncher/playback/smart_preparation_service.dart';
 import 'smart_prepare_integration_test.dart' as base;
 import 'final_resolver_test.dart' as f;
