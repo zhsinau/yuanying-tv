@@ -43,6 +43,12 @@ connections. The interface is mainly in Chinese.
 - 分卷压缩包不支持。
 - 能不能搜到、搜得快不快，取决于你填写的 PanSou 服务器。
 
+## 已知问题
+
+- **公开 PanSou 地址的效果可能不好：** 搜到的链接可能很少，或者大多已失效。建议自己搭建 PanSou，并按需添加频道、启用插件。
+- **搜片名时误提示配置 TMDB：** 没填 TMDB 时，如果豆瓣暂时拒绝搜索，会出现这个提示。过一阵再试即可，后续版本会修正。
+- **偶尔出现「第 0 集」：** 分享里混有文件名带 E00 的短视频时，会被列成第 0 集，可以忽略。
+
 ## 下载和上手
 
 1. 在 [Releases](https://github.com/zhsinau/yuanying-tv/releases) 下载安装包，装到电视或盒子上。目前是预发布版，欢迎在 [Issues](https://github.com/zhsinau/yuanying-tv/issues) 反馈问题。
