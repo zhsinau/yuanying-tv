@@ -126,6 +126,7 @@ class _MetadataSearchPageState extends State<MetadataSearchPage> with WidgetsBin
   String get _status=>switch(_controller.state){
     MetadataSearchState.empty=>'输入片名、拼音或首字母',MetadataSearchState.searching=>'正在查询影视资料…',MetadataSearchState.results=>'${_controller.items.length} 个作品',
     MetadataSearchState.zeroResult=>'暂未找到匹配作品，可换用中文片名或原名',MetadataSearchState.authRequired=>'请在设置中配置 TMDB',
+    MetadataSearchState.doubanUnavailable=>'豆瓣暂时无法搜索，请稍后再试',
     MetadataSearchState.networkError=>'影视资料连接失败，可重试；本地联想仍可使用',MetadataSearchState.offlineCache=>'显示缓存结果 · 联网更新暂不可用'};
   void _showKeyboard() {
     if (_system) _hideSystem();

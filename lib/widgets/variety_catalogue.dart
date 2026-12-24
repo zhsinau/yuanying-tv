@@ -17,6 +17,8 @@ import 'tv_tile.dart';
 class VarietyCatalogue extends StatefulWidget {
   final SmartPreparationService owner;
   final Future<void> Function(String) play;
+  /// After a programme ended: the one to open next, or a message why not.
+  final Future<(String?, String)> Function(String)? nextAfter;
   final Future<void> Function(String) details;
   final VoidCallback moreResources;
   final VoidCallback? library;
@@ -26,6 +28,7 @@ class VarietyCatalogue extends StatefulWidget {
       {super.key,
       required this.owner,
       required this.play,
+      this.nextAfter,
       required this.details,
       required this.moreResources,
       this.library,
@@ -321,8 +324,20 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
   VarietyEpisode _episode(SmartChoice c) =>
       VarietyEpisode.parse(widget.owner.files[c.selected.file]?.name ??
           c.selected.label.split('/').last, title: widget.owner.target.title);
-  /// true: playing; false: Quark failed; null: busy, cancelled or switched.
+  /// Opens [slot]; after one played to its end, the next main programme.
   Future<bool?> _open(String slot,{String? group}) async {
+    final opened = await _openOne(slot, group: group);
+    if (opened != true || widget.nextAfter == null) return opened;
+    for (String? current = slot; current != null && mounted;) {
+      final (next, message) = await widget.nextAfter!(current);
+      if (!mounted) break;
+      if (message.isNotEmpty) setState(() => _error = message);
+      current = next != null && await _openOne(next) == true ? next : null;
+    }
+    return opened;
+  }
+  /// true: playing; false: Quark failed; null: busy, cancelled or switched.
+  Future<bool?> _openOne(String slot,{String? group}) async {
     _releaseDialogLeases();
     if (_busy) return null;
     final owner=widget.owner;

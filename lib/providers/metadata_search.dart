@@ -86,7 +86,11 @@ MetadataLookup doubanFirstLookup(MetadataLookup tmdb,
       catch (e) { tErr = e; }
       final d = await doubanF;
       cancel.check();
-      if (t == null && d.isEmpty) throw tErr ?? const MetadataFailure('network');
+      if (t == null && d.isEmpty) {
+        // Without a TMDB key Douban is the only source: its refusal is the reason.
+        if (doubanFailed && tErr is MetadataFailure && tErr.kind == 'auth') throw const MetadataFailure('douban');
+        throw tErr ?? const MetadataFailure('network');
+      }
       final merged = mergeDoubanFirst(d, t, page);
       return doubanFailed || t == null
           ? MetadataPage(merged.items, page: merged.page, hasMore: merged.hasMore, partial: true)
@@ -154,7 +158,7 @@ class IqiyiSuggestion implements SuggestionProvider {
   @override void dispose()=>_client.close(force:true);
 }
 
-enum MetadataSearchState { empty,searching,results,zeroResult,authRequired,networkError,offlineCache }
+enum MetadataSearchState { empty,searching,results,zeroResult,authRequired,doubanUnavailable,networkError,offlineCache }
 typedef MetadataLookup=Future<MetadataPage> Function(String,String,int,MetadataCancellation);
 class MetadataSearchController extends ChangeNotifier {
   final MetadataLookup lookup;
@@ -232,7 +236,7 @@ class MetadataSearchController extends ChangeNotifier {
     }catch(e){
       if(!current(rev))return;
       final kind=e is MetadataFailure?e.kind:'network';
-      state=items.isNotEmpty?MetadataSearchState.offlineCache:kind=='auth'?MetadataSearchState.authRequired:MetadataSearchState.networkError;
+      state=items.isNotEmpty?MetadataSearchState.offlineCache:kind=='auth'?MetadataSearchState.authRequired:kind=='douban'?MetadataSearchState.doubanUnavailable:MetadataSearchState.networkError;
       searchTrace('metadataSearch',{'query':asked,'type':askedType,'state':kind});
     }finally{_pending.remove(key);if(current(rev)){loadingMore=false;_notify();}}
   }

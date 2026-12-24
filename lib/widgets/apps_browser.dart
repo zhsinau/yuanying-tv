@@ -94,7 +94,7 @@ class AppsBrowser extends StatelessWidget {
                               padding: const EdgeInsets.all(12),
                               child: Center(
                                   child: Text(homeText(
-                                      context, '编辑 Dock', 'Edit Dock')))))),
+                                      context, '编辑常用', 'Edit favorites')))))),
                   const SizedBox(width: 12),
                   SizedBox(
                       width: 110,

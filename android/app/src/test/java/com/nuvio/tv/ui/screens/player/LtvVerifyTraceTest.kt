@@ -21,9 +21,9 @@ class LtvVerifyTraceTest {
         val row=trace.snapshot(null)
         assertTrue(row["firstByteMs"] is Long);assertTrue(row["bodyMs"] is Long);assertEquals("N/A",row["dnsMs"])
     }
-    @Test fun parallelDnsAttemptsRetainIndependentTimingWithoutExposingNames() {
+    @Test fun parallelDnsAttemptsRetainIndependentTimingWithoutExposingUrlKeys() {
         val trace=LtvVerifyTrace()
-        val call=okhttp3.OkHttpClient().newCall(okhttp3.Request.Builder().url("https://example.invalid").build())
+        val call=okhttp3.OkHttpClient().newCall(okhttp3.Request.Builder().url("https://private.invalid/file?key=secret").build())
         val barrier=java.util.concurrent.CountDownLatch(2)
         val threads=(1..2).map {
             Thread {
@@ -35,5 +35,7 @@ class LtvVerifyTraceTest {
         threads.forEach {it.join(2000);assertFalse(it.isAlive)}
         val row=trace.snapshot(null)
         assertEquals(2,(row["dnsMs"] as List<*>).size)
-        assertFalse(row.toString().contains("private.invalid"))
+        // The download host is kept on purpose, to tell which server failed.
+        assertEquals(listOf("private.invalid"),row["hosts"])
+        assertFalse(row.toString().contains("secret"))
     }}

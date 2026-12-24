@@ -74,7 +74,8 @@ void main() {
     open.overrideFor(
         OperatingSystem.windows,
         () => DynamicLibrary.open(
-            Platform.environment['LTV_TEST_SQLITE_DLL'] ?? '${Directory.current.parent.path}/tools/sqlite/sqlite3.dll'));
+            // Otherwise the one Windows finds on the PATH.
+            Platform.environment['LTV_TEST_SQLITE_DLL'] ?? 'sqlite3.dll'));
 
   Future<
       (
@@ -267,11 +268,17 @@ void main() {
     Finder choice(String name) => find.descendant(
         of: find.byKey(const ValueKey('dock-selection')), matching: find.text(name));
 
+    State tile(String name) => tester.state(
+        find.ancestor(of: find.text(name), matching: find.byType(TvTile)));
+    final more = tile('全部应用'), editTile = tile('编辑常用');
     await edit();
     await tester.tap(choice('普通应用'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
+    // Each tile keeps its own outline when the number of favourites changes.
+    expect(tile('全部应用'), same(more));
+    expect(tile('编辑常用'), same(editTile));
     expect(favourites(), ['com.google.android.youtube.tv', 'com.example.mobile']);
     final reloaded = DockService(await SharedPreferences.getInstance());
     expect(reloaded.apps(apps.applications).length, 2);

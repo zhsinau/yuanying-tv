@@ -28,7 +28,7 @@ void main(){
   final baseline=SmartSelector.select(rows)['1:10']!;final expected=[baseline.selected.file,...baseline.backups.map((v)=>v.file)];
   for(var i=0;i<100;i++){final shuffled=[...rows]..shuffle(Random(i));final v=SmartSelector.select(shuffled)['1:10']!;expect([v.selected.file,...v.backups.map((v)=>v.file)],expected);}
  });
- test('golden historical candidates retain all sources and logical coverage',(){
+ test('golden historical candidates retain all sources and logical coverage',skip:File('docs/v3/golden-dev10.json').existsSync()?false:'recorded samples are not published',(){
   final cases=jsonDecode(File('docs/v3/golden-dev10.json').readAsStringSync()) as List;
   final comparisons=<Map>[];
   for(final sample in cases){final rows=(sample['candidates'] as List).map((v)=>SmartCandidate.fromJson(v)).toList(),out=SmartSelector.select((sample['candidates'] as List).map((v)=>SmartCandidate.fromJson(v)));expect(out.keys.toSet(),(sample['old'] as Map).keys.toSet());

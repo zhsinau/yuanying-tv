@@ -4,7 +4,6 @@ import '../models/app.dart';
 
 class DockService extends ChangeNotifier {
   final SharedPreferences preferences;
-  static const maxApps = 6;
   static const _key = 'minimal_home_dock_packages_v1';
   List<String>? _packages;
   DockService(this.preferences) : _packages = preferences.getStringList(_key);
@@ -40,7 +39,6 @@ class DockService extends ChangeNotifier {
 
   Future<void> save(List<String> packages) async {
     final unique = packages.toSet().toList();
-    if (unique.length > maxApps) throw ArgumentError('Dock supports at most $maxApps apps');
     await preferences.setStringList(_key, unique);
     _packages = unique;
     notifyListeners();

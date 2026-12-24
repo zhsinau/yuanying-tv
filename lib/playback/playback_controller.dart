@@ -31,6 +31,7 @@ import 'resource.dart';
 import 'quark_resolver.dart';
 import 'local_range_proxy.dart';
 import 'movie_watch_state.dart';
+import 'playback_end.dart';
 import 'serial_progress.dart';
 import 'discovery_storage.dart';
 import 'movie_resolver.dart';
@@ -65,6 +66,15 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Set by the page right before [play]: the player offers a next episode.
+  bool hasNextEpisode = false;
+  PlaybackEnd? _playbackEnd;
+  /// How the last playback ended, once; null when it was left early or failed.
+  PlaybackEnd? takePlaybackEnd() {
+    final end = _playbackEnd;
+    _playbackEnd = null;
+    return end;
+  }
   ConfirmedSerialPlayback? _confirmedSerialPlayback;
   ConfirmedSerialPlayback? get confirmedSerialPlayback=>_confirmedSerialPlayback;
   PlaybackDiagnostic? _playbackLog;
@@ -439,6 +449,9 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
       String? profileId,
       ResolvedMedia? preparedMedia,
       SerialProgressContext? serialProgress}) async {
+    _playbackEnd = null;
+    final hasNext = hasNextEpisode && serialProgress != null;
+    hasNextEpisode = false;
     final serialRevision = serialProgress == null ? null : watch.serialRevision(serialProgress);
     final continueItem=serialProgress?.item ?? movie;
     final continueProfile=serialProgress?.profile ?? profileId;
@@ -549,11 +562,13 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
         'title': movie?.title ?? file.name,
         'position': resumeMs,
         'playerPackage': playerPackage,
+        'hasNext': hasNext,
         if (_nuvioBuild && _nuvioMedia != null) 'nuvio': {..._nuvioSnapshot(_nuvioMedia!), 'durationMs': (file.duration * 1000).round()},
       });
       // Returned URI must map to the captured session/profile, never current UI.
       final completed = result?['uri'] == url.toString() &&
           result?['completed'] == true;
+      if (completed) _playbackEnd = PlaybackEnd.of(result!);
       final failure = !completed && _proxy?.current?.id == id
           ? _proxy?.current?.failureKind : null;
       _playbackLog?.record('player_return', {

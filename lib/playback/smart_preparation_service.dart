@@ -30,6 +30,7 @@ import 'resource.dart';
 import 'pansou.dart';
 import 'movie_watch_state.dart';
 import 'smart_preparation.dart';
+import 'episode_zero.dart';
 import 'serial_probe_gate.dart';
 import 'manual_media_probe.dart';
 
@@ -491,7 +492,7 @@ class SmartPreparationService extends ChangeNotifier {
         for (final choice in choices.values) ...[choice.selected, ...choice.backups]]) {
       candidates[(c.slot, c.file)] = c;
     }
-    choices = SmartSelector.select(candidates.values.where((c) => !quarantined.containsKey(c.slot) && !_foreignSource(c)),
+    choices = SmartSelector.select((target.contentType == 'tv' ? withoutEpisodeZeroClips(candidates.values) : candidates.values).where((c) => !quarantined.containsKey(c.slot) && !_foreignSource(c)),
         excludedSources: plan?.excludedSources ?? {},
         // Another profile's unopened listing must not undo this copy's measurement.
         existing: {for (final slot in selectedMedia.keys) if (_prepared(slot) != null) slot: _prepared(slot)!});
@@ -595,7 +596,8 @@ class SmartPreparationService extends ChangeNotifier {
           row, const ShareCandidate(shareId: 'owned', name: '准备结果'));
       files[f.identity.id] = f;
     }
-    final restoredCandidates = [...(data['candidates'] as List),...(data['quarantinedCandidates'] as List? ?? [])].map((e){final row=Map<String,dynamic>.from(e);if(target.contentType=='variety')row['slot']=VarietyEpisode.parse(files[row['file']]?.name??row['label'].toString().split('/').last, title: target.title).key;return SmartCandidate.fromJson(row);}).toList();
+    var restoredCandidates = [...(data['candidates'] as List),...(data['quarantinedCandidates'] as List? ?? [])].map((e){final row=Map<String,dynamic>.from(e);if(target.contentType=='variety')row['slot']=VarietyEpisode.parse(files[row['file']]?.name??row['label'].toString().split('/').last, title: target.title).key;return SmartCandidate.fromJson(row);}).toList();
+    if (target.contentType=='tv') restoredCandidates = withoutEpisodeZeroClips(restoredCandidates);
     quarantined = target.contentType=='tv' ? episodeAnomalies(restoredCandidates) : {};
     quarantinedCandidates=restoredCandidates.where((c)=>quarantined.containsKey(c.slot)).toList();
     choices = SmartSelector.select(restoredCandidates.where((c)=>!quarantined.containsKey(c.slot)&&!_foreignSource(c)),excludedSources:p?.excludedSources??{});
@@ -1562,6 +1564,10 @@ class SmartPreparationService extends ChangeNotifier {
     if(preserveExisting || target.contentType=='variety' || !discoveryComplete) {
       final fresh=candidates.map((c)=>c.file).toSet();
       candidates.addAll(choices.values.expand((c)=>[c.selected,...c.backups]).where((c)=>!fresh.contains(c.file)));
+    }
+    if(target.contentType=='tv') {
+      final clips=episodeZeroClips(candidates);
+      candidates.removeWhere((c)=>clips.contains(c.file));
     }
     final priorQuarantined=quarantinedCandidates;
     quarantined=target.contentType=='tv'?episodeAnomalies(candidates,previous:quarantined):{};

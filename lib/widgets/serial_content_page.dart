@@ -5,6 +5,7 @@ import 'variety_catalogue.dart';
 import 'readonly_resource_directory.dart';
 import 'tv_focus_geometry.dart';
 import 'smart_start_dialog.dart';
+import 'next_episode_dialog.dart';
 import '../playback/smart_preparation_service.dart';
 import '../playback/smart_preparation.dart';
 import '../playback/serial_transfer_batch.dart';
@@ -20,6 +21,7 @@ import 'package:provider/provider.dart';
 import '../models/content_item.dart';
 import '../providers/personalization.dart';
 import '../playback/playback_controller.dart';
+import '../playback/playback_end.dart';
 import '../playback/serial_content_controller.dart';
 import '../playback/serial_candidate_ranking.dart';
 import '../playback/serial_playback.dart';
@@ -40,7 +42,7 @@ import '../playback/manual_episode_assignment.dart';
 import 'manual_episode_assignment_page.dart';
 
 /// Scoped to one show and its selected directories; no movie session, global
-/// library scan, episode pre-signing or automatic next-episode queue.
+/// library scan or episode pre-signing.
 class SerialContentPage extends StatefulWidget {
   final ContentItem content;
   final bool embedded;
@@ -84,11 +86,18 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
     if(!mounted || _smartRebuild!=null)return;
     _smartRebuild=Timer(const Duration(milliseconds:150),(){
       _smartRebuild=null;
-      if(mounted){model.syncStored();setState((){});unawaited(_reconcilePreparedProgress());}
+      if(mounted){model.syncStored();setState(_clearAwaitedNext);unawaited(_reconcilePreparedProgress());}
     });
   }
   Future<void> _publishPrepared(EpisodeSourceBinding binding) async {
     if(mounted){await model.addExtracted(binding);await _reconcilePreparedProgress();}
+  }
+
+  void _clearAwaitedNext(){
+    final next=_awaitedNext;
+    if(next==null || smart?.selectedMedia.containsKey(next)!=true)return;
+    if(_playError?.startsWith('下一集还没有准备好')==true)_playError=null;
+    _awaitedNext=null;
   }
 
   bool _workVisible(){
@@ -178,6 +187,7 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
     }
     unawaited(_prepareSmart(slot: slot));
     await _playSmartDirect(current, slot, direct);
+    await _continueAfter(slot);
   }
 
   Future<void> _playSmartDirect(
@@ -207,6 +217,7 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
           .prepare(file, token);
       token.check();
       if (!mounted) return;
+      service.hasNextEpisode = _nextSlot(slot) != null;
       await service.play(media.file,
           preparedMedia: media,
           serialProgress: SerialProgressContext.smartEpisode(
@@ -330,6 +341,8 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
     }catch(_) { /* Keep displayed identities if the persisted record is unreadable. */ }
   }
   String? _playError;
+  /// The slot [_playError] calls not prepared yet; the message goes once it is.
+  String? _awaitedNext;
   // Variety catalogue only: the embedded catalogue hides _playError, so it reads the failure.
   PlaybackFailure? _lastPlayFailure;
   int _segment = 0;
@@ -653,10 +666,108 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
     return association.resolve(original,file);
   }
 
+  /// The slot [file] is, for a series or a variety programme.
+  String? _slotOf(ShareFile file, EpisodeUnit? unit) {
+    final prepared = smart?.selectedMedia.entries
+        .where((e) => e.value.identity.id == file.identity.id).firstOrNull?.key;
+    if (prepared != null || unit == null || widget.content.contentType != 'tv') return prepared;
+    return smartEpisodeSlot(unit.locator, 'tv');
+  }
+
+  /// A prepared or listed copy of a series slot in the directory in use.
+  EpisodeUnit? _unitAt(EpisodeSourceBinding? binding, String slot) => binding == null
+      ? null
+      : _project(binding, verifiedVideos: _verifiedVideos).units
+          .where((u) => smartEpisodeSlot(u.locator, 'tv') == slot && u.resources.any((r) => r.available))
+          .firstOrNull;
+
+  /// What follows [slot], prepared or not; null at the end of what is known.
+  /// A series never skips a missing episode, a variety show only follows main episodes.
+  String? _nextSlot(String? slot, [EpisodeSourceBinding? binding]) {
+    if (slot == null) return null;
+    if (widget.content.contentType == 'variety') return smart?.varietyNextSlot(slot);
+    if (widget.content.contentType != 'tv') return null;
+    final parts = slot.split(':').map(int.tryParse).toList();
+    if (parts.length != 2 || parts.contains(null)) return null;
+    bool known(String s) => smart?.selectedMedia.containsKey(s) == true ||
+        smart?.choices.containsKey(s) == true || _unitAt(binding, s) != null;
+    final season = parts[0]!, episode = parts[1]!;
+    if (known('$season:${episode + 1}')) return '$season:${episode + 1}';
+    // A later episode of this season exists: one is missing, the season is not over.
+    final slots = [
+      ...?smart?.selectedMedia.keys,
+      ...?smart?.choices.keys,
+      if (binding != null)
+        for (final u in _project(binding, verifiedVideos: _verifiedVideos).units) smartEpisodeSlot(u.locator, 'tv'),
+    ];
+    final missing = slots.whereType<String>().map((s) => s.split(':').map(int.tryParse).toList())
+        .any((p) => p.length == 2 && p[0] == season && (p[1] ?? 0) > episode);
+    return !missing && known('${season + 1}:1') ? '${season + 1}:1' : null;
+  }
+
+  PlaybackEnd? _takeEnd() => widget.playFile != null || !mounted
+      ? null : context.read<PlaybackController>().takePlaybackEnd();
+
+  /// After an episode played to its end: the countdown, then the next one.
+  Future<void> _continueAfter(String? slot, [EpisodeSourceBinding? binding]) async {
+    final end = _takeEnd();
+    final next = end == null ? null : _nextSlot(slot, binding);
+    if (end == null || next == null || _playing) return;
+    final unit = _unitAt(binding, next), file = smart?.selectedMedia[next];
+    if (unit == null && file == null) {
+      final current = smart;
+      if (end.nextAsked && current != null) {
+        await _startSmart(current, next);
+      } else {
+        setState(() {
+          _playError = '下一集还没有准备好：${SmartSlots.label(next)}';
+          _awaitedNext = next;
+        });
+      }
+      return;
+    }
+    if (!await _confirmNext(end, next)) return;
+    if (unit != null) {
+      final rows = unit.resources.where((r) => r.available).toList();
+      final row = rows.where((r) => binding!.preparedSlots.containsKey(r.file.identity.id)).firstOrNull ?? rows.first;
+      await play(row, unit: unit.key, episodeUnit: unit, binding: binding);
+    } else {
+      await play(EpisodeSnapshotFile(file!), binding: smart!.familyBinding ?? binding);
+    }
+  }
+
+  Future<bool> _confirmNext(PlaybackEnd end, String next) async {
+    if (!mounted || !_workVisible()) return false;
+    if (end.nextAsked) return true;
+    return await showNextEpisodeCountdown(context, '${widget.content.title} ${SmartSlots.label(next)}') && mounted;
+  }
+
+  /// Variety: the programme to open after [slot] ended, once the viewer agrees.
+  Future<(String?, String)> _varietyAfter(String slot) async {
+    final end = _takeEnd(), next = end == null ? null : _nextSlot(slot);
+    if (end == null || next == null) return (null, '');
+    if (!end.nextAsked && !smart!.selectedMedia.containsKey(next)) {
+      return (null, '下一期还没有准备好：${SmartSlots.label(next)}');
+    }
+    return (await _confirmNext(end, next) ? next : null, '');
+  }
+
   Future<void> play(EpisodeSnapshotFile row,
       {String? unit,
       EpisodeUnit? episodeUnit,
       EpisodeSourceBinding? binding}) async {
+    if (_playing) return;
+    // Decided before playing: the finished copy may be replaced meanwhile.
+    final slot = _slotOf(row.file, episodeUnit);
+    await _playOnce(row, unit: unit, episodeUnit: episodeUnit, binding: binding, slot: slot);
+    if (mounted) await _continueAfter(slot, binding);
+  }
+
+  Future<void> _playOnce(EpisodeSnapshotFile row,
+      {String? unit,
+      EpisodeUnit? episodeUnit,
+      EpisodeSourceBinding? binding,
+      String? slot}) async {
     if (_playing) return;
     if (!model.manualReady) {
       setState(() => _playError = model.manualError ?? '正在读取人工指定，请稍后再试');
@@ -716,6 +827,7 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
             .prepare(row.file, token);
         token.check();
         if (!mounted) return;
+        service.hasNextEpisode = _nextSlot(slot, binding) != null;
         await service.play(media.file,
             preparedMedia: media,
             serialProgress:
@@ -1530,7 +1642,8 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
     if(widget.embedded && widget.content.contentType=='variety' && smart!=null){
       return VarietyCatalogue(owner:smart!,primary:node('detail-play'),moreFocus:node('more'),libraryFocus:widget.libraryFocus??node('library'),above:widget.aboveFocus,
         moreResources:moreResources,library:widget.onLibrarySearch,details:(slot)=>_resourceDetails(slot:slot),
-        play:(slot)async{final file=smart!.selectedMedia[slot];if(file==null)return;final binding=smart!.familyBinding ?? model.store.load(widget.content.key).where((b)=>b.directoryFid=='smart:${widget.content.key}').firstOrNull;_lastPlayFailure=null;await play(EpisodeSnapshotFile(file),binding:binding);final failure=_lastPlayFailure;_lastPlayFailure=null;if(failure!=null)throw failure;});
+        play:(slot)async{final file=smart!.selectedMedia[slot];if(file==null)return;final binding=smart!.familyBinding ?? model.store.load(widget.content.key).where((b)=>b.directoryFid=='smart:${widget.content.key}').firstOrNull;_lastPlayFailure=null;await _playOnce(EpisodeSnapshotFile(file),binding:binding,slot:slot);final failure=_lastPlayFailure;_lastPlayFailure=null;if(failure!=null)throw failure;},
+        nextAfter:_varietyAfter);
     }
     if (widget.embedded) {
       final active = b != null && b.active && b.confirmed;

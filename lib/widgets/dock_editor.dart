@@ -36,11 +36,8 @@ class _DockEditorState extends State<DockEditor> {
   void _toggle(App app) => setState(() {
         if (_selected.contains(app.packageName)) {
           _selected.remove(app.packageName);
-        } else if (_selected.length < DockService.maxApps) {
-          _error = null;
-          _selected.add(app.packageName);
         } else {
-          _error = '最多选择 ${DockService.maxApps} 个常用应用，请先取消一个再添加';
+          _selected.add(app.packageName);
         }
       });
   void _move(String package, int direction) => setState(() {
@@ -50,7 +47,12 @@ class _DockEditorState extends State<DockEditor> {
         _selected.removeAt(old);
         _selected.insert(target, package);
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _orderNodes[package]?.requestFocus();
+          final node = _orderNodes[package];
+          if (!mounted || node == null) return;
+          node.requestFocus();
+          // The row keeps its focus while it moves, so the list has to follow it here.
+          final row = node.context;
+          if (row != null) Scrollable.ensureVisible(row, alignment: .5);
         });
       });
   Future<void> _save() async {
@@ -59,10 +61,6 @@ class _DockEditorState extends State<DockEditor> {
       _saving = true;
       _error = null;
     });
-    if (_selected.length > DockService.maxApps) {
-      setState(() { _saving = false; _error = '已有 ${_selected.length} 个选择，请调整到 ${DockService.maxApps} 个以内再保存'; });
-      return;
-    }
     try {
       await context.read<DockService>().save(_selected);
       if (mounted) Navigator.pop(context);
@@ -129,7 +127,7 @@ class _DockEditorState extends State<DockEditor> {
                                 ? Center(
                                     child: Text(homeText(
                                         context,
-                                        '先选择要放在 Dock 的应用',
+                                        '请先选择常用应用',
                                         'Select apps first')))
                                 : Column(
                                     crossAxisAlignment:
@@ -138,14 +136,20 @@ class _DockEditorState extends State<DockEditor> {
                                         Text(
                                             homeText(
                                                 context,
-                                                '上下选择 · OK 开始/结束排序 · 排序时上下移动（顶部对应 Dock 左侧）',
-                                                'Up/down selects · OK toggles reordering · Up/down moves (top = Dock left)'),
+                                                '上下选择 · OK 开始/结束排序 · 排序时上下移动（最上面的排在最前）',
+                                                'Up/down selects · OK toggles reordering · Up/down moves (top = first)'),
                                             style: const TextStyle(
                                                 color: Colors.white54)),
                                         const SizedBox(height: 10),
                                         Expanded(
                                             child: ListView.separated(
                                                 itemCount: ordered.length,
+                                                // A moved row stays the same widget, so it keeps its focus outline.
+                                                // Every second child is a separator.
+                                                findChildIndexCallback: (key) {
+                                                  final i = ordered.indexWhere((app) => key == ValueKey('order-${app.packageName}'));
+                                                  return i < 0 ? null : i * 2;
+                                                },
                                                 separatorBuilder: (_, __) =>
                                                     const SizedBox(height: 8),
                                                 itemBuilder: (context, index) {
@@ -291,7 +295,7 @@ class _DockEditorState extends State<DockEditor> {
                                                         TextOverflow.ellipsis),
                                               ])));
                                 })),
-                    Text('已选 ${_selected.length}/${DockService.maxApps} 个 · 更多应用始终可从“更多”打开',
+                    Text('已选 ${_selected.length} 个 · 其他应用可从“全部应用”打开',
                         style: const TextStyle(color: Colors.white70)),
                     if (_error != null)
                       Text(_error!,

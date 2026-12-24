@@ -35,6 +35,48 @@ List<ContentItem> samples(int count, {String? kind}) => List.generate(
         date: '2026'));
 
 void main() {
+  testWidgets('Many favorite apps can be chosen and reordered with the remote', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(960, 540));
+    SharedPreferences.setMockInitialValues({});
+    final apps = [
+      for (var i = 10; i < 34; i++)
+        App(name: 'App $i', packageName: 'pkg.$i', hidden: false, version: '1')
+    ];
+    final dock = DockService(await SharedPreferences.getInstance());
+    await dock.save([]);
+    await tester.pumpWidget(MultiProvider(providers: [
+      ChangeNotifierProvider<AppsService>.value(value: _AppsFixture(apps)),
+      ChangeNotifierProvider<DockService>.value(value: dock),
+    ], child: const MaterialApp(home: Scaffold(body: DockEditor()))));
+    await tester.pumpAndSettle();
+    final grid = find.descendant(of: find.byKey(const ValueKey('dock-selection')), matching: find.byType(Scrollable));
+    for (final app in apps) {
+      await tester.scrollUntilVisible(find.byKey(ValueKey('select-${app.packageName}')), 60, scrollable: grid);
+      tester.widget<TvTile>(find.byKey(ValueKey('select-${app.packageName}'))).onPressed();
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining('已选 24 个'), findsOneWidget);
+    await tester.tap(find.text('Reorder'));
+    await tester.pumpAndSettle();
+    tester.widget<TvTile>(find.byKey(const ValueKey('order-pkg.10'))).focusNode!.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    final row = tester.state(find.byKey(const ValueKey('order-pkg.10')));
+    // The moved row stays in view and focused all the way down the list.
+    for (var i = 0; i < 23; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+    final moved = find.byKey(const ValueKey('order-pkg.10'));
+    expect(tester.widget<TvTile>(moved).focusNode!.hasFocus, true);
+    expect(tester.getRect(moved).bottom, lessThan(540));
+    expect(identical(tester.state(moved), row), true, reason: 'a new row would show no focus outline');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(dock.apps(apps).map((a) => a.packageName),
+        [for (var i = 11; i < 34; i++) 'pkg.$i', 'pkg.10']);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
       'Dock vertical reorder preserves the selected application and final horizontal mapping',
       (tester) async {

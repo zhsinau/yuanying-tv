@@ -14,15 +14,13 @@ class CaptureClient extends PublicJsonClient {
   }
 }
 void main(){
-  test('Six Dock apps persist in order; seventh save preserves previous selection',()async{
-    SharedPreferences.setMockInitialValues({});
-    final prefs=await SharedPreferences.getInstance(), dock=DockService(await SharedPreferences.getInstance());
-    final apps=List.generate(7,(i)=>App(packageName:'app$i',name:'App$i',version:'1',hidden:false));
-    await dock.save(apps.take(6).map((a)=>a.packageName).toList());
-    expect(dock.apps(apps).map((a)=>a.packageName),apps.take(6).map((a)=>a.packageName));
-    await expectLater(dock.save(apps.map((a)=>a.packageName).toList()),throwsArgumentError);
-    expect(prefs.getStringList('minimal_home_dock_packages_v1')!.length,6);
-    expect(DockService(prefs).apps(apps).length,6);
+  test('Favorite apps have no fixed limit and keep their order',()async{
+    SharedPreferences.setMockInitialValues({'minimal_home_dock_packages_v1':['app3','app1']});
+    final prefs=await SharedPreferences.getInstance(), dock=DockService(prefs);
+    final apps=List.generate(20,(i)=>App(packageName:'app$i',name:'App$i',version:'1',hidden:false));
+    expect(dock.apps(apps).map((a)=>a.packageName),['app3','app1']);
+    await dock.save(apps.reversed.map((a)=>a.packageName).toList());
+    expect(DockService(prefs).apps(apps).map((a)=>a.packageName),apps.reversed.map((a)=>a.packageName));
   });
   test('Variety filters use TV recommendation tags with paging and variety identity',()async{
     final client=CaptureClient(),api=DoubanFeedApi(client:CaptureClient());

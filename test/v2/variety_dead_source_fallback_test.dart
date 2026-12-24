@@ -261,6 +261,34 @@ void main() {
     expect(smart.plan?.fallbackUsed ?? const <String>{}, isNot(contains(slot)));
   });
 
+  testWidgets('catalogue: an ended programme opens the next one, then says why it stops', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final controller = base.Controller(prefs, MovieWatchStateStore(prefs), base.Api(), f.Memory());
+    String key(int n) => VarietyVideo('BoD8E1LIgFM', '心动的信号第九季 第$n期', 'UC883KJNurPvauCdi_2DppXw', 6000).episode.key;
+    final owner = PreparedOwner(controller, show, EpisodeBindingStore(prefs), key(1));
+    owner.choices[key(2)] = owner.choices[key(1)]!;
+    owner.selectedMedia[key(2)] = base.Api.row('owned-fixture-2', 'scope', '心动的信号第九季 第2期.mkv');
+    final plays = <String>[];
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: VarietyCatalogue(owner: owner,
+        youtubeFactory: () => NoYoutube(),
+        play: (slot) async => plays.add(slot),
+        nextAfter: (slot) async => slot == key(1) ? (key(2), '') : (null, '下一期还没有准备好'),
+        details: (_) async {}, moreResources: () {}, library: () {}))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('第1期'));
+    await tester.pumpAndSettle();
+    expect(plays, [key(1), key(2)]);
+    expect(find.textContaining('下一期还没有准备好'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+    controller.watch.dispose();
+  });
+
   for (final recoverable in [true, false]) {
     testWidgets('catalogue: deleted prepared file ${recoverable ? 'switches copy and plays' : 'is reported'}', (tester) async {
       tester.view.physicalSize = const Size(1920, 1080);

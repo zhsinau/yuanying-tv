@@ -74,10 +74,10 @@ void main(){
  test('metadata auth network zero disabled suggestion and pagination are distinct',() async {
    final prefs=await SharedPreferences.getInstance();await prefs.setBool('metadata.suggestion.enabled',false);final provider=Suggestions();var mode='auth';
    final controller=MetadataSearchController(preferences:prefs,provider:provider,local:(q,t)=>[],lookup:(q,t,p,c) async{
-     if(mode=='auth'||mode=='network')throw MetadataFailure(mode);
+     if(mode=='auth'||mode=='douban'||mode=='network')throw MetadataFailure(mode);
      return mode=='zero'?const MetadataPage([]):MetadataPage(p==1?[movie]:[tv],page:p,hasMore:p==1);
    });
-   for(final entry in [('auth',MetadataSearchState.authRequired),('network',MetadataSearchState.networkError),('zero',MetadataSearchState.zeroResult),('success',MetadataSearchState.results)]){
+   for(final entry in [('auth',MetadataSearchState.authRequired),('douban',MetadataSearchState.doubanUnavailable),('network',MetadataSearchState.networkError),('zero',MetadataSearchState.zeroResult),('success',MetadataSearchState.results)]){
      mode=entry.$1;controller.setQuery(mode,immediate:true);await Future<void>.delayed(const Duration(milliseconds:15));expect(controller.state,entry.$2);
    }
    await controller.loadMore();expect(controller.items.map((i)=>i.key),[movie.key,tv.key]);expect(controller.hasMore,false);expect(provider.calls,0);controller.dispose();

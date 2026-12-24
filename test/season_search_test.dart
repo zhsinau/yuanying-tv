@@ -73,7 +73,7 @@ void main() {
     expect(mergeDoubanFirst(douban, tmdb, 2).items.map((i) => i.title), ['五十公里桃花坞', 'Severance']);
   });
 
-  test('Douban answers when TMDB has no key; both failing keeps the error', () async {
+  test('Douban answers when TMDB has no key; a refusal of Douban is named, not the missing key', () async {
     final douban = [ContentItem(overview: '', originalTitle: '', id: 'douban:6', isTv: true, title: '五十公里桃花坞6', date: '2026')];
     final noKey = doubanFirstLookup((q, t, p, c) async => throw const MetadataFailure('auth'),
         (q, t) async => douban);
@@ -88,6 +88,6 @@ void main() {
         (q, t) async => douban);
     expect((await both('x', 'variety', 1, MetadataCancellation())).partial, isFalse);
     expect(() => none('x', 'variety', 1, MetadataCancellation()),
-        throwsA(isA<MetadataFailure>().having((e) => e.kind, 'kind', 'auth')));
+        throwsA(isA<MetadataFailure>().having((e) => e.kind, 'kind', 'douban')));
   });
 }

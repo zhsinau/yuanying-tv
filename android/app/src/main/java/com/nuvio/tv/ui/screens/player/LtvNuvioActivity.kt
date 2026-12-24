@@ -78,6 +78,21 @@ class LtvNuvioActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private var receipt = false
     private var completed = false
+    private var playNext = false
+    private lateinit var nextEpisode: LtvNextEpisode
+    private lateinit var nextQuestion: TextView
+    private val hideNextQuestion = Runnable { closeNextQuestion() }
+    private val rightHeld = Runnable { if (nextEpisode.onHeld()) showNextQuestion() }
+    private val scrub = LtvScrub { SystemClock.uptimeMillis() }
+    private lateinit var scrubView: LtvScrubView
+    private var playAfterScrub = false
+    private val hideScrub = Runnable { scrubView.visibility = View.GONE }
+    private val scrubFrame = object : Runnable {
+        override fun run() {
+            if (!scrub.active) return
+            if (scrub.onFrame()) endScrub(true) else { drawScrub(); scrubView.postOnAnimation(this) }
+        }
+    }
     private var failed = false
     private var rebuffers = 0
     private var wasReady = false
@@ -364,6 +379,16 @@ class LtvNuvioActivity : Activity() {
             setBackgroundColor(0xB0000000.toInt()); setPadding(14,10,14,10)
             visibility = View.GONE; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
+        nextEpisode = LtvNextEpisode(intent.getBooleanExtra("ltv_has_next", false))
+        nextQuestion = TextView(this).apply {
+            text = "播放下一集？\n按确定播放 · 按返回继续看"
+            setTextColor(Color.WHITE); textSize = 20f; gravity = Gravity.CENTER
+            setBackgroundColor(0xE0101318.toInt()); setPadding(48, 28, 48, 28)
+            visibility = View.GONE
+        }
+        scrubView = LtvScrubView(this).apply { visibility = View.GONE; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        frame.addView(scrubView, FrameLayout.LayoutParams(-1, (190 * resources.displayMetrics.density).toInt(), Gravity.BOTTOM))
+        frame.addView(nextQuestion, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         frame.addView(networkStatus, FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END).apply { topMargin=18;rightMargin=18 })
         val settings = playerView.findViewById<View>(androidx.media3.ui.R.id.exo_settings)
         val controls = settings?.parent as? LinearLayout
@@ -375,7 +400,85 @@ class LtvNuvioActivity : Activity() {
         playerView.requestFocus()
     }
 
+    private fun showNextQuestion() {
+        playerView.hideController()
+        nextQuestion.visibility = View.VISIBLE
+        handler.postDelayed(hideNextQuestion, LtvNextEpisode.SHOWN_MS)
+    }
+
+    private fun closeNextQuestion() {
+        handler.removeCallbacks(hideNextQuestion)
+        nextEpisode.hide()
+        nextQuestion.visibility = View.GONE
+    }
+
+    private fun drawScrub() { player?.let { scrubView.show(scrub.targetMs, scrub.originMs, it.duration) } }
+
+    private fun beginScrub() {
+        val p = player ?: return
+        handler.removeCallbacks(hideScrub)
+        // The picture stays where it is; nothing is loaded until the place is chosen.
+        playAfterScrub = p.playWhenReady
+        playerView.controllerAutoShow = false
+        playerView.hideController()
+        p.playWhenReady = false
+        drawScrub()
+        scrubView.postOnAnimation(scrubFrame)
+    }
+
+    private fun endScrub(jump: Boolean) {
+        val p = player ?: return
+        if (jump) { drawScrub(); p.seekTo(scrub.targetMs) }
+        p.playWhenReady = playAfterScrub
+        playerView.controllerAutoShow = true
+        handler.postDelayed(hideScrub, if (jump) LtvScrub.RETURN_MS else 0L)
+    }
+
+    /** True when the key moved through the film or belongs to that movement. */
+    private fun scrubKey(event: KeyEvent): Boolean {
+        val p = player ?: return false
+        if (!::scrubView.isInitialized) return false
+        val media = event.keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || event.keyCode == KeyEvent.KEYCODE_MEDIA_REWIND
+        val onBar = playerView.findViewById<View>(androidx.media3.ui.R.id.exo_progress)?.isFocused == true
+        val usable = !failed && wasReady && p.isCurrentMediaItemSeekable && p.playbackState != Player.STATE_ENDED && p.playbackState != Player.STATE_IDLE &&
+            (media || onBar || !playerView.isControllerFullyVisible)
+        when (scrub.onKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, usable, p.currentPosition, p.duration)) {
+            LtvScrub.Action.PASS -> return false
+            LtvScrub.Action.SWALLOW -> Unit
+            LtvScrub.Action.STARTED -> beginScrub()
+            LtvScrub.Action.JUMP -> endScrub(true)
+            LtvScrub.Action.CANCEL -> endScrub(false)
+            LtvScrub.Action.RETURN -> { p.seekTo(scrub.originMs); handler.removeCallbacks(hideScrub); hideScrub.run() }
+        }
+        return true
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (scrub.active) { if (scrubKey(event)) return true }
+        val p = player
+        if (!scrub.active && ::nextEpisode.isInitialized && p != null) {
+            when (nextEpisode.onKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, p.currentPosition, p.duration)) {
+                LtvNextEpisode.Action.PASS -> handler.removeCallbacks(rightHeld)
+                LtvNextEpisode.Action.SWALLOW -> return true
+                LtvNextEpisode.Action.WAIT_FOR_HOLD -> { handler.postDelayed(rightHeld, LtvNextEpisode.HOLD_MS); return true }
+                LtvNextEpisode.Action.REPLAY_PRESS -> {
+                    handler.removeCallbacks(rightHeld)
+                    playerKey(KeyEvent(event.downTime, event.downTime, KeyEvent.ACTION_DOWN, event.keyCode, 0))
+                }
+                LtvNextEpisode.Action.PLAY_NEXT -> {
+                    closeNextQuestion()
+                    completed = true; failed = false; playNext = true
+                    finish()
+                    return true
+                }
+                LtvNextEpisode.Action.CLOSE -> { closeNextQuestion(); return true }
+            }
+        }
+        return playerKey(event)
+    }
+
+    private fun playerKey(event: KeyEvent): Boolean {
+        if (scrubKey(event)) return true
         if (event.keyCode == KeyEvent.KEYCODE_BACK && ::playerView.isInitialized && playerView.isControllerFullyVisible) {
             if (event.action == KeyEvent.ACTION_UP) playerView.hideController()
             return true
@@ -487,6 +590,7 @@ class LtvNuvioActivity : Activity() {
         transport?.uiCheckpoint("coordinate")
         k.onTick()
         ParallelRangeDataSource.refillRetainedPipeline()
+        ParallelRangeDataSource.replaceSlowRequests()
         val httpBytes = owner?.stats?.bodyBytes?.get() ?: 0L
         if (::networkStatus.isInitialized) {
             networkSamples.addLast(now to httpBytes)
@@ -586,6 +690,10 @@ class LtvNuvioActivity : Activity() {
     private fun releasePlayer() {
         preparationCheckpoint(true)
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(rightHeld)
+        handler.removeCallbacks(hideNextQuestion)
+        handler.removeCallbacks(hideScrub)
+        scrub.stop()
         if(rebufferStartedMs >= 0) {
             rebufferTotalMs += SystemClock.elapsedRealtime()-rebufferStartedMs; rebufferStartedMs = -1L
         }
@@ -596,6 +704,7 @@ class LtvNuvioActivity : Activity() {
             val result = Intent("com.mxtech.intent.result.VIEW")
                 .putExtra("end_by", if (completed && !failed) "playback_completion" else "user")
                 .putExtra("ltv_nuvio", true)
+                .putExtra("ltv_next", playNext)
                 .putExtra("position", p?.currentPosition ?: 0L)
                 .putExtra("duration", (p?.duration ?: 0L).coerceAtLeast(0L))
             // Failed initialization must not overwrite an existing resume point with zero.
@@ -616,7 +725,7 @@ class LtvNuvioActivity : Activity() {
     }
 
     override fun onResume() { super.onResume(); preparationBaseline = preparationStats.playbackStats?.totalPlayTimeMs ?: 0L; diagnosticForeground = true; owner?.stats?.event("activity_foreground", mapOf("foreground" to true)) }
-    override fun onPause() { preparationCheckpoint(true); diagnosticForeground = false; owner?.stats?.event("activity_foreground", mapOf("foreground" to false)); super.onPause() }
+    override fun onPause() { if (scrub.active) { scrub.stop(); endScrub(false) }; preparationCheckpoint(true); diagnosticForeground = false; owner?.stats?.event("activity_foreground", mapOf("foreground" to false)); super.onPause() }
     override fun onStop() {
         player?.pause()
         // Leaving without BACK/HOME (Google TV home, input switch, standby) must not keep the 4K/DV

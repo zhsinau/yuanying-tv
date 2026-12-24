@@ -475,12 +475,15 @@ class _AppsPageState extends State<_AppsPage> {
   }
 
   Widget _tile(
-          {required Widget icon,
+          {required String id,
+          required Widget icon,
           required String title,
           required VoidCallback onPressed,
           VoidCallback? onLongPress,
           FocusNode? focusNode}) =>
+      // Without a key a tile takes over its neighbour's outline when apps are added or removed.
       SizedBox(
+          key: ValueKey(id),
           width: 132,
           height: 112,
           child: TvTile(
@@ -520,17 +523,20 @@ class _AppsPageState extends State<_AppsPage> {
                       child: Wrap(spacing: 14, runSpacing: 14, children: [
                         for (var i = 0; i < apps.length; i++)
                           _tile(
+                              id: 'favorite $i',
                               focusNode: i == 0 ? widget.first : null,
                               icon: AppIcon(app: apps[i], size: 48),
                               title: displayAppName(apps[i]),
                               onPressed: () => launchFromHome(context, apps[i]),
                               onLongPress: widget.editDock),
                         _tile(
+                            id: 'all apps',
                             focusNode: widget.more,
                             icon: const Icon(Icons.apps_rounded, size: 44),
                             title: '全部应用',
                             onPressed: widget.showMore),
                         _tile(
+                            id: 'edit favorites',
                             focusNode: _edit,
                             icon: const Icon(Icons.edit_outlined, size: 40),
                             title: '编辑常用',

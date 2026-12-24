@@ -99,6 +99,7 @@ public final class PlaybackIntegration {
                             intent.putExtra("ltv_resume_ms",((Number)call.argument("position")).longValue());
                             Number duration=(Number)nuvio.get("durationMs");
                             intent.putExtra("ltv_file_duration_ms",duration==null?0:duration.longValue());
+                            intent.putExtra("ltv_has_next",Boolean.TRUE.equals(call.argument("hasNext")));
                         }
                         // setType resets data; restore both together.
                         intent.setDataAndType(parsed,"video/*");
@@ -173,6 +174,7 @@ public final class PlaybackIntegration {
                     (data.getData()==null || Objects.equals(data.getDataString(),activeUri))) {
                 result.put("uri",activeUri);
                 result.put("completed","playback_completion".equals(data.getStringExtra("end_by")));
+                result.put("next",data.getBooleanExtra("ltv_next",false));
                 if(data.hasExtra("position") && data.hasExtra("duration")) {
                     // Official Just Player contract uses integer milliseconds.
                     if(data.getBooleanExtra("ltv_nuvio",false)) {

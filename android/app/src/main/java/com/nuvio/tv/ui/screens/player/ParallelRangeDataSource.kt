@@ -161,6 +161,15 @@ internal class ParallelRangeDataSource(
         internal fun refillRetainedPipeline() {
             playbackResources.currentChunkSession?.let { it.pipelineOwner?.requestPipelineRefill(it) }
         }
+        /** Cancels need their own thread: hanging requests can occupy every download worker. */
+        private val cancels = ThreadPoolExecutor(1, 1, 10L, TimeUnit.SECONDS, java.util.concurrent.LinkedBlockingQueue<Runnable>()) {
+            Thread(it, "parallel-ds-cancel").apply { isDaemon = true }
+        }.apply { allowCoreThreadTimeOut(true) }
+        /** Requests the server left hanging are asked again; see [LtvSlowRequests]. */
+        internal fun replaceSlowRequests() {
+            val stats = playbackResources.currentChunkSession?.takeIf { it.pipelineOwner != null }?.diagnostics ?: return
+            cancels.execute { stats.replaceSlowRequests() }
+        }
         internal fun retainedPipelineBytes(): Long = playbackResources.currentChunkSession?.let {
             it.reservations.size.toLong() * it.chunkSize
         } ?: 0L
@@ -541,7 +550,8 @@ internal class ParallelRangeDataSource(
         fun evictFuture(
             session: ChunkSession,
             chunkIndex: Long,
-            poolCap: Int
+            poolCap: Int,
+            letFinish: Boolean = false
         ) {
             val future = session.futures.remove(chunkIndex) ?: return
             session.diagnostics?.event("range_evict", mapOf("task" to System.identityHashCode(future),
@@ -556,7 +566,16 @@ internal class ParallelRangeDataSource(
                 } catch (_: Exception) {
                 }
             }
-            session.chunkSources.remove(future)?.let { runCatching { it.close() } }
+            // Its worker sees the cancel at the next bytes, gives the memory back and empties the connection.
+            if (letFinish) { session.chunkSources.remove(future); return }
+            session.chunkSources.remove(future)?.let { source ->
+                runCatching { source.close() }
+                // close() reaches only a response; a request still connecting or waiting for headers needs a cancel.
+                session.diagnostics?.let { stats ->
+                    val task = System.identityHashCode(future).toLong()
+                    cancels.execute { stats.cancelTask(task) }
+                }
+            }
         }
 
         fun teardownSessionLocked(session: ChunkSession, poolCap: Int) {
@@ -1648,9 +1667,14 @@ internal class ParallelRangeDataSource(
             val slots = (budget / chunkSize).coerceAtMost(effectivePrefetchDepth.toLong()).toInt()
             val parallel = if (background) bounds.parallelism().coerceIn(1, parallelConnections) else 1
             // Cancel stale Seek work; leases keep retired memory charged until the final copy ends.
-            for (ci in s.futures.keys.toList()) if (ci < front || ci > (if (background) front + minOf(last - front, effectivePrefetchDepth - 1L) else front)) {
+            val stale = s.futures.keys.filter { it < front || it > (if (background) front + minOf(last - front, effectivePrefetchDepth - 1L) else front) }
+            // A jump opens many connections at once and may meet bad servers: a few that deliver now are kept for it.
+            // They hold their request slots until done, so most slots stay free for the new position.
+            val kept = if (!background || bounds.reclaimForPressure()) emptySet() else stale.mapNotNull { s.futures[it] }.filterNot { it.isDone }
+                .map { System.identityHashCode(it).toLong() }.takeIf { it.isNotEmpty() }?.let { diagnostics?.keepNearlyDone(it, parallel / 3) } ?: emptySet()
+            for (ci in stale) {
                 noteRetirement(s, ci, if (ci < front) "consumed_or_seek" else if (!background) "device_pressure" else "seek_frontier")
-                resources.evictFuture(s, ci, 0)
+                resources.evictFuture(s, ci, 0, s.futures[ci]?.let { System.identityHashCode(it).toLong() in kept } == true)
             }
             // Ordinary footprint changes stop admission; only real pressure reclaims useful forward work.
             for (ci in if (bounds.reclaimForPressure()) s.futures.keys.sortedDescending() else emptyList()) {
@@ -1828,7 +1852,8 @@ internal class ParallelRangeDataSource(
 
     private fun downloadChunk(activeSession: Resources.ChunkSession, chunkIndex: Long, future: CompletableFuture<*>): DownloadedChunk {
         var lastException: Exception? = null
-        for (attempt in 0..1) {
+        var attempt = 0
+        while (attempt <= 1) {
             // isDone => a racing completer (reader-blocked escalation) already
             // won; a retry here would fetch a full chunk only to lose the
             // ownership race and release it.
@@ -1841,9 +1866,12 @@ internal class ParallelRangeDataSource(
                 // future completion, cancellation or session teardown retires them.
                 if (activeSession.abandoned.get() || future.isDone) throw IOException("Session abandoned or cancelled")
                 lastException = e
+                // Our own cancel, not a failure: ask again without spending an attempt.
+                if (diagnostics?.takeReplacement() == true) continue
                 if(PlaybackNetworkFailure.isRequiredHeadersDeadline(e)) {
                     if(attempt==0 && activeSession.frontierRecovery.retryHeaders(chunkIndex)) {
                         diagnostics?.event("frontier_recovery_retry",mapOf("chunk" to chunkIndex,"attempt" to 2))
+                        attempt++
                         continue
                     }
                     activeSession.frontierRecovery.failed(chunkIndex)
@@ -1852,6 +1880,7 @@ internal class ParallelRangeDataSource(
                 if(PlaybackNetworkFailure.isAcquisitionDeadline(e)) {
                     if(attempt==0 && activeSession.frontierRecovery.claim(chunkIndex)) {
                         diagnostics?.event("frontier_recovery_retry",mapOf("chunk" to chunkIndex,"attempt" to 2))
+                        attempt++
                         continue
                     }
                     activeSession.frontierRecovery.failed(chunkIndex)
@@ -1879,6 +1908,7 @@ internal class ParallelRangeDataSource(
                         Log.w(TAG, "Chunk $chunkIndex download failed (attempt 1), retrying: ${e.message}")
                     }
                 }
+                attempt++
             }
         }
         throw IOException("Failed to download chunk $chunkIndex after 2 attempts", lastException)
@@ -1956,7 +1986,8 @@ internal class ParallelRangeDataSource(
             try {
                 ds.open(spec)
             } catch (e: Exception) {
-                if (PlaybackNetworkFailure.isConnectFailure(e) || PlaybackNetworkFailure.isRefusedLink(e)) {
+                if (diagnostics?.replacementPending() != true &&
+                    (PlaybackNetworkFailure.isConnectFailure(e) || PlaybackNetworkFailure.isRefusedLink(e))) {
                     if (activeSession.forgetResolvedUri(spec.uri)) {
                         Log.w(TAG, "LINK_LOOKUP forget host=${spec.uri.host}: ${e.message}")
                     }
@@ -2232,13 +2263,21 @@ internal class ParallelRangeDataSource(
                 } catch (error: IOException) {
                     if (future.isDone || activeSession.abandoned.get() || Thread.currentThread().isInterrupted)
                         throw ChunkRecoveryException("Chunk cancelled", error)
-                    if (expectedBytes <= 0 || recoveries >= HEDGE_MAX_RESTARTS)
+                    val replaced = expectedBytes > 0 && diagnostics?.takeReplacement() == true
+                    if (!replaced && (expectedBytes <= 0 || recoveries >= HEDGE_MAX_RESTARTS))
                         throw ChunkRecoveryException("Chunk recovery exhausted", error)
                     // A socket read timeout means no bytes arrived, unlike a low average rate.
                     // A short/failed body can also resume without discarding the valid prefix.
-                    recoveries++
-                    try { downloadChunkWithStallRestart(activeSession, chunkIndex, future, ds, totalRead, expectedBytes, recoveries) }
-                    catch (reopen: Exception) { throw ChunkRecoveryException("Chunk suffix reopen failed", reopen) }
+                    if (!replaced) recoveries++
+                    while (true) {
+                        try {
+                            downloadChunkWithStallRestart(activeSession, chunkIndex, future, ds, totalRead, expectedBytes, recoveries)
+                            break
+                        } catch (reopen: Exception) {
+                            // The tail's request may be left hanging as well.
+                            if (diagnostics?.takeReplacement() != true) throw ChunkRecoveryException("Chunk suffix reopen failed", reopen)
+                        }
+                    }
                     zeroReads = 0
                 }
             }

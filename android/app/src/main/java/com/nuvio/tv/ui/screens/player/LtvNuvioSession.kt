@@ -5,6 +5,7 @@ import android.os.Looper
 import io.flutter.plugin.common.MethodChannel
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Protocol
 import okhttp3.Dispatcher
@@ -73,16 +74,18 @@ object LtvNuvioSession {
             private set
         val stats = LtvTransportStats()
         init { stats.stage("source_ready") } // Native URL handoff; resolution itself happened in Dart.
+        private val dns = IPv4FirstDns(limit = LtvConnectRetry.SERVERS)
         val client: OkHttpClient = OkHttpClient.Builder()
             .dispatcher(Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 32 })
-            .dns(IPv4FirstDns()).socketFactory(PlaybackSocketFactory)
+            .dns(dns).socketFactory(PlaybackSocketFactory)
+            .sslSocketFactory(LtvHandshakeLimit.system(), LtvHandshakeLimit.trust)
             .protocols(listOf(Protocol.HTTP_1_1)).fastFallback(true)
             .connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
             .eventListenerFactory(stats).addNetworkInterceptor(stats)
             .addInterceptor(this).build()
         val chunkClient: OkHttpClient = client.newBuilder().addNetworkInterceptor(stats.bodyIdleInterceptor()).build()
 
-        private fun refresh(old: Snapshot): Snapshot = synchronized(refreshLock) {
+        private fun refresh(old: Snapshot, seconds: Long = 45): Snapshot = synchronized(refreshLock) {
             if (closed) throw IOException("SESSION_CLOSED")
             if (snapshot !== old) return@synchronized snapshot
             val future = CompletableFuture<Snapshot>()
@@ -97,7 +100,7 @@ object LtvNuvioSession {
                     override fun notImplemented() { future.completeExceptionally(IOException("RENEWAL_UNAVAILABLE")) }
                 })
             }
-            val renewed = try { future.get(45, TimeUnit.SECONDS) } catch (e: Exception) { throw IOException("RENEWAL_FAILED", e) }
+            val renewed = try { future.get(seconds, TimeUnit.SECONDS) } catch (e: Exception) { throw IOException("RENEWAL_FAILED", e) }
             if (closed || current !== this || renewed.identity != old.identity || renewed.size != old.size) {
                 throw IOException("RENEWAL_IDENTITY_MISMATCH")
             }
@@ -105,9 +108,20 @@ object LtvNuvioSession {
             renewed
         }
 
+        private var renewedAt = 0L
+        /** A fresh link can lead to other servers. Asked once a minute at most; parallel requests share the answer. */
+        private fun renewUnreachable(old: Snapshot): Snapshot = synchronized(refreshLock) {
+            if (closed || snapshot !== old) return@synchronized snapshot
+            val now = System.nanoTime()
+            if (renewedAt != 0L && now - renewedAt < TimeUnit.MINUTES.toNanos(1)) return@synchronized old
+            renewedAt = now
+            try { refresh(old, 10) } catch (_: IOException) { old }
+                .also { stats.event("link_renewed", mapOf("ageMs" to (System.nanoTime() - now) / 1_000_000)) }
+        }
+
         override fun intercept(chain: Interceptor.Chain): Response {
             val original = chain.request()
-            fun open(source: Snapshot): Response {
+            fun prepare(source: Snapshot): Request {
                 if (closed || current !== this) throw IOException("SESSION_CLOSED")
                 // This client belongs exclusively to this file. Reopens use the latest URL and headers.
                 val request = original.newBuilder().url(source.url)
@@ -116,9 +130,13 @@ object LtvNuvioSession {
                     if (!name.equals("range", true) && !name.equals("accept-encoding", true)) request.header(name, value)
                 }
                 request.header("Accept-Encoding", "identity")
-                return chain.proceed(request.build())
+                return request.build()
             }
             var source = snapshot
+            fun open(from: Snapshot): Response = LtvConnectRetry.proceed(chain, prepare(from), { dns.lookup(it) }, { stats.takeHandshakeFailure(chain.call()) }) {
+                source = renewUnreachable(from)
+                prepare(source)
+            }
             var response = open(source)
             if (response.code in setOf(401, 403, 404, 410)) {
                 response.close()

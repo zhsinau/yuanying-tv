@@ -17,8 +17,15 @@ import java.util.concurrent.atomic.AtomicLong
 
 /** Per-file counters only: no URL, request headers, Cookie, token, host name or file identity is retained. */
 @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
-internal class LtvTransportStats : Interceptor, EventListener.Factory {
-    companion object { const val BODY_IDLE_MS = 2_000L }
+internal class LtvTransportStats(private val nanos: () -> Long = System::nanoTime) : Interceptor, EventListener.Factory {
+    companion object {
+        const val BODY_IDLE_MS = 2_000L
+        const val KEEP_AFTER_JUMP = 4
+        private const val RACE_LOST = -1L
+        private const val EPISODE = 1L shl 40
+        private const val KEEP_NANOS = 2_000_000_000L
+        private const val KEEP_SILENT_NANOS = 500_000_000L
+    }
     val anomaly = LtvAnomalyRecorder()
     val connectionGate = RangeConnectionGate()
     private var requiredTask = -1L
@@ -34,7 +41,8 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
         if (requiredTask >= 0 && !connectionGate.yielding()) endRequiredChunk(requiredChunk,"yield_expired")
         val p=phases.values.firstOrNull { it.chunk == chunk && it.bytes == 0L && it.node == "unacquired" && it.stage !in setOf("cancelled","failed") } ?: return
         requiredStarts.putIfAbsent(p.task,System.nanoTime())
-        if(connectionGate.require(RangeConnectionGate.Ticket(connectionGate,p.task,chunk),generation)) {
+        // A replaced request is a new episode: the next free connection is for it, not for the pieces after it.
+        if(connectionGate.require(RangeConnectionGate.Ticket(connectionGate,p.task,chunk),generation+(replacedTimes[p.task] ?: 0)*EPISODE)) {
             requiredTask=p.task;requiredChunk=chunk;requiredSince=System.nanoTime();requiredGeneration=generation
             event("required_connection_wait",mapOf("task" to p.task,"chunk" to chunk,"call" to p.id,"generation" to generation,"yieldMaxMs" to 8000))
         }
@@ -53,7 +61,7 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
     private val released=WeakHashMap<Connection,Long>()
     private fun attemptKey(call: Call,address: InetSocketAddress,proxy: java.net.Proxy) =
         "${System.identityHashCode(call)}:${address}:${proxy.type()}:${proxy.address()}"
-    @Synchronized private fun attempt(call: Call,address: InetSocketAddress,proxy: java.net.Proxy,result: String,error: IOException?=null) {
+    @Synchronized private fun attempt(call: Call,address: InetSocketAddress,proxy: java.net.Proxy,result: String,error: IOException?=null): Long {
         val key=attemptKey(call,address,proxy)
         val a=if(result=="start") Attempt(++nextAttempt,System.nanoTime()).also { attempts[key]=it } else attempts.remove(key)
         val ticket=connectionTicket(call)
@@ -64,6 +72,7 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
             "result" to (if(cancelledRace) "race_cancelled" else if(call.isCanceled()) "call_cancelled" else result),
             "exceptionType" to (error?.javaClass?.simpleName ?: "none"),"elapsedMs" to (System.nanoTime()-(a?.since ?: System.nanoTime()))/1_000_000.0,
             "activeAttempts" to attempts.size,"sessionPeakConnecting" to connectionGate.peakConnecting))
+        return if(cancelledRace) RACE_LOST else (System.nanoTime()-(a?.since ?: System.nanoTime()))/1_000_000L
     }
     @Volatile var detailedReadsEnabled = true
     @Volatile var rangeReaderSnapshot: () -> Map<String, Any> = { emptyMap() }
@@ -76,7 +85,10 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
     fun isSelected(format: androidx.media3.common.Format?): Boolean = format != null && LtvExtractorDiagnostics.key(format) in selectedFormats
     private val taskContext = ThreadLocal<Pair<Long, Long>>()
     fun beginRangeTask(task: Long, chunk: Long) { taskContext.set(task to chunk) }
-    fun endRangeTask() { taskContext.remove() }
+    fun endRangeTask() {
+        taskContext.get()?.let { synchronized(this) { replacing.remove(it.first) } }
+        taskContext.remove()
+    }
     private val milestones = linkedMapOf<String, Long>()
     fun elapsedMs(): Long = (System.nanoTime()-born)/1_000_000
     @Synchronized fun stage(name: String) {
@@ -162,17 +174,18 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
         it.chunk >= 0 && it.stage !in setOf("body", "await_body", "failed", "cancelled")
     }
     private data class Phase(val id: Long, val created: Long, val task: Long = -1L, val chunk: Long = -1L, var stage: String = "queued",
-        var since: Long = created, var bytes: Long = 0L, var node: String = "unacquired", var rangeStart: Long = -1L, var rangeEnd: Long = -1L)
+        var since: Long = created, var bytes: Long = 0L, var node: String = "unacquired", var rangeStart: Long = -1L, var rangeEnd: Long = -1L, var firstByteAt: Long = -1L,
+        var server: InetSocketAddress? = null, var askedAt: Long = -1L, var handshake: Boolean = false)
     private val phases = WeakHashMap<Call, Phase>()
     private val headerDeadlines=WeakHashMap<Call,Boolean>()
     @Synchronized fun awaitingHeaders(task:Long,chunk:Long):Long? = phases.entries.firstOrNull {
         it.value.task==task && it.value.chunk==chunk && it.value.bytes==0L &&
-            it.value.stage in setOf("await_headers","response_headers") && headerDeadlines[it.key]!=true
+            it.value.stage in setOf("await_headers","response_headers") && headerDeadlines[it.key]!=true && it.value.task !in replacing
     }?.value?.id
     fun cancelRequiredHeaders(task:Long,chunk:Long,callId:Long,arm:()->Boolean):Boolean {
         val call=synchronized(this){
             val entry=phases.entries.firstOrNull {it.value.id==callId && it.value.task==task && it.value.chunk==chunk &&
-                it.value.bytes==0L && it.value.stage in setOf("await_headers","response_headers") && headerDeadlines[it.key]!=true}
+                it.value.bytes==0L && it.value.stage in setOf("await_headers","response_headers") && headerDeadlines[it.key]!=true && it.value.task !in replacing}
             if(entry==null || !arm())return false
             headerDeadlines[entry.key]=true
             event("required_headers_deadline",mapOf("call" to callId,"task" to task,"chunk" to chunk))
@@ -182,6 +195,73 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
         return true
     }
     @Synchronized private fun consumeHeaderDeadline(call:Call):Boolean = headerDeadlines.remove(call)==true
+    private val slowRequests = LtvSlowRequests()
+    /** Tasks whose request was cancelled only to be sent again. */
+    private val replacing = HashSet<Long>()
+    private val replacedTimes = object : LinkedHashMap<Long, Long>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, Long>?) = size > 128
+    }
+    /** Called once per second: cancels requests the server left hanging; their tasks ask again. */
+    fun replaceSlowRequests(): Int {
+        val hungServers = ArrayList<InetSocketAddress>()
+        val calls = synchronized(this) {
+            val now = nanos() / 1_000_000L
+            val active = phases.entries.filter { (call, p) -> p.task >= 0 && p.chunk >= 0 && p.task !in replacing &&
+                headerDeadlines[call] != true && p.stage != "queued" && p.stage != "failed" && p.stage != "cancelled" }
+            slowRequests.choose(now, active.map { (_, p) -> LtvSlowRequests.Request(p.id, p.task, p.chunk, p.created / 1_000_000L,
+                if (p.firstByteAt < 0) -1L else p.firstByteAt / 1_000_000L, p.bytes, if (p.rangeEnd >= p.rangeStart && p.rangeStart >= 0) p.rangeEnd - p.rangeStart + 1 else 0L,
+                if (p.askedAt < 0 || p.node == "unacquired" && !p.handshake || p.bytes > 0) -1L else p.askedAt / 1_000_000L, p.handshake)
+            }, if (prefixWaitingSinceNanos != 0L) pendingPrefixChunk else -1L).mapNotNull { slow ->
+                val (call, p) = active.firstOrNull { it.value.id == slow.id } ?: return@mapNotNull null
+                replacing.add(p.task)
+                replacedTimes[p.task] = (replacedTimes[p.task] ?: 0L) + 1
+                // The new request must not go straight back to the server that left this one hanging.
+                p.server?.let { com.nuvio.tv.core.network.UnreachableAddresses.avoid(it); hungServers += it }
+                event("slow_request_replaced", mapOf("call" to p.id, "task" to p.task, "chunk" to p.chunk, "stage" to p.stage,
+                    "bodyBytes" to p.bytes, "ageMs" to now - p.created / 1_000_000L,
+                    "address" to (p.server?.address?.hostAddress ?: "")))
+                call
+            }
+        }
+        // An idle connection to the same group would take the next request at once.
+        for (old in idleBeside(hungServers)) runCatching { old.socket().close() }
+        calls.forEach { it.cancel() }
+        return calls.size
+    }
+    /** Connections no request uses now. */
+    private val idle = java.util.Collections.newSetFromMap(WeakHashMap<Connection, Boolean>())
+    @Synchronized private fun idleBeside(servers: List<InetSocketAddress>): List<Connection> = if (servers.isEmpty()) emptyList() else
+        idle.filter { c -> servers.any { com.nuvio.tv.core.network.UnreachableAddresses.sameGroup(it, c.route().socketAddress) } }.onEach(idle::remove)
+    /** For the worker thread that owns the task: its request ended because it is being replaced. */
+    @Synchronized fun takeReplacement(): Boolean = taskContext.get()?.let { replacing.remove(it.first) } == true
+    @Synchronized fun replacementPending(): Boolean = taskContext.get()?.let { it.first in replacing } == true
+    /** A retired task must not keep its slot until a connect or header timeout. */
+    fun cancelTask(task: Long) {
+        val calls = synchronized(this) {
+            replacing.remove(task)
+            phases.entries.filter { it.value.task == task && it.value.chunk >= 0 }.map { it.key }
+        }
+        calls.forEach { it.cancel() }
+    }
+    private val handshakeFailures = WeakHashMap<Call, Boolean>()
+    /** Whether a server of [call] accepted the connection but never finished the TLS handshake. */
+    @Synchronized fun takeHandshakeFailure(call: Call): Boolean = handshakeFailures.remove(call) == true
+    /** Calls of a left position that may still finish, so that their connections live on. */
+    private val finishing = WeakHashMap<Call, Boolean>()
+    /**
+     * After a jump: of the [tasks] no longer needed, those about to be complete. They are not cancelled;
+     * the rest of their piece is read and dropped, and the open connection serves the new position.
+     */
+    @Synchronized fun keepNearlyDone(tasks: Collection<Long>, most: Int = KEEP_AFTER_JUMP): Set<Long> {
+        val now = nanos()
+        val free = minOf(most, KEEP_AFTER_JUMP) - finishing.size
+        if (free <= 0) return emptySet()
+        return phases.entries.filter { (_, p) -> p.task in tasks && p.task !in replacing && p.stage == "body" && p.firstByteAt >= 0 &&
+                p.bytes > 0 && p.rangeStart >= 0 && p.rangeEnd >= p.rangeStart && now - p.since <= KEEP_SILENT_NANOS }
+            .map { (call, p) -> Triple(call, p.task, (p.rangeEnd - p.rangeStart + 1 - p.bytes).coerceAtLeast(0).toDouble() * (now - p.firstByteAt) / p.bytes) }
+            .filter { it.third <= KEEP_NANOS }.sortedBy { it.third }.take(free)
+            .onEach { finishing[it.first] = true }.map { it.second }.toSet()
+    }
     private var nextCall = 0L
     val diagnosticWriteFailures = AtomicLong()
     private var eventSequence = 0L
@@ -210,6 +290,7 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
         statsLockWaitNanos.addAndGet(System.nanoTime()-waiting)
         val p = phases[call] ?: return
         if (p.stage != "body") phase(call, "body")
+        if (p.firstByteAt < 0) p.firstByteAt = nanos()
         p.bytes += count
         p.since = System.nanoTime()
         }
@@ -308,7 +389,9 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
         var ended = false
         val callId = synchronized(this) { phases[chain.call()]?.id ?: -(++nextCall) }
         val metrics = LtvReadMetrics()
-        synchronized(this) { bodyMetrics[callId] = metrics }
+        // callEnd comes before the last bytes are counted, so the whole range is recognised here.
+        val tracked = synchronized(this) { bodyMetrics[callId] = metrics
+            phases[chain.call()]?.takeIf { it.chunk >= 0 && it.rangeStart >= 0 && it.rangeEnd >= it.rangeStart && it.rangeStart == servedStart } }
         var previousReturn = 0L
         var readNumber = 0L
         val source = object : ForwardingSource(body.source()) {
@@ -344,7 +427,11 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
                         }
                         bodyProgress(chain.call(), n)
                         bodyBytes.addAndGet(n)
-                        position?.let { at -> received(at,n); position=at+n }
+                        position?.let { at -> received(at,n); position=at+n
+                            if (tracked != null && at <= tracked.rangeEnd && at+n > tracked.rangeEnd) synchronized(this@LtvTransportStats) {
+                                tracked.server?.let(com.nuvio.tv.core.network.UnreachableAddresses::delivered)
+                                slowRequests.finished(tracked.created/1_000_000L, nanos()/1_000_000L, tracked.rangeEnd-tracked.rangeStart+1)
+                            } }
                     } else if(n == -1L) terminal=true
                     return n
                 } catch(error: IOException) {
@@ -358,7 +445,15 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
                     if(terminal) end()
                 }
             }
-            override fun close() { try { super.close() } finally { end() } }
+            override fun close() { try { finishForReuse(); super.close() } finally { synchronized(this@LtvTransportStats) { finishing.remove(chain.call()) }; end() } }
+            /** Memory of the piece is already given back here; this only empties the connection. */
+            private fun finishForReuse() {
+                if (ended || synchronized(this@LtvTransportStats) { finishing[chain.call()] } != true) return
+                val until = System.nanoTime() + KEEP_NANOS
+                val drop = Buffer()
+                try { while (System.nanoTime() < until && !chain.call().isCanceled()) { if (super.read(drop, 65_536L) < 0) break; drop.clear() } }
+                catch (_: IOException) {}
+            }
         }.buffer()
         return response.newBuilder().body(object: ResponseBody() {
             override fun contentType() = body.contentType()
@@ -370,7 +465,7 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
     override fun create(call: Call): EventListener = object : EventListener() {
         override fun callStart(call: Call) {
             requests.incrementAndGet();lastRequestNanos=System.nanoTime()
-            synchronized(this@LtvTransportStats) { phases[call] = Phase(++nextCall, System.nanoTime(),
+            synchronized(this@LtvTransportStats) { phases[call] = Phase(++nextCall, nanos(),
                 taskContext.get()?.first ?: -1L, taskContext.get()?.second ?: -1L) }
             phase(call, "queued")
         }
@@ -383,24 +478,32 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
             phase(call, "connect", mapOf("address" to (address.address?.hostAddress ?: "unresolved"), "port" to address.port))
         }
         override fun connectEnd(call: Call, address: java.net.InetSocketAddress, proxy: java.net.Proxy, protocol: Protocol?) {
-            com.nuvio.tv.core.network.UnreachableAddresses.connected()
-            attempt(call,address,proxy,"success")
+            com.nuvio.tv.core.network.UnreachableAddresses.connected(address,attempt(call,address,proxy,"success"))
             phase(call, "connect_success", mapOf("address" to (address.address?.hostAddress ?: "unresolved"), "protocol" to (protocol?.toString() ?: "unknown")))
         }
         override fun connectFailed(call: Call, address: java.net.InetSocketAddress, proxy: java.net.Proxy, protocol: Protocol?, ioe: IOException) {
-            com.nuvio.tv.core.network.UnreachableAddresses.connectFailed(address,ioe)
-            attempt(call,address,proxy,"failed",ioe)
+            // Connected, then silent in the handshake: as bad as not connecting.
+            val silent = generateSequence<Throwable>(ioe) { it.cause }.take(4).any { it is java.net.SocketTimeoutException } &&
+                ioe.message?.contains("connect", true) != true
+            if (silent) synchronized(this@LtvTransportStats) { handshakeFailures[call] = true }
+            com.nuvio.tv.core.network.UnreachableAddresses.connectFailed(address,
+                if (silent) java.net.SocketTimeoutException("failed to connect: no TLS handshake") else ioe,
+                com.nuvio.tv.core.network.UnreachableAddresses.SHORT_TTL)
+            val lost = attempt(call,address,proxy,"failed",ioe) == RACE_LOST
+            // Cancelled in the handshake because another server is to answer instead.
+            val left = !lost && !silent && synchronized(this@LtvTransportStats) { phases[call]?.let { it.handshake && it.task in replacing } == true }
+            if (left) com.nuvio.tv.core.network.UnreachableAddresses.avoid(address)
             phase(call, "connect_failed", mapOf("address" to (address.address?.hostAddress ?: "unresolved"), "exceptionType" to ioe.javaClass.simpleName))
         }
-        override fun secureConnectStart(call: Call) { phase(call, "tls") }
+        override fun secureConnectStart(call: Call) { phase(call, "tls"); synchronized(this@LtvTransportStats) { phases[call]?.let { it.askedAt = nanos(); it.handshake = true } } }
         override fun requestHeadersStart(call: Call) { phase(call, "request_headers") }
         override fun responseHeadersStart(call: Call) { phase(call, "response_headers") }
-        override fun responseHeadersEnd(call: Call, response: Response) { phase(call, "await_body") }
+        override fun responseHeadersEnd(call: Call, response: Response) { phase(call, "await_body"); synchronized(this@LtvTransportStats) { phases[call]?.askedAt = -1L } }
         override fun callEnd(call: Call) { synchronized(this@LtvTransportStats) { phases.remove(call)?.let { event("http_end",mapOf("call" to it.id,"bodyBytes" to it.bytes,"node" to it.node)) } } }
-        override fun requestHeadersEnd(call: Call, request: Request) { synchronized(this@LtvTransportStats) { callTimes[call]=System.nanoTime() }; phase(call, "await_headers") }
+        override fun requestHeadersEnd(call: Call, request: Request) { synchronized(this@LtvTransportStats) { callTimes[call]=System.nanoTime(); phases[call]?.let { it.askedAt = nanos(); it.handshake = false } }; phase(call, "await_headers") }
         override fun connectionReleased(call: Call, connection: Connection) {
             synchronized(this@LtvTransportStats) {
-                released[connection]=System.nanoTime()
+                released[connection]=System.nanoTime(); idle.add(connection)
                 event("connection_released",mapOf("call" to (phases[call]?.id ?: -1L),"connection" to (connections[connection] ?: -1L)))
             }
         }
@@ -415,6 +518,7 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
                         "releaseToAcquireMs" to (released[connection]?.let { (System.nanoTime()-it)/1_000_000.0 } ?: -1.0)))
                     endRequiredChunk(ticket.chunk,"connection_acquired")
                 }
+                idle.remove(connection)
                 val old = connections[connection]
                 if(old!=null) reusedConnections.incrementAndGet()
                 val id = old ?: (++nextConnection).also { connections[connection]=it }
@@ -423,6 +527,8 @@ internal class LtvTransportStats : Interceptor, EventListener.Factory {
                 val key = "$address:${socket?.port ?: 0}/${connection.protocol()}/c$id"
                 nodes[key]=(nodes[key] ?: 0)+1
                 phases[call]?.node = key
+                phases[call]?.server = connection.route().socketAddress
+                handshakeFailures.remove(call)
                 event("connection",mapOf("call" to (phases[call]?.id ?: -1L),"node" to key,"reused" to (old!=null)))
             }
         }
