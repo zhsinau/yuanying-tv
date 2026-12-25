@@ -747,7 +747,7 @@ class MovieSession extends ChangeNotifier {
       _mark('T_first_HQ');
       _mark('T_HQ');
     }
-    if (_disposed) return;
+    if (_disposed || !resource.userConfirmed && _doesNotPlay(resource.file)) return;
     final index = resources
         .indexWhere((r) => r.file.identity.id == resource.file.identity.id);
     if (index >= 0 && resources[index].userConfirmed && !resource.userConfirmed)
@@ -954,6 +954,30 @@ class MovieSession extends ChangeNotifier {
     locked = defaultResource?.qualification.goodEnough == true ||
         defaultResource?.userConfirmed == true;
     _changed();
+  }
+
+  final _unplayable = <ShareFile>[];
+  bool _doesNotPlay(ShareFile f) => _unplayable.any((bad) =>
+      bad.identity.id == f.identity.id || bad.sameLogicalRelease(f) || (bad.size - f.size).abs() < 1 << 20);
+  /// Whether [selected] has another copy to give way to.
+  bool hasOther(VerifiedMovieResource selected) => resources.any((r) =>
+      r.file.identity.id != selected.file.identity.id && !r.file.sameLogicalRelease(selected.file) &&
+      (r.file.size - selected.file.size).abs() >= 1 << 20 && !_doesNotPlay(r.file));
+
+  /// [selected] turned out damaged, or in a format this device cannot show:
+  /// it leaves the list with its duplicates, and the next best is returned.
+  VerifiedMovieResource? moveOnFrom(VerifiedMovieResource selected) {
+    if (_disposed) return null;
+    _unplayable.add(selected.file);
+    searchTrace('movieBroken', {'sessionId': id, 'size': selected.file.size});
+    resources.removeWhere((r) => _doesNotPlay(r.file));
+    _manualSelection = null;
+    defaultResource = resources.isEmpty ? null : resources.reduce(
+        (best, candidate) => compare(candidate, best) > 0 ? candidate : best);
+    locked = defaultResource?.qualification.goodEnough == true ||
+        defaultResource?.userConfirmed == true;
+    _changed();
+    return defaultResource;
   }
 
   void moreResources() => PlaybackPriority.shared.inBackground(_moreResources);

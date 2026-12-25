@@ -5,6 +5,7 @@ import 'pansou.dart';
 import 'discovery_storage.dart';
 import 'quark_resolver.dart';
 import 'resource.dart';
+import 'search_trace.dart';
 
 /// Exact created fids only. Existing similarly named user folders are never GC'd.
 class QuarkWorkspace {
@@ -22,7 +23,8 @@ class QuarkWorkspace {
     final listing=await ScopeCreation(quark,storage).stableList('0',token);
     final existing=registry['rootFid'] ?? registry['rootCreateReceipt'];
     if(existing is String && listing.rows.any((r)=>r['fid']==existing && r['dir']==true && r['file_name']==cloudFolder)) { registry['rootFid']=existing; await storage.write(key,registry);return existing; }
-    if(registry['rootCreateIntent']==true)throw const PlaybackFailure('ARCHIVE_SCOPE_UNCERTAIN');
+    // A confirmed folder that is no longer there was deleted by hand: start again.
+    if(registry['rootCreateIntent']==true && existing is! String)throw const PlaybackFailure('ARCHIVE_SCOPE_UNCERTAIN');
     // Another device on the same account may have created the shared root.
     // Adopting it as a parent is safe: works and jobs are still owned only by
     // creation receipt, and cleanup only touches this device's own jobs.
@@ -43,10 +45,17 @@ class QuarkWorkspace {
     final global=await ensureRoot(token),account=await quark.workspaceAccount();
     final key='$registryKey:$account',registry=await storage.readCritical(key)??{};
     final works=Map<String,dynamic>.from(registry['works']??{});
-    final row=Map<String,dynamic>.from(works[content]??{});
+    var row=Map<String,dynamic>.from(works[content]??{});
     final listing=await ScopeCreation(quark,storage).stableList(global,token);
     final fid=row['fid'];
-    if(fid is String && listing.rows.any((r)=>r['fid']==fid&&r['dir']==true&&r['file_name']==row['name']))return;
+    if(fid is String && listing.rows.any((r)=>r['fid']==fid&&r['dir']==true&&r['file_name']==row['name'])) {
+      // In use again: the cleanup of empty folders leaves it alone for now.
+      works[content]={...row,'usedAt':DateTime.now().toUtc().toIso8601String()};registry['works']=works;
+      await storage.write(key,registry);
+      return;
+    }
+    // Deleted (or renamed) by hand after it was confirmed: make a new one.
+    if(fid is String)row={};
     if(row['intent']==true)throw const PlaybackFailure('ARCHIVE_SCOPE_UNCERTAIN');
     final clean=title.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'),'_').trim();
     var name='${clean.isEmpty?'作品':clean} ($year)';
@@ -59,7 +68,7 @@ class QuarkWorkspace {
       name='$name [$tag]';
       if(listing.rows.any((r)=>r['file_name']==name))throw const PlaybackFailure('ARCHIVE_SCOPE_CONFLICT');
     }
-    row.addAll({'intent':true,'name':name,'parent':global});works[content]=row;registry['works']=works;await storage.write(key,registry);
+    row.addAll({'intent':true,'name':name,'parent':global,'usedAt':DateTime.now().toUtc().toIso8601String()});works[content]=row;registry['works']=works;await storage.write(key,registry);
     final result=await quark.archiveApi('file',token,body:{'pdir_fid':'0','file_name':'','dir_path':'/$cloudFolder/$name','dir_init_lock':false});
     row['fid']=(result['data'] as Map?)?['fid'];await storage.write(key,registry);
     if(await quark.workspaceAccount()!=account || row['fid'] is! String)throw const PlaybackFailure('ARCHIVE_SCOPE_UNCERTAIN');
@@ -123,9 +132,43 @@ class QuarkWorkspace {
     final row = jobs[fid]; if (row is! Map || row['createdByLauncher'] != true) return;
     row['state'] = state; row['lastUsed'] = DateTime.now().toUtc().toIso8601String(); registry['jobs'] = jobs; await storage.write(await _key(), registry);
   }
+  /// A save that was cut off goes on in its folder: it is in use again.
+  Future<void> renew(String fid) async {
+    final registry = await _registry(), row = (registry['jobs'] as Map?)?[fid];
+    if (row is! Map || row['createdByLauncher'] != true) return;
+    row['lastUsed'] = DateTime.now().toUtc().toIso8601String();
+    await storage.write(await _key(), registry);
+  }
+  /// A saved file unused for this long is deleted; shortened by trial builds only.
+  static const keepUnused = Duration(minutes: int.fromEnvironment('KEEP_UNUSED_MINUTES', defaultValue: 30 * 24 * 60));
+  /// Unused for that long. PLAYING is then left over from a device switched off
+  /// while playing, and the others from a save that was cut off and never taken
+  /// up again: a save that goes on is [renew]ed.
   static bool collectable(Map row, DateTime now) {
-    final used = DateTime.tryParse('${row['lastUsed']}');
-    return row['createdByLauncher'] == true && row['state'] == 'IDLE' && used != null && now.difference(used) >= const Duration(days: 30);
+    final used = DateTime.tryParse('${row['lastUsed']}'), retry = DateTime.tryParse('${row['cleanupRetry']}');
+    return row['createdByLauncher'] == true && const ['IDLE', 'PLAYING', 'ACTIVE', 'PENDING_SERVER_TASK', 'QUARANTINED_UNKNOWN'].contains(row['state']) &&
+        used != null && now.difference(used) >= keepUnused && (retry == null || !retry.isAfter(now));
+  }
+  /// The saved file in folder [fid] was deleted from the drive. What was sent for
+  /// it no longer counts, so the same source can be saved again. The folder keeps
+  /// its own record and goes with the usual cleanup.
+  Future<void> releaseGone(String fid) async {
+    final registry = await _registry(), jobs = Map<String, dynamic>.from(registry['jobs'] ?? {});
+    final row = jobs[fid];
+    if (row is! Map || row['createdByLauncher'] != true) return;
+    if (row['journalKey'] is String) await storage.write(row['journalKey'], {});
+    jobs[fid] = {...row, 'journalKey': null, 'state': 'IDLE'};
+    registry['jobs'] = jobs;
+    await storage.write(await _key(), registry);
+  }
+  /// The folder left the drive: its record goes, so it does not stand in the
+  /// way of the others.
+  Future<void> _forget(String fid) async {
+    final registry = await _registry(), jobs = Map<String, dynamic>.from(registry['jobs'] ?? {});
+    final row = jobs.remove(fid);
+    if (row is Map && row['journalKey'] is String) await storage.write(row['journalKey'], {});
+    registry['jobs'] = jobs;
+    await storage.write(await _key(), registry);
   }
   Future<void> collectOne(Cancellation token) async {
     final account = await quark.workspaceAccount();
@@ -134,14 +177,107 @@ class QuarkWorkspace {
     if (root is! String || root.isEmpty) return;
     final jobs = Map<String, dynamic>.from(registry['jobs'] ?? {});
     final selected = jobs.values.whereType<Map>().where((r) => collectable(r, DateTime.now()) && r['movieKey'] is String && registeredRoot(registry,r['movieKey'],r['rootFid'])).firstOrNull;
-    if (selected == null) return;
+    if (selected == null) {
+      if (await _adoptBegun(account, registry, token)) return;
+      return _collectEmptyWork(account, registry, root, jobs, token);
+    }
+    var outcome = 'postponed';
+    try {
+      outcome = await _collect(account, registry, root, jobs, selected, token);
+    } finally {
+      // One that cannot be deleted now does not hold back the others.
+      if (outcome == 'postponed' && !token.cancelled && await quark.workspaceAccount() == account) {
+        final latest = await _registry(), rows = Map<String, dynamic>.from(latest['jobs'] ?? {}), row = rows[selected['fid']];
+        if (row is Map) {
+          row['cleanupRetry'] = DateTime.now().toUtc().add(const Duration(days: 1)).toIso8601String();
+          latest['jobs'] = rows;
+          await storage.write(await _key(), latest);
+        }
+      }
+      searchTrace('workspaceCleanup', {'outcome': outcome, 'cancelled': token.cancelled, 'job': selected['name'], 'lastUsed': selected['lastUsed']});
+    }
+  }
+  /// A save cut off right after its folder was made, before that was registered:
+  /// registered now with its old date, so the usual cleanup takes it next.
+  Future<bool> _adoptBegun(String account, Map registry, Cancellation token) async {
+    final begun = Map<String, dynamic>.from(registry['begun'] ?? {});
+    final name = begun.keys.where((k) {
+      final at = DateTime.tryParse('${begun[k]?['at']}');
+      return at == null || DateTime.now().difference(at) >= keepUnused;
+    }).firstOrNull;
+    if (name == null) return false;
+    final row = begun[name] as Map, root = row['rootFid'];
+    final found = root is String && registeredRoot(registry, '${row['movieKey']}', root)
+        ? (await ScopeCreation(quark, storage).stableList(root, token)).rows.where((r) => r['dir'] == true && r['file_name'] == name).firstOrNull
+        : null;
+    token.check();
+    if (await quark.workspaceAccount() != account) return true;
+    final latest = await _registry(), jobs = Map<String, dynamic>.from(latest['jobs'] ?? {});
+    // Taken up again while the drive was read: registered by itself.
+    if (found != null && !jobs.containsKey(found['fid'])) {
+      jobs[found['fid']] = {'fid': found['fid'], 'rootFid': root, 'name': name, 'movieKey': row['movieKey'],
+        'createdByLauncher': true, 'journalKey': row['journalKey'], 'state': 'ACTIVE', 'lastUsed': row['at']};
+      latest['jobs'] = jobs;
+    }
+    latest['begun'] = {...?latest['begun'] as Map?}..remove(name);
+    await storage.write(await _key(), latest);
+    searchTrace('workspaceCleanup', {'outcome': found == null ? 'gone' : 'adopted', 'job': name});
+    return true;
+  }
+  /// The folder of a work this app made and that holds nothing any more.
+  Future<void> _collectEmptyWork(String account, Map registry, String root, Map jobs, Cancellation token) async {
+    final now = DateTime.now(), works = Map<String, dynamic>.from(registry['works'] ?? {});
+    bool before(Object? time, Duration age) {
+      final at = DateTime.tryParse('$time');
+      return at == null || now.difference(at) >= age;
+    }
+    final content = works.keys.where((k) {
+      final row = works[k];
+      return row is Map && row['fid'] is String && row['name'] is String && row['parent'] == root &&
+          // A save makes this folder shortly before its first job.
+          before(row['usedAt'], const Duration(minutes: 15)) && before(row['cleanupChecked'], const Duration(days: 1)) &&
+          !jobs.values.any((j) => j is Map && j['rootFid'] == row['fid']);
+    }).firstOrNull;
+    if (content == null) return;
+    final row = works[content] as Map, fid = row['fid'] as String;
+    var outcome = 'kept';
+    try {
+      final creation = ScopeCreation(quark, storage);
+      if (!(await creation.stableList(root, token)).rows.any((r) => r['fid'] == fid)) {
+        outcome = 'gone';
+      } else if ((await creation.stableList(fid, token)).rows.isEmpty) {
+        await quark.deleteEmptyWork(account: account, rootFid: root, workFid: fid, workName: row['name'], cancellation: token);
+        outcome = 'deleted';
+      }
+    } finally {
+      if (!token.cancelled || outcome != 'kept') {
+        final latest = await _registry(), rows = Map<String, dynamic>.from(latest['works'] ?? {});
+        if (await quark.workspaceAccount() == account && rows[content] is Map && (rows[content] as Map)['fid'] == fid) {
+          if (outcome == 'kept') {
+            rows[content] = {...rows[content] as Map, 'cleanupChecked': now.toUtc().toIso8601String()};
+          } else {
+            rows.remove(content);
+          }
+          latest['works'] = rows;
+          await storage.write(await _key(), latest);
+        }
+      }
+      searchTrace('workspaceCleanup', {'outcome': outcome, 'cancelled': token.cancelled, 'work': row['name']});
+    }
+  }
+  Future<String> _collect(String account, Map registry, String root, Map jobs, Map selected, Cancellation token) async {
     final jobRoot=selected['rootFid'] as String;
     final context = ShareFile(share: const ShareCandidate(shareId: 'owned', name: cloudFolder), id: jobRoot, parentId: jobRoot, name: '', size: 0, path: '/$cloudFolder/', accountOwned: true);
     final children = await quark.listOwned(context, token);
-    if (!children.any((f) => f.id == selected['fid'] && f.parentId == jobRoot && f.directory && f.name == selected['name'])) return;
+    if (selected['fid'] is String && !children.any((f) => f.id == selected['fid']) &&
+        !(await ScopeCreation(quark, storage).stableList(jobRoot, token)).rows.any((r) => r['fid'] == selected['fid'])) {
+      await _forget(selected['fid'] as String);
+      return 'gone';
+    }
+    if (!children.any((f) => f.id == selected['fid'] && f.parentId == jobRoot && f.directory && f.name == selected['name'])) return 'postponed';
     token.check();
     final fid=selected['fid'],name=selected['name'];
-    if(fid is! String || name is! String || fid==root || jobs[fid] != selected) return;
+    if(fid is! String || name is! String || fid==root || jobs[fid] != selected) return 'postponed';
     try {
     await quark.deleteWorkspaceJob(account:account,rootFid:jobRoot,jobFid:fid,jobName:name,
       parentRootFid:jobRoot==root?null:root,workName:jobRoot==root?null:(registry['works'] as Map?)?[selected['movieKey']]?['name'],
@@ -152,15 +288,14 @@ class QuarkWorkspace {
           row['rootFid']==jobRoot && registeredRoot(latest,selected['movieKey'],jobRoot) && row['name']==name && collectable(row,DateTime.now());
       });
     } on WorkspaceDeletePending catch(e) {
-      if(await quark.workspaceAccount()!=account) return;
+      if(await quark.workspaceAccount()!=account) return 'pending';
       final pendingRegistry=await _registry(),pendingJobs=Map<String,dynamic>.from(pendingRegistry['jobs']??{});
       final row=pendingJobs[fid];
       if(row is Map){row['state']='GC_DELETE_PENDING';row['deleteTaskId']=e.taskId;pendingRegistry['jobs']=pendingJobs;await storage.write(await _key(),pendingRegistry);}
-      return;
+      return 'pending';
     }
-    if(await quark.workspaceAccount()!=account) return;
-    if (selected['journalKey'] is String) await storage.write(selected['journalKey'], {});
-    final latest=await _registry(),latestJobs=Map<String,dynamic>.from(latest['jobs']??{});
-    latestJobs.remove(fid); latest['jobs']=latestJobs;await storage.write(await _key(),latest);
+    if(await quark.workspaceAccount()!=account) return 'deleted';
+    await _forget(fid);
+    return 'deleted';
   }
 }

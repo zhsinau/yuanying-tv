@@ -139,6 +139,8 @@ class SmartCandidate {
   Set<String> get dynamicRangeDeclarations => _facts.ranges;
   bool get hdr => _facts.hdr;
   bool get dv => _facts.dv;
+  /// Dolby Vision alone, on a device that cannot decode it.
+  bool get unplayable => dv && !QualityPreference.dolbyVision;
   bool get high => _facts.high;
   bool get low => _facts.low;
   /// Measured average bitrate; 0 when the duration or size is unknown.
@@ -147,7 +149,7 @@ class SmartCandidate {
       ? mbps >= smartHighMbps
       : bytes >= smartHighBytesWithoutDuration;
   // Acceptable: 4K DV/HDR, or 4K SDR that is high bitrate by label or by size/bitrate.
-  bool get satisfactory => QualityPreference.fhd
+  bool get satisfactory => unplayable ? false : QualityPreference.fhd
       ? !low && preferenceFit == 6
       : !low && resolution >= 3840 && (high || hdr || measuredHigh);
   int get preferenceFit => QualityPreference.fit(
@@ -155,7 +157,7 @@ class SmartCandidate {
           // Unlabelled: a file this large or this dense is 4K-sized, not a
           // 1080p fit (a 9 GB programme must not win a data-saving pick).
           : (mbps <= 0 && bytes >= smartHighBytesWithoutDuration) || mbps >= 10 ? 2160 : 0,
-      mbps: mbps, dv: dv);
+      mbps: mbps, dv: dv, dvOnly: dv);
   int get resolution => width > 0
       ? width
       : _facts.resolution;
@@ -363,7 +365,7 @@ class SmartSelector {
 class EarlyDvPreparation {
   static const minimumBytes=5000000000; // decimal GB, not directory or season size
   static bool qualifies(SmartCandidate c,String target) =>
-    !QualityPreference.fhd && c.slot==target && c.usable && c.complete && c.resolution>=3840 && c.dv &&
+    !QualityPreference.fhd && !c.unplayable && c.slot==target && c.usable && c.complete && c.resolution>=3840 && c.dv &&
     c.bytes>=minimumBytes && !RegExp(r'全集|合集|整季|预告|花絮|加更|陪看').hasMatch(c.label);
 }
 
@@ -450,6 +452,16 @@ class SmartPreparationPlan {
   final Set<String> fallbackUsed = {};
   final Set<String> excludedSources = {};
   final Map<String,String> manualChoices = {};
+  /// Sizes of copies that turned out broken while playing, by slot.
+  final Map<String,List<int>> brokenSizes = {};
+  /// Series: the episodes of each source that this device could not play, by
+  /// what was wrong with them. Playing one of its episodes clears the source.
+  final Map<String,Map<String,Set<String>>> formatFailures = {};
+  /// Two episodes with the same problem: the rest was made the same way.
+  Set<String> get unplayableSources => {for(final e in formatFailures.entries)
+      if(e.value.values.any((slots)=>slots.length>=2))e.key};
+  /// Saved files that were deleted from the drive; never shown as prepared again.
+  final Set<String> goneMedia = {};
   SmartPreparationPlan(
       {required this.id,
       required this.account,
@@ -492,6 +504,9 @@ class SmartPreparationPlan {
         'failedAt': failedAt,
         'fallbackUsed': fallbackUsed.toList(),
         'manualChoices':manualChoices,
+        if(brokenSizes.isNotEmpty)'brokenSizes':brokenSizes,
+        if(formatFailures.isNotEmpty)'formatFailures':{for(final s in formatFailures.entries)s.key:{for(final e in s.value.entries)e.key:e.value.toList()}},
+        if(goneMedia.isNotEmpty)'goneMedia':goneMedia.toList(),
         'excludedSources': excludedSources.toList()
       };
   factory SmartPreparationPlan.fromJson(Map x) {
@@ -513,6 +528,9 @@ class SmartPreparationPlan {
     p.fallbackUsed.addAll(List<String>.from(x['fallbackUsed'] ?? []));
     p.excludedSources.addAll(List<String>.from(x['excludedSources'] ?? []));
     p.manualChoices.addAll(Map<String,String>.from(x['manualChoices']??{}));
+    for(final e in (x['brokenSizes'] as Map? ?? const {}).entries)p.brokenSizes[e.key as String]=List<int>.from(e.value as List);
+    for(final s in (x['formatFailures'] as Map? ?? const {}).entries)p.formatFailures[s.key as String]={for(final e in (s.value as Map).entries)e.key as String:Set<String>.from(e.value as List)};
+    p.goneMedia.addAll((x['goneMedia'] as List? ?? const []).whereType<String>());
     return p;
   }
   String encode() => jsonEncode(toJson());

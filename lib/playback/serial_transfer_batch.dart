@@ -56,7 +56,7 @@ class SerialTransferBatch extends ChangeNotifier {
       e is PlaybackFailure && const ['ARCHIVE_PRECHECK_NETWORK',
         'ARCHIVE_TASK_PENDING', 'ARCHIVE_OUTPUT_PENDING',
         'ARCHIVE_SUBMISSION_UNCERTAIN', 'ARCHIVE_SCOPE_UNCERTAIN',
-        'ARCHIVE_PENDING_REVIEW', 'ARCHIVE_TASK_MISSING'].contains(e.kind);
+        'ARCHIVE_PENDING_REVIEW', 'ARCHIVE_TASK_MISSING', 'ARCHIVE_SAVED_GONE'].contains(e.kind);
   Future<void> start(List<ShareFile> files,
           Future<void> Function(ShareFile, int) process) =>
       _work ??= _run(files, process);

@@ -13,6 +13,7 @@ import androidx.media3.common.ParserException
 import androidx.media3.common.util.ParsableByteArray
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.extractor.Extractor
 import androidx.media3.extractor.ExtractorInput
@@ -38,6 +39,10 @@ internal class LtvDolbyVisionCompatibility(
         internal fun recovered(format: Format) = format.customData === RecoveredProfile5
         internal fun profile5(info: MediaCodecInfo) = info.mimeType == MimeTypes.VIDEO_DOLBY_VISION &&
             info.capabilities?.profileLevels?.any { it.profile == CodecProfileLevel.DolbyVisionProfileDvheStn } == true
+        /** Whether some decoder here takes pure Dolby Vision; null when the device does not say. */
+        fun deviceSupport(): Boolean? = runCatching {
+            MediaCodecSelector.DEFAULT.getDecoderInfos(MimeTypes.VIDEO_DOLBY_VISION, false, false).any(::profile5)
+        }.getOrNull()
         internal fun fail(reason: String, cause: Exception? = null): Nothing = throw
             ParserException.createForUnsupportedContainerFeature("DV_COMPAT:$reason").also { if(cause != null) it.addSuppressed(cause) }
         fun failureMessage(error: Throwable): String? = generateSequence(error) { it.cause }.take(12)
@@ -72,11 +77,15 @@ internal class LtvDolbyVisionCompatibility(
         }
     }
     class Renderers(context: Context, private val compatibility: LtvDolbyVisionCompatibility,
-                    private val probe: LtvVideoDiagnostics?) : LtvPgsSubtitles.Renderers(context) {
+                    private val probe: LtvVideoDiagnostics?,
+                    private val speed: LtvAudioSpeed? = null) : LtvPgsSubtitles.Renderers(context) {
         init {
             val selector = compatibility.selector(MediaCodecSelector.DEFAULT)
-            setMediaCodecSelector(probe?.selector(selector) ?: selector)
+            val probed = probe?.selector(selector) ?: selector
+            setMediaCodecSelector(speed?.selector(probed) ?: probed)
         }
+        override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? =
+            super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)?.let { speed?.sink(it) ?: it }
         override fun getCodecAdapterFactory(): MediaCodecAdapter.Factory {
             val original = super.getCodecAdapterFactory()
             return compatibility.adapter(probe?.adapter(original) ?: original)

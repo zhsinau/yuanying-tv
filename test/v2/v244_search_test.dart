@@ -28,12 +28,12 @@ class Suggestions extends SuggestionProvider {
 }
 class DeleteTransport extends JsonTransport {
   int deletes=0;Map<String,dynamic>? deleteBody;
-  bool deleted=false,wrongParent=false,wrongName=false,fail=false,pending=false,visibleAfter=false;
+  bool deleted=false,wrongParent=false,wrongName=false,fail=false,pending=false,visibleAfter=false,emptyInside=false;
   @override Future<Map<String,dynamic>> request(Uri uri,{Map<String,dynamic>? body,Map<String,String> headers=const {},Cancellation? cancellation,void Function(List<String>)? cookies}) async {
     cancellation?.check();
     if(uri.path.endsWith('/file/sort')){
       final parent=uri.queryParameters['pdir_fid'];
-      return {'code':0,'status':200,'data':{'list':parent=='0'?[{'fid':'root','file_name':wrongName?'USER':'YUANYING','dir':true}]:deleted&&!visibleAfter?[]:[{'fid':'job','file_name':'job_123','dir':true,'pdir_fid':wrongParent?'outside':'root'}]}};
+      return {'code':0,'status':200,'data':{'list':parent=='0'?[{'fid':'root','file_name':wrongName?'USER':'YUANYING','dir':true}]:deleted&&!visibleAfter||emptyInside&&parent=='job'?[]:[{'fid':'job','file_name':'job_123','dir':true,'pdir_fid':wrongParent?'outside':'root'}]}};
     }
     if(uri.path.endsWith('/file/delete')){deletes++;deleteBody=body;if(fail)return {'status':200,'code':500};deleted=true;return {'status':200,'code':0,if(pending)'data':{'task_id':'delete-task'}};}
     if(uri.path.endsWith('/task'))return {'status':200,'code':0,'data':{'task_id':'delete-task','status':2}};
@@ -47,6 +47,7 @@ void main(){
    final result=mapMetadataSearch({'total_pages':2,'results':[{'id':1,'title':'同名','release_date':'1990-01-01'},{'id':2,'title':'同名','release_date':'2026-01-01'},{'id':3,'title':'成人','adult':true}]},'movie',1);
    expect(result.items.length,2);expect(result.items.first.poster,isNull);expect(result.items.map((i)=>i.year),['1990','2026']);expect(result.hasMore,true);
    final mixed=mapMetadataSearch({'results':[{'id':1,'name':'节目','media_type':'tv'},{'id':2,'name':'演员','media_type':'person'}]},'all',1);expect(mixed.items.single.isTv,true);
+   final all=mapMetadataSearch({'results':[{'id':4,'name':'综艺','media_type':'tv','genre_ids':[10764]},{'id':5,'name':'剧','media_type':'tv','genre_ids':[18]},{'id':6,'title':'片','media_type':'movie','genre_ids':[10767]}]},'all',1);expect(all.items.map((i)=>i.contentType),['variety','tv','movie']);
    final variety=mapMetadataSearch({'results':[{'id':4,'name':'综艺','genre_ids':[10764]},{'id':5,'name':'未知节目'}]},'variety',1);
    expect(variety.items.length,2);expect(variety.items.first.contentType,'variety');expect(variety.items.last.isTv,true);
    expect(mapMetadataSearch({'results':[]},'tv',1).items,isEmpty);
@@ -121,6 +122,12 @@ void main(){
      if(!['failure','visible'].contains(mode))expect(api.deletes,0,reason:mode);
    }
  });
+ test('GC of an empty show folder looks inside right before deleting',() async {
+   Future<void> run(DeleteTransport api) async { final q=QuarkShareResolver(transport:api);
+     await q.deleteEmptyWork(account:(await q.workspaceAccount())!,rootFid:'root',workFid:'job',workName:'job_123',cancellation:Cancellation()); }
+   final full=DeleteTransport();await expectLater(run(full),throwsA(isA<PlaybackFailure>()));expect(full.deletes,0);
+   final empty=DeleteTransport()..emptyInside=true;await run(empty);expect(empty.deleteBody!['filelist'],['job']);
+ });
  test('GC async task must finish and resource absence must be confirmed',() async {
    final api=DeleteTransport()..pending=true,q=QuarkShareResolver(transport:api),account=(await q.workspaceAccount())!;
    await q.deleteWorkspaceJob(account:account,rootFid:'root',jobFid:'job',jobName:'job_123',cancellation:Cancellation(),stillCollectable:() async=>true);expect(api.deletes,1);
@@ -171,7 +178,9 @@ void main(){
    await tester.pump(const Duration(milliseconds:500));await tester.pump();expect(controller.query,'rzdf');expect(find.text('让子弹飞'),findsWidgets);
    expect(tester.takeException(),isNull);
    await tester.tap(find.text('让子弹飞').first);await tester.pump();expect(controller.query,'让子弹飞');
-   await tester.pump(const Duration(milliseconds:25));await tester.pump();
+   await tester.pump(const Duration(milliseconds:25));await tester.pump();await tester.pump();
+   // The first poster is selected: OK opens it.
+   expect(FocusManager.instance.primaryFocus!.debugLabel,contains('Content'));
    // Choose the actual poster (suggestion itself is only a query).
    await tester.tap(find.byKey(const ValueKey('tmdb:movie:51533')).last);await tester.pump();expect(opened,movie.key);expect(controller.query,'让子弹飞');expect(find.text('2010 · 电影'),findsOneWidget);
    expect(tester.takeException(),isNull);await tester.pumpWidget(const SizedBox());controller.dispose();

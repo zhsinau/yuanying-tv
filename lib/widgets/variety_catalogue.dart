@@ -43,6 +43,9 @@ class VarietyCatalogue extends StatefulWidget {
 
 class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver {
   bool _more = false, _busy = false;
+  String _busyLabel = '';
+  Map<String, String> _labels = const {};
+  DateTime _busySince = DateTime.now();
   /// The programme the page opens on: see [SmartPreparationService.varietyCurrentSlot],
   /// else the first. Takes focus once, from the button row only.
   final _entryFocus = FocusNode(debugLabel: 'Variety entry programme');
@@ -54,7 +57,12 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
   /// the user on the page before the programmes exist is respected: the move
   /// only happens within the first seconds and only from the first button.
   bool _userKey = false;
-  bool _keySeen(KeyEvent e) { if (e is KeyDownEvent) _userKey = true; return false; }
+  bool _keySeen(KeyEvent e) {
+    // OK pressed while the list is still empty is impatience, not a choice of where to be.
+    final ok = e.logicalKey == LogicalKeyboardKey.select || e.logicalKey == LogicalKeyboardKey.enter;
+    if (e is KeyDownEvent && (_hasEntry || !ok)) _userKey = true;
+    return false;
+  }
   void _toEntry() {
     if (_entryFocused || !_hasEntry || !mounted || _entryFocus.context == null) return;
     // Once the user pressed a key on this page, focus is theirs.
@@ -112,6 +120,8 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
   List<VarietyVideo> _youtube = [];
   String _youtubeStatus = '探查官方YouTube节目中';
   String _error = '';
+  /// The programme [_error] says is not ready yet.
+  String? _ahead;
   DateTime? _lastMeasure;
   int _measuredCount = -1, _projectionRevision=-1;
   SmartPreparationService? _projectionOwner;
@@ -156,6 +166,7 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
       unawaited(_discoverYoutube());
       unawaited(_loadAirDates());
     } else {
+      _endWait(false);
       widget.owner.detachView(this);
       _catalogueRetry?.cancel();
       _stopYoutube();
@@ -173,6 +184,7 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
     if (!identical(old.owner,widget.owner)) {
       _releaseDialogLeases();
       old.owner.detachView(this);
+      _endWait(false);
       _catalogueRetry?.cancel();
       _stopYoutube();_youtube=[];_airLabels=const {};_airFor=null;
       _more = widget.owner.service.preferences.getBool(_key) ?? false;
@@ -182,8 +194,12 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
   /// One status line: an error or the current preparation step first, then
   /// the catalogue state and the official YouTube state.
   String _statusLine(SmartPreparationService owner, bool available, bool empty) {
+    if (_error.startsWith('下一期还没有准备好') && _ahead != null && widget.owner.selectedMedia.containsKey(_ahead)) {
+      return '下一期已准备好，按确定播放';
+    }
     if (_error.isNotEmpty) return _error;
-    if (_busy) return owner.phase;
+    if (_busy) return '正在准备${_busyLabel.isEmpty ? '' : '“$_busyLabel”'}${owner.phase.isEmpty ? '' : '：${owner.phase}'}，好了自动播放';
+    if (_waitingFor != null) return '夸克还在查找这一期，找到后自动播放；长按可直接选 YouTube';
     final parts = <String>[
       if (owner.discovering) available ? '节目目录可用 · 夸克仍在探查' : '节目目录探查中'
       else if (owner.checked != null && available) empty ? '节目目录已探查完' : '节目目录可用'
@@ -244,6 +260,7 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
     widget.primary?.removeListener(_primaryFocusChanged);
     HardwareKeyboard.instance.removeHandler(_keySeen);
     _entryFocus.dispose();
+    _endWait(false);
     super.dispose();
   }
 
@@ -264,39 +281,196 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
           .invokeMethod<String>('openYouTubeContent', {'videoId': video.id});
       if (target == 'opened') {if(!mounted || !identical(owner,widget.owner) || !remember)return;await _saveSource(group??video.episode.key,'youtube:${video.id}');return;}
     } catch (_) {}
-    if (mounted) setState(() => _error = 'YouTube暂时无法打开，可长按选择夸克备用；没有伪造外部播放进度');
+    if (mounted) setState(() => _error = 'YouTube暂时无法打开，可长按选择夸克；没有伪造外部播放进度');
   }
 
-  Future<void> _youtubeDetails(VarietyVideo video,{String? group}) async {
+  static String _copyText(SmartCandidate c, String? name) {
+    final r = c.resolution, minutes = (c.seconds / 60).round();
+    return [
+      r >= 3000 ? '4K' : r >= 1800 ? '1080p' : r > 0 ? '720p 或更低' : '清晰度未知',
+      '${(c.bytes / 1073741824).toStringAsFixed(2)} GB',
+      if (minutes > 0) '$minutes 分钟',
+      if (c.zip) '压缩包',
+      name ?? c.label.split('/').last,
+    ].join(' · ');
+  }
+
+  /// The Quark copies of a programme, the one that plays first; copies of the
+  /// same file appear once.
+  List<(String, SmartCandidate)> _copies(String group) {
+    final owner = widget.owner, seen = <(String, int)>{};
+    final out = <(String, SmartCandidate)>[], members = _groupsCache[group] ?? [group];
+    final lead = _representative(group);
+    for (final slot in [lead, ...members.where((k) => k != lead)]) {
+      final choice = owner.choices[slot];
+      if (choice == null) continue;
+      final input = owner.selectedMedia.containsKey(slot) ? owner.plan?.inputs[slot] : null;
+      final rows = [choice.selected, ...choice.backups];
+      for (final c in [...rows.where((c) => c.file == input), ...rows.where((c) => c.file != input)]) {
+        if (c.usable && seen.add((owner.files[c.file]?.name ?? c.label, c.bytes))) out.add((slot, c));
+      }
+    }
+    return out;
+  }
+
+  static const _copiesShown = 8;
+
+  /// Every source of a programme: Quark's main and backup copies, each of which
+  /// can be picked, then official YouTube as the last resort.
+  Future<void> _sourceDetails(String group) async {
     final owner = widget.owner;
+    final slots = _groupsCache[group] ?? [group];
+    final videos = _youtube.where((v) => slots.contains(v.episode.key)).toList();
+    final slot = _representative(group);
     await _withDiscoveryLease(() => showDialog<void>(
         context: context,
-        builder: (ctx) => AnimatedBuilder(animation: owner, builder: (_, __) =>
-            !mounted || !identical(widget.owner, owner)
-                ? const AlertDialog(content: Text('节目已切换'))
-                : SimpleDialog(title: const Text('节目来源详情'), children: [
-              Text(_sourceChoice(group??video.episode.key)?.startsWith('quark:')==true?'当前主来源：夸克；备用：YouTube':'当前主来源：YouTube；备用：夸克'),
-              Text(_quarkStatus(owner, video.episode.key)),
-              SimpleDialogOption(onPressed:(){Navigator.pop(ctx);_openYoutube(video,group:group);},child:const Text('使用YouTube来源')),
-              Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                      '${video.title}\n视频ID：${video.id}\n频道：${VarietyYouTube.channels[video.channel]}\n时长：${video.seconds ~/ 60}分钟\n外部SmartTube进度暂不读取')),
-              if (widget.owner.choices.containsKey(video.episode.key))
-                SimpleDialogOption(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _open(video.episode.key,group:group??video.episode.key);
-                    },
-                    child: Text(widget.owner.selectedMedia.containsKey(video.episode.key)?'使用已准备夸克（不重复转存）':'使用夸克备用（仅准备该项）')),
-              if(widget.owner.choices.containsKey(video.episode.key))
-                SimpleDialogOption(onPressed:(){Navigator.pop(ctx);_withDiscoveryLease(() => widget.details(video.episode.key));},child:const Text('查看夸克资源详情（只读）')),
+        builder: (ctx) => AnimatedBuilder(animation: owner, builder: (_, __) {
+          if (!mounted || !identical(widget.owner, owner)) return const AlertDialog(content: Text('节目已切换'));
+          final copies = _copies(group), youtube = _sourceChoice(group)?.startsWith('youtube:') == true;
+          final quarkSlot = copies.isEmpty ? slot : copies.first.$1;
+          Widget line(String text) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4), child: Text(text));
+          return SimpleDialog(title: const Text('节目来源详情'), children: [
+            line(youtube ? '当前使用：YouTube（手动选择）' : '默认使用夸克，夸克都不行时才用 YouTube'),
+            line(_quarkStatus(owner, quarkSlot)),
+            for (final (i, (key, c)) in copies.take(_copiesShown).indexed)
               SimpleDialogOption(
-                  onPressed: () => Navigator.pop(ctx), child: const Text('返回'))
-            ]))));
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _open(key, group: group, copy: c.file);
+                  },
+                  child: Text('${i == 0 ? '夸克主源' : '夸克备用$i'}'
+                      '${owner.selectedMedia.containsKey(key) && owner.plan?.inputs[key] == c.file ? '（已准备）' : ''}'
+                      '${owner.varietyCopyBad(key, c) ? '（已失效或损坏）' : ''}'
+                      ' · ${_copyText(c, owner.files[c.file]?.name)}',
+                      maxLines: 2, overflow: TextOverflow.ellipsis)),
+            if (copies.isNotEmpty)
+              SimpleDialogOption(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _withDiscoveryLease(() => widget.details(quarkSlot));
+                  },
+                  child: Text(copies.length > _copiesShown
+                      ? '查看全部夸克来源（共${copies.length}个，只读）' : '查看夸克资源详情（只读）')),
+            for (final video in videos)
+              SimpleDialogOption(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _openYoutube(video, group: group);
+                  },
+                  child: Text('使用YouTube来源（最后的备用） · ${video.seconds ~/ 60} 分钟 · ${video.title}',
+                      maxLines: 2, overflow: TextOverflow.ellipsis)),
+            SimpleDialogOption(onPressed: () => Navigator.pop(ctx), child: const Text('返回')),
+          ]);
+        })));
   }
 
   Future<void> _discover({bool force=false, bool allowDeferred=true}) async {
+    _quarkRuns++;
+    try {
+      await _discoverQuark(force: force, allowDeferred: allowDeferred);
+    } finally {
+      _quarkRuns--;
+      _quarkChanged();
+    }
+  }
+
+  // Quark is still being read: saved results, or a search of this page.
+  int _quarkRuns = 0;
+  bool get _quarkSearching => _quarkRuns > 0 || widget.owner.discovering;
+  // The programme pressed while Quark was still searching.
+  String? _waitingFor;
+  Completer<bool>? _waiting;
+  late String Function(String) _representative;
+
+  void _quarkChanged() {
+    if (_waiting == null || !mounted) return;
+    setState(() {});
+    // The programme list is matched while building.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_waiting == null) return;
+      if (!_quarkSearching || _onQuark(_waitingFor!)) _endWait(true);
+    });
+  }
+
+  void _endWait(bool finished) {
+    final waiting = _waiting;
+    _waiting = null;
+    _waitingFor = null;
+    if (waiting != null && !waiting.isCompleted) waiting.complete(finished);
+  }
+
+  bool _onQuark(String group) =>
+      _groupsCache[group]?.any(widget.owner.choices.containsKey) == true;
+
+  /// Until the search has [group] or ends. False when the viewer moved on.
+  Future<bool> _waitForQuark(String group) async {
+    _endWait(false);
+    final waiting = Completer<bool>(), owner = widget.owner;
+    setState(() {
+      _error = '';
+      _waiting = waiting;
+      _waitingFor = group;
+    });
+    owner.addListener(_quarkChanged);
+    _quarkChanged();
+    try {
+      return await waiting.future && mounted && _visible && identical(owner, widget.owner);
+    } finally {
+      owner.removeListener(_quarkChanged);
+      if (mounted) setState(() {});
+    }
+  }
+
+  /// Plays [key] from Quark. YouTube only opens when the viewer chose it, or
+  /// when Quark was searched to the end and has no copy that works.
+  Future<void> _press(String key) async {
+    final owner = widget.owner;
+    VarietyVideo? official(String actual) => [actual, ...?_groupsCache[key]]
+        .map((k) => _youtube.where((v) => v.episode.key == k).lastOrNull)
+        .whereType<VarietyVideo>().firstOrNull;
+    final chosen = _sourceChoice(key)?.startsWith('youtube:') == true;
+    bool quark(String actual) => owner.choices.containsKey(actual) &&
+        !(chosen && _youtube.any((v) => v.episode.key == actual));
+    var actual = _representative(key);
+    searchTrace('varietyTile',{'group':key,'actual':actual,'members':_groupsCache[key]?.length,'quark':owner.choices.containsKey(actual),'searching':_quarkSearching,'state':owner.plan?.tasks[actual],'saved':owner.savedCopySlots.contains(actual),'explicit':_sourceChoice(key)?.split(':').first,'youtube':official(actual)!=null,'memberStates':[for(final m in _groupsCache[key]??const <String>[]) owner.plan?.tasks[m] ?? (owner.choices.containsKey(m)?'quark':'yt')]});
+    for(final m in _groupsCache[key]??const <String>[])searchTrace('varietyCandidates',{'slot':m,'copies':owner.debugSlotCandidates(m)});
+    if (!quark(actual) && !chosen && official(actual) != null) {
+      // A search that was cut short or failed says nothing about this programme.
+      if (!_quarkSearching && (owner.pageDiscovery.wasCancelled || owner.discoveryFailure != null)) {
+        unawaited(_discover(force: true));
+      }
+      if (_quarkSearching) {
+        if (!await _waitForQuark(key)) return;
+        actual = _representative(key);
+      }
+    }
+    final youtube = official(actual);
+    if (quark(actual)) {
+      final played = await _open(actual, group: key);
+      // Quark failed (not cancelled): fall back to official YouTube without
+      // remembering it, so the next press tries Quark again.
+      if (played == false && youtube != null && mounted && identical(owner, widget.owner)) {
+        await _openYoutube(youtube, group: key, remember: false);
+        if (mounted && _error.isEmpty) setState(() => _error = '夸克这一期暂不可用，已改用官方YouTube');
+      }
+    } else if (youtube == null) {
+      await _open(actual, group: key);
+    } else {
+      if (!chosen) {
+        setState(() => _error = owner.discoveryFailure != null
+            ? '夸克这次没有查成，改用官方YouTube'
+            : owner.discoveryComplete ? '夸克没有找到这一期，改用官方YouTube'
+            : '夸克的部分来源没有查成，暂时没找到这一期，改用官方YouTube');
+        // Long enough to read before the other app covers it.
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+        if (!mounted || !_visible || !identical(owner, widget.owner)) return;
+      }
+      await _openYoutube(youtube, group: key, remember: false);
+    }
+  }
+
+  Future<void> _discoverQuark({required bool force, required bool allowDeferred}) async {
     final owner = widget.owner;
     _catalogueRetry?.cancel();
     try {
@@ -325,33 +499,58 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
       VarietyEpisode.parse(widget.owner.files[c.selected.file]?.name ??
           c.selected.label.split('/').last, title: widget.owner.target.title);
   /// Opens [slot]; after one played to its end, the next main programme.
-  Future<bool?> _open(String slot,{String? group}) async {
-    final opened = await _openOne(slot, group: group);
+  /// [copy] plays exactly that Quark copy, as picked in the source list.
+  Future<bool?> _open(String slot,{String? group, String? copy}) async {
+    final opened = await _openOne(slot, group: group, copy: copy);
     if (opened != true || widget.nextAfter == null) return opened;
     for (String? current = slot; current != null && mounted;) {
       final (next, message) = await widget.nextAfter!(current);
       if (!mounted) break;
-      if (message.isNotEmpty) setState(() => _error = message);
+      if (message.isNotEmpty) {
+        setState(() => _error = message);
+        // OK now goes on with what comes next, not back to the finished one.
+        final ahead = _ahead = widget.owner.varietyNextSlot(current);
+        if (ahead != null) _follow(ahead);
+      }
+      if (next != null) _follow(next);
       current = next != null && await _openOne(next) == true ? next : null;
     }
     return opened;
   }
-  /// true: playing; false: Quark failed; null: busy, cancelled or switched.
-  Future<bool?> _openOne(String slot,{String? group}) async {
+  /// The next programme plays by itself: the page comes back on that one, so
+  /// OK goes on with it instead of starting the finished one again.
+  void _follow(String slot) {
+    setState(() { _entryFocused = true; _entrySlot = slot; });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _entryFocus.context == null) return;
+      _entryFocus.requestFocus();
+      // The way the viewer came is over: going back along it could end on this
+      // very programme, and that key press would do nothing.
+      final scope = _entryFocus.nearestScope;
+      if (scope != null) FocusTraversalGroup.maybeOf(_entryFocus.context!)?.invalidateScopeData(scope);
+    });
+  }
+  static const _unanswered = {'TIMEOUT', 'NETWORK_FAILED', 'NETWORK_TIMEOUT', 'RATE_LIMITED'};
+  /// true: playing; false: Quark failed; null: busy, cancelled, switched, or Quark did not answer.
+  Future<bool?> _openOne(String slot,{String? group, String? copy}) async {
     _releaseDialogLeases();
     if (_busy) return null;
     final owner=widget.owner;
     setState(() {
       _busy = true;
+      _busyLabel = _labels[group ?? slot] ?? _labels[slot] ?? '';
+      _busySince = DateTime.now();
       _error = '';
     });
     try {
       final choice = owner.choices[slot];
-      if (choice != null &&
-          choice.selected.zip &&
+      final wanted = copy == null ? choice?.selected
+          : choice == null ? null : [choice.selected, ...choice.backups].where((c) => c.file == copy).firstOrNull;
+      if (choice != null && wanted != null &&
+          wanted.zip &&
           (!_episode(choice).known ||
               RegExp(r'全集|合集|整季')
-                  .hasMatch(choice.selected.label.split('/').last))) {
+                  .hasMatch(wanted.label.split('/').last))) {
         final approved = await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
@@ -371,7 +570,16 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
       }
       final account=await owner.service.quark.workspaceAccount();
       if(!mounted || !identical(owner,widget.owner))return null;
-      if(!owner.selectedMedia.containsKey(slot) || account==null || account!=owner.account || owner.varietyUpgrade(slot))
+      if (copy != null) {
+        final ok = await owner.useVarietyCopy(slot, copy);
+        if (!mounted || !identical(owner, widget.owner)) return null;
+        if (!ok) {
+          // Picked by hand: say so and let the viewer pick again.
+          setState(() => _error = owner.error.isNotEmpty ? owner.error : '这个来源没有准备成功，请换一个');
+          return null;
+        }
+      }
+      else if(!owner.selectedMedia.containsKey(slot) || account==null || account!=owner.account || owner.varietyUpgrade(slot))
         await owner.prepare(slot: slot);
       final activeAccount=await owner.service.quark.workspaceAccount();
       if(!mounted || !identical(owner,widget.owner))return null;
@@ -379,8 +587,7 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
       if (mounted && identical(owner,widget.owner) && owner.selectedMedia.containsKey(slot)) {
         // selectedMedia is published only after readiness and durable binding commit.
         await _saveSource(group??slot,'quark:$slot');
-        if(mounted)await _playPrepared(owner,slot);
-        return true;
+        return mounted ? await _playPrepared(owner,slot) : true;
       }
       else if (mounted && identical(owner,widget.owner))
         setState(() => _error = owner.error.isNotEmpty
@@ -388,6 +595,12 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
             : '该节目尚未准备成功，可稍后重试');
       return false;
     } catch (e) {
+      // A request Quark left unanswered says nothing about this programme: it is
+      // tried again there, never swapped for YouTube.
+      if (e is PlaybackFailure && _unanswered.contains(e.kind)) {
+        if (mounted && identical(owner,widget.owner)) setState(() => _error = '夸克暂时没有回应，请再按一次确定重试');
+        return null;
+      }
       if (mounted && identical(owner,widget.owner)) setState(() => _error = e is PlaybackFailure
           ? e.message : '该节目准备暂未完成，未启动其他期数');
       return false;
@@ -396,23 +609,42 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
     }
   }
 
-  /// A prepared copy whose owned file was deleted fails at play time; move this
-  /// programme alone to another verified copy instead of failing silently.
-  Future<void> _playPrepared(SmartPreparationService owner,String slot) async {
-    try {
-      await widget.play(slot);
-    } on PlaybackFailure catch (e) {
-      if (!const ['RESOURCE_GONE','LINK_BAD'].contains(e.kind) ||
-          !mounted || !identical(owner,widget.owner)) rethrow;
-      setState(() => _error = '已准备的夸克文件已失效，正在自动尝试本期备用来源');
-      if (!await owner.recoverUnavailableVariety(slot)) {
-        if (mounted && identical(owner,widget.owner)) setState(() => _error = owner.error.isNotEmpty
-            ? owner.error : '已准备的夸克文件已失效，本期暂无可自动替换的备用来源');
-        return;
+  /// A prepared copy whose owned file was deleted, or that breaks off while
+  /// playing, moves this programme alone to another copy. False when no Quark
+  /// copy is left that plays.
+  Future<bool> _playPrepared(SmartPreparationService owner,String slot) async {
+    bool gone() => !mounted || !identical(owner, widget.owner);
+    for (var moves = 0;; moves++) {
+      try {
+        await widget.play(slot);
+        return true;
+      } on PlaybackFailure catch (e) {
+        final broken = e.kind == 'MEDIA_BROKEN';
+        if ((!broken && !const ['RESOURCE_GONE','LINK_BAD'].contains(e.kind)) || gone()) rethrow;
+        if (moves > SmartPreparationService.varietyBrokenLimit || (!broken && moves > 0)) return false;
+        setState(() => _error = broken ? '这个文件放不了（文件坏了，或这台设备不支持它的格式），正在换下一个夸克来源'
+            : '已准备的夸克文件已失效，正在自动尝试本期备用来源');
+        // The page is only back a moment after the player has closed.
+        for (var i = 0; i < 50 && !_visible && !gone(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        if (gone()) return true;
+        if (broken) {
+          final next = await owner.replaceBrokenVariety(slot);
+          if (gone()) return true;
+          if (next == null) {
+            setState(() => _error = '这个文件放不了，这一期没有其他能用的夸克来源');
+            return false;
+          }
+          owner.service.playerNotice = '上一个文件放不了，已换成 ${_copyText(next, owner.files[next.file]?.name)}';
+        } else if (!await owner.recoverUnavailableVariety(slot)) {
+          if (!gone()) setState(() => _error = owner.error.isNotEmpty
+              ? owner.error : '已准备的夸克文件已失效，本期暂无可自动替换的备用来源');
+          return true;
+        }
+        if (gone()) return true;
+        setState(() => _error = '');
       }
-      if (!mounted || !identical(owner,widget.owner)) return;
-      setState(() => _error = '');
-      await widget.play(slot);
     }
   }
 
@@ -452,18 +684,8 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
         members.where((k)=>owner.choices.containsKey(k) && !failed(k)).firstOrNull ??
         members.where(preferred.containsKey).firstOrNull ?? members.first;
     }
+    _representative=representative;
     VarietyEpisode groupEpisode(String group)=>episode(groups[group]!.where((k)=>episode(k).key==group).firstOrNull??representative(group));
-    Future<void> details(String group) async {
-      final members=groups[group]!;
-      if(members.length==1){final k=members.single;if(preferred[k]!=null)await _youtubeDetails(preferred[k]!,group:group);else await _withDiscoveryLease(() => widget.details(k));return;}
-      await _withDiscoveryLease(() => showDialog<void>(context:context,builder:(ctx)=>SimpleDialog(title:Text('${groupEpisode(group).label} · 可用来源'),children:[
-        for(final key in members)...[
-          SimpleDialogOption(onPressed:(){Navigator.pop(ctx);if(preferred[key]!=null)_youtubeDetails(preferred[key]!,group:group);else _withDiscoveryLease(() => widget.details(key));},
-            child:Text('${preferred[key]!=null?'官方YouTube':'夸克'} · ${episode(key).original}（详情）')),
-          SimpleDialogOption(onPressed:(){Navigator.pop(ctx);if(preferred[key]!=null)_openYoutube(preferred[key]!,group:group);else _open(key,group:group);},child:const Text('使用此来源（仅该节目）')),
-        ],
-      ])));
-    }
     final failedWhole={for(final k in groups.keys)
       if(owner.plan?.tasks[k]!=null && !owner.selectedMedia.containsKey(k) &&
           SmartPreparationService.varietyRecoverableStates.contains(owner.plan!.tasks[k]) && groupEpisode(k).whole)
@@ -532,16 +754,18 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
               return youtube > quark ? youtube : quark;
             },
             available: directoryAvailable),
-      Text(_statusLine(owner, directoryAvailable, visibleKeys.isEmpty),
-          maxLines: 1, overflow: TextOverflow.ellipsis,
+      WaitedText(_statusLine(owner, directoryAvailable, visibleKeys.isEmpty),
+          since: _busy && _error.isEmpty ? _busySince : null,
           style: TextStyle(fontSize: 12,
-              color: _error.isNotEmpty || _busy ? Colors.amber : Colors.white70)),
+              color: _error.isNotEmpty || _busy || _waitingFor != null ? Colors.amber : Colors.white70)),
       const SizedBox(height: 4),
       Expanded(
           child: visibleKeys.isEmpty
-              ? Center(child: Text(groups.isEmpty
+              ? Center(child: Text(owner.discovering || _youtubeWork != null
+                  ? '正在查找节目，找到后会列在这里'
+                  : groups.isEmpty
                   ? '暂未找到节目资源，可点“刷新节目目录”或“更多资源”'
-                  : '找到 ${groups.length} 个条目，但未能识别期数，勾选“显示更多内容”可查看'))
+                  : '找到 ${groups.length} 个条目，但未能识别期数，点“花絮等”可查看'))
               : GridView.count(
                   crossAxisCount: 4,
                   childAspectRatio: 4.2,
@@ -551,23 +775,8 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
                       for (final key in visibleKeys)
                         TvTile(
                             focusNode: key==entryKey?_entryFocus:null,
-                            onPressed: () async {final actual=representative(key);
-                              final youtube=preferred[actual] ?? groups[key]!.map((k)=>preferred[k]).whereType<VarietyVideo>().firstOrNull;
-                              final explicitYoutube=_sourceChoice(key)?.startsWith('youtube:')==true;
-                              searchTrace('varietyTile',{'group':key,'actual':actual,'members':groups[key]!.length,'quark':owner.choices.containsKey(actual),'state':owner.plan?.tasks[actual],'saved':owner.savedCopySlots.contains(actual),'explicit':_sourceChoice(key)?.split(':').first,'youtube':youtube!=null,'memberStates':[for(final m in groups[key]!) owner.plan?.tasks[m] ?? (owner.choices.containsKey(m)?'quark':'yt')]});
-                              for(final m in groups[key]!)searchTrace('varietyCandidates',{'slot':m,'copies':owner.debugSlotCandidates(m)});
-                              if(owner.choices.containsKey(actual) && !(explicitYoutube && preferred[actual]!=null)){
-                                final played=await _open(actual,group:key);
-                                // Quark failed (not cancelled): fall back to official YouTube without
-                                // remembering it, so the next press tries Quark again.
-                                if(played==false && youtube!=null && mounted && identical(owner,widget.owner)){
-                                  await _openYoutube(youtube,group:key,remember:false);
-                                  if(mounted && _error.isEmpty)setState(()=>_error='夸克这一期暂不可用，已改用官方YouTube');
-                                }
-                              }
-                              else if(youtube!=null)_openYoutube(youtube,group:key,remember:false);
-                              else _open(actual,group:key);},
-                            onLongPress: () => details(key),
+                            onPressed: () => _press(key),
+                            onLongPress: () => _sourceDetails(key),
                             child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                                 child: Center(
@@ -579,6 +788,7 @@ class _VarietyState extends State<VarietyCatalogue> with WidgetsBindingObserver 
                     ])),
     ]);
     buildClock.stop();
+    _labels = {for (final key in visibleKeys) key: groupEpisode(key).label};
     final now=DateTime.now();
     if (_lastMeasure==null || (_measuredCount!=allKeys.length || buildClock.elapsedMilliseconds>=32) && now.difference(_lastMeasure!)>=const Duration(seconds:30)) {
       _lastMeasure=now;_measuredCount=allKeys.length;

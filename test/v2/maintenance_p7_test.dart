@@ -5,7 +5,12 @@ void main(){test('owned IDLE scopes become eligible at exactly30 idle days only'
  expect(QuarkWorkspace.collectable(row,now),true);
  expect(QuarkWorkspace.collectable(row,now.subtract(const Duration(milliseconds:1))),false);
  expect(QuarkWorkspace.collectable({...row,'createdByLauncher':false},now),false);
- for(final state in ['ACTIVE','PLAYING','EXTRACTING','UNKNOWN'])expect(QuarkWorkspace.collectable({...row,'state':state},now),false);
+ // A save cut off a month ago and never taken up again; states this app never writes stay.
+ for(final state in ['ACTIVE','PENDING_SERVER_TASK','QUARANTINED_UNKNOWN']){
+  expect(QuarkWorkspace.collectable({...row,'state':state},now),true);
+  expect(QuarkWorkspace.collectable({...row,'state':state},now.subtract(const Duration(milliseconds:1))),false);
+ }
+ for(final state in ['EXTRACTING','UNKNOWN','GC_DELETE_PENDING'])expect(QuarkWorkspace.collectable({...row,'state':state},now),false);
  expect(QuarkWorkspace.collectable({...row,'lastUsed':'invalid'},now),false);
  expect(QuarkWorkspace.collectable({...row,'lastUsed':now.add(const Duration(days:1)).toIso8601String()},now),false);
 });}

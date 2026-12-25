@@ -70,6 +70,7 @@ class LtvNuvioActivity : Activity() {
     companion object {
         // Capture the existing playback result before CLEAR_TOP destroys the activity.
         @JvmStatic fun finishForHome() { LtvNuvioSession.current?.onClose?.invoke() }
+        private val PLAY_BUTTONS = setOf(androidx.media3.ui.R.id.exo_play_pause, androidx.media3.ui.R.id.exo_ffwd_with_amount, androidx.media3.ui.R.id.exo_rew_with_amount)
     }
     private var player: ExoPlayer? = null
     private var videoDiagnostics: LtvVideoDiagnostics? = null
@@ -79,6 +80,9 @@ class LtvNuvioActivity : Activity() {
     private var receipt = false
     private var completed = false
     private var playNext = false
+    // The file is broken and another copy takes over.
+    private var broken = false
+    private var brokenFormat: String? = null
     private lateinit var nextEpisode: LtvNextEpisode
     private lateinit var nextQuestion: TextView
     private val hideNextQuestion = Runnable { closeNextQuestion() }
@@ -87,6 +91,21 @@ class LtvNuvioActivity : Activity() {
     private lateinit var scrubView: LtvScrubView
     private var playAfterScrub = false
     private val hideScrub = Runnable { scrubView.visibility = View.GONE }
+    private lateinit var waiting: TextView
+    private var waitingSinceMs = -1L
+    /** Says that the picture is being loaded; the controls cover the plain spinner. */
+    private fun showWaiting() {
+        if (!::waiting.isInitialized) return
+        val p = player
+        val now = SystemClock.elapsedRealtime()
+        val loads = p != null && !failed && !completed && !scrub.active && p.playWhenReady &&
+            p.playbackState == Player.STATE_BUFFERING && nextQuestion.visibility != View.VISIBLE
+        if (!loads) { waitingSinceMs = -1L; waiting.visibility = View.GONE; return }
+        if (waitingSinceMs < 0) waitingSinceMs = now
+        val waited = now - waitingSinceMs
+        waiting.text = LtvWaitingText.format(!wasReady, waited)
+        waiting.visibility = if (waiting.text.isEmpty()) View.GONE else View.VISIBLE
+    }
     private val scrubFrame = object : Runnable {
         override fun run() {
             if (!scrub.active) return
@@ -108,6 +127,8 @@ class LtvNuvioActivity : Activity() {
     private val diagnosticsEnabled by lazy { getSharedPreferences("nuvio_diagnostics", MODE_PRIVATE).getBoolean("enabled", false) }
     private lateinit var policy: AutoSpeedupPolicy
     @Volatile private var readAhead = 0
+    /** See [LtvPipelineConfig.urgent]. */
+    @Volatile private var urgentPieces = Int.MAX_VALUE
     @Volatile private var memoryConstrained = false
     private var lastHttpBytes = 0L
     private var lastDeliveredBytes = 0L
@@ -134,6 +155,7 @@ class LtvNuvioActivity : Activity() {
         override fun run() {
             val started = SystemClock.elapsedRealtime()
             owner?.stats?.uiSampleStarted(started)
+            showWaiting()
             try { sample() } finally {
                 owner?.stats?.uiSampleFinished(started)
             }
@@ -177,6 +199,7 @@ class LtvNuvioActivity : Activity() {
             val rate = intent.getLongExtra("ltv_file_duration_ms", 0).takeIf { it > 0 }?.let {
                 fileBitrate(session.snapshot.size, it)
             } ?: 0L
+            urgentPieces = LtvPipelineConfig.urgent(rate, 0L, piece)
             if (!memory.lowMemory && budgetInput?.lowMemory == false) {
                 val start = if (experiment.initialDownloads > 0) experiment.initialDownloads
                     else if (rate >= AutoSpeedupPolicy.START_THREE_BPS) minOf(4, maxDownloads)
@@ -229,7 +252,8 @@ class LtvNuvioActivity : Activity() {
                     },
                     onReservedBytes = { bytes -> keeper?.coordinateDownloads(bytes) },
                     reclaimForPressure = { memoryConstrained || (keeper?.pressureLevel ?: 0) > 0 || keeper?.sharedBudgetOverdrawn() == true },
-                    reclaimReason = { if (keeper?.sharedBudgetOverdrawn() == true) "shared_budget_overdraw" else "android_pressure" }))
+                    reclaimReason = { if (keeper?.sharedBudgetOverdrawn() == true) "shared_budget_overdraw" else "android_pressure" },
+                    urgentChunks = { urgentPieces }))
             val factory = DataSource.Factory {
                 session.stats.delivered(AutoSpeedupDataSource(upstream, multi, { piece }, { policy.downloads }, received,
                     onMultiClosed = ParallelRangeDataSource::releaseRetainedSessionIfIdle, multiOpen = multiOpen,
@@ -240,15 +264,21 @@ class LtvNuvioActivity : Activity() {
             val dvCompatibility = LtvDolbyVisionCompatibility(event = { reason ->
                 session.stats.event("dv_compatibility", mapOf("reason" to reason))
             })
-            val renderers = LtvDolbyVisionCompatibility.Renderers(this, dvCompatibility, videoProbe)
+            val audioSpeed = LtvAudioSpeed.Link { android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show() }
+            val renderers = LtvDolbyVisionCompatibility.Renderers(this, dvCompatibility, videoProbe, audioSpeed.speed)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             session.stats.event("subtitle_config", mapOf("pgsDecode" to "renderer_legacy", "bitmapOutput" to "SubtitleView"))
-            val exo = ExoPlayer.Builder(this, renderers).setLoadControl(control)
+            val subtitles = LtvSubtitles.Store(this, intent.getStringExtra("ltv_work"))
+            val selector = LtvSubtitles.Selector(this, intent.getBooleanExtra("ltv_foreign", false), subtitles::read) {
+                android.util.Log.i("LtvPlayback", "subtitle $it")
+            }
+            if (subtitles.read() == LtvSubtitles.OFF) selector.setParameters(selector.buildUponParameters().setIgnoredTextSelectionFlags(LtvSubtitles.NONE_FLAGS))
+            val exo = ExoPlayer.Builder(this, renderers).setLoadControl(control).setTrackSelector(selector)
                 .setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000).build()
             exo.addAnalyticsListener(preparationStats)
         player = exo
             videoProbe?.let { exo.addAnalyticsListener(it) }
-            createControls(exo)
+            createControls(LtvAudioSpeed.attach(exo, audioSpeed))
             exo.addListener(object : Player.Listener {
                 override fun onIsLoadingChanged(isLoading: Boolean) { loading = isLoading }
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -276,6 +306,7 @@ class LtvNuvioActivity : Activity() {
                         session.stats.stage("ready"); wasReady = true; seeking = false
                     }
                     session.stats.event("playback_state", mapOf("state" to state, "rebuffers" to rebuffers))
+                    showWaiting()
                     if (state == Player.STATE_ENDED && !receipt && !isFinishing && player === exo) {
                         completed = true
                         failed = false
@@ -283,6 +314,7 @@ class LtvNuvioActivity : Activity() {
                     }
                 }
                 override fun onRenderedFirstFrame() { session.stats.stage("first_frame") }
+                override fun onTrackSelectionParametersChanged(parameters: androidx.media3.common.TrackSelectionParameters) { LtvSubtitles.choiceOf(parameters)?.let(subtitles::write) }
                 override fun onTracksChanged(tracks: Tracks) { session.stats.selectedFormats = LtvExtractorDiagnostics.selectedKeys(tracks) }
                 override fun onPlayerError(error: PlaybackException) {
                     if (completed || receipt || isFinishing || player !== exo) return
@@ -306,9 +338,32 @@ class LtvNuvioActivity : Activity() {
                             return
                         }
                     }
+                    if (wasReady && LtvBrokenMedia.endsHere(error, exo.currentPosition, exo.duration)) {
+                        android.util.Log.i("LtvPlayback", "cut_off_end positionMs=${exo.currentPosition} durationMs=${exo.duration}")
+                        session.stats.event("cut_off_end", mapOf("positionMs" to exo.currentPosition, "durationMs" to exo.duration))
+                        completed = true
+                        failed = false
+                        finish()
+                        return
+                    }
                     failed = true
+                    showWaiting()
                     reportPriority()
                     status.visibility = View.VISIBLE
+                    val unplayable = LtvBrokenMedia.unplayable(error, wasReady)
+                    if (unplayable != null) {
+                        val moving = intent.getBooleanExtra("ltv_can_switch", false)
+                        nextQuestion.text = unplayable + if (moving) "\n正在换下一个来源…" else "\n请按返回，换一个来源"
+                        nextQuestion.visibility = View.VISIBLE
+                        session.stats.event("broken_media", mapOf("positionMs" to exo.currentPosition, "switch" to moving))
+                        android.util.Log.i("LtvPlayback", "broken_media positionMs=${exo.currentPosition} switch=$moving")
+                        captureAnomaly("player_error")
+                        if (moving) {
+                            // BACK before that means leaving, not switching.
+                            handler.postDelayed({ if (!isFinishing) { broken = true; brokenFormat = LtvBrokenMedia.formatProblem(error); finish() } }, 2500)
+                        }
+                        return
+                    }
                     status.text = LtvDolbyVisionCompatibility.failureMessage(error)
                         ?: "播放失败：${error.errorCodeName}（返回后可重试）"
                     session.stats.event("player_error", mapOf("code" to error.errorCodeName,"errorCode" to error.errorCode))
@@ -319,6 +374,7 @@ class LtvNuvioActivity : Activity() {
                     if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                         reportPriority(true)
                         seeking = true
+                        urgentPieces = LtvPipelineConfig.urgent(fileBitrate(session.snapshot.size, exo.duration), exo.bufferedPosition - exo.currentPosition, piece)
                         pauseRecovery.seek()
                         keeper?.onSeek()
                         session.stats.event("seek", mapOf("oldPositionMs" to oldPosition.positionMs,"newPositionMs" to newPosition.positionMs,"reason" to reason))
@@ -354,7 +410,7 @@ class LtvNuvioActivity : Activity() {
         exo.prepare()
     }
 
-    private fun createControls(exo: ExoPlayer) {
+    private fun createControls(exo: Player) {
         val frame = FrameLayout(this)
         playerView = PlayerView(this).apply {
             player = exo
@@ -368,6 +424,7 @@ class LtvNuvioActivity : Activity() {
             setShowSubtitleButton(true)
             setShowShuffleButton(false)
         }
+        LtvSubtitles.nameTracks(playerView.findViewById(androidx.media3.ui.R.id.exo_controller))
         frame.addView(playerView, FrameLayout.LayoutParams(-1, -1))
         status = TextView(this).apply {
             setTextColor(Color.WHITE); textSize = 14f
@@ -386,9 +443,17 @@ class LtvNuvioActivity : Activity() {
             setBackgroundColor(0xE0101318.toInt()); setPadding(48, 28, 48, 28)
             visibility = View.GONE
         }
+        waiting = TextView(this).apply {
+            setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER
+            setShadowLayer(4f, 0f, 1f, Color.BLACK); visibility = View.GONE
+        }
+        frame.addView(waiting, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER).apply {
+            topMargin = (72 * resources.displayMetrics.density).toInt()
+        })
         scrubView = LtvScrubView(this).apply { visibility = View.GONE; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         frame.addView(scrubView, FrameLayout.LayoutParams(-1, (190 * resources.displayMetrics.density).toInt(), Gravity.BOTTOM))
         frame.addView(nextQuestion, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        intent.getStringExtra("ltv_notice")?.let { android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show() }
         frame.addView(networkStatus, FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END).apply { topMargin=18;rightMargin=18 })
         val settings = playerView.findViewById<View>(androidx.media3.ui.R.id.exo_settings)
         val controls = settings?.parent as? LinearLayout
@@ -440,9 +505,12 @@ class LtvNuvioActivity : Activity() {
         if (!::scrubView.isInitialized) return false
         val media = event.keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || event.keyCode == KeyEvent.KEYCODE_MEDIA_REWIND
         val onBar = playerView.findViewById<View>(androidx.media3.ui.R.id.exo_progress)?.isFocused == true
+        // The buttons stay on screen while paused. A press on them goes to the next button, but nobody holds
+        // LEFT or RIGHT for that: from play and its neighbours a hold moves through the film.
+        val heldOnPlay = !scrub.active && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 1 && currentFocus?.id in PLAY_BUTTONS
         val usable = !failed && wasReady && p.isCurrentMediaItemSeekable && p.playbackState != Player.STATE_ENDED && p.playbackState != Player.STATE_IDLE &&
-            (media || onBar || !playerView.isControllerFullyVisible)
-        when (scrub.onKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, usable, p.currentPosition, p.duration)) {
+            (media || onBar || heldOnPlay || !playerView.isControllerFullyVisible)
+        when (scrub.onKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN, if (heldOnPlay) 0 else event.repeatCount, usable, p.currentPosition, p.duration)) {
             LtvScrub.Action.PASS -> return false
             LtvScrub.Action.SWALLOW -> Unit
             LtvScrub.Action.STARTED -> beginScrub()
@@ -528,6 +596,7 @@ class LtvNuvioActivity : Activity() {
         val ahead = (p.bufferedPosition - p.currentPosition).coerceAtLeast(0)
         val duration = p.duration.takeIf { it > 0 } ?: intent.getLongExtra("ltv_file_duration_ms", 0)
         val rate = fileBitrate(owner?.snapshot?.size ?: 0L, duration)
+        urgentPieces = LtvPipelineConfig.urgent(rate, ahead, policy.pieceBytes)
         val room = mem?.let { it.availBytes - it.thresholdBytes - 25 * mb } ?: 0L
         val k = keeper ?: return
         val control = k.control
@@ -705,10 +774,12 @@ class LtvNuvioActivity : Activity() {
                 .putExtra("end_by", if (completed && !failed) "playback_completion" else "user")
                 .putExtra("ltv_nuvio", true)
                 .putExtra("ltv_next", playNext)
+                .putExtra("ltv_broken", broken)
+                .putExtra("ltv_broken_format", brokenFormat)
                 .putExtra("position", p?.currentPosition ?: 0L)
                 .putExtra("duration", (p?.duration ?: 0L).coerceAtLeast(0L))
             // Failed initialization must not overwrite an existing resume point with zero.
-            setResult(if (failed) RESULT_CANCELED else RESULT_OK, result)
+            setResult(if (failed && !broken) RESULT_CANCELED else RESULT_OK, result)
         }
         player = null
         keeper?.detach(); keeper = null

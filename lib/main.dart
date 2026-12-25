@@ -106,6 +106,7 @@ Future<void> main() async {
   final sharedPreferences = await SharedPreferences.getInstance();
   FrozenMovieSources.panSou.load(sharedPreferences);
   await QualityPreference.load(sharedPreferences);
+  unawaited(QualityPreference.readDevice(sharedPreferences));
   final fLauncherChannel = FLauncherChannel();
   final fLauncherDatabase = FLauncherDatabase(connect());
 

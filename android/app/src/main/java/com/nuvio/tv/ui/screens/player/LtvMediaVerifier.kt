@@ -20,10 +20,14 @@ object LtvMediaVerifier {
     private val main = Handler(Looper.getMainLooper())
     private data class Pending(val call: Call, @Volatile var userCancelled: Boolean = false)
     private val calls = ConcurrentHashMap<String, Pending>()
+    // As the player does: leave servers that do not connect after three seconds and look for others.
+    private val dns = IPv4FirstDns(limit = LtvConnectRetry.SERVERS)
     private val client = OkHttpClient.Builder()
-        .dns(IPv4FirstDns()).socketFactory(PlaybackSocketFactory)
+        .dns(dns).socketFactory(PlaybackSocketFactory)
         .protocols(listOf(Protocol.HTTP_1_1)).fastFallback(true)
         .followRedirects(true).followSslRedirects(false)
+        .addInterceptor { chain -> LtvConnectRetry.proceed(chain, chain.request(), { dns.lookup(it) }) { null } }
+        .let(LtvSilentServer::install)
         .addNetworkInterceptor { chain ->
             val request = chain.request()
             val origin = request.tag(Origin::class.java)
@@ -61,7 +65,7 @@ object LtvMediaVerifier {
                 trace.execute()
                 var failure: Throwable? = null
                 try {
-                    val bytes = call.execute().use { response -> readVerifiedPrefix(response,size,trace) }
+                    val bytes = call.execute().use { response -> readVerifiedPrefix(response,size,trace,values["anyKind"] == true) }
                     if (call.isCanceled()) throw IOException("CANCELLED")
                     main.post { result.success(mapOf("requestId" to id, "identity" to identity, "size" to size, "prefix" to bytes)) }
                 } catch (e: Exception) {
@@ -88,7 +92,7 @@ object LtvMediaVerifier {
         else -> "NETWORK_FAILED"
     }
 
-    internal fun readVerifiedPrefix(response: okhttp3.Response, size: Long, trace: LtvVerifyTrace? = null): ByteArray {
+    internal fun readVerifiedPrefix(response: okhttp3.Response, size: Long, trace: LtvVerifyTrace? = null, anyKind: Boolean = false): ByteArray {
         val bytes = run {
                         if (response.code == 401) throw IOException("AUTH_REQUIRED")
                         if (response.code in listOf(403,410)) throw IOException("ADDRESS_EXPIRED")
@@ -106,7 +110,7 @@ object LtvMediaVerifier {
                             data
                         }
         }
-        if (!mediaHeader(bytes)) throw IOException("MEDIA_HEADER_INVALID")
+        if (!anyKind && !mediaHeader(bytes)) throw IOException("MEDIA_HEADER_INVALID")
         return bytes
     }
 

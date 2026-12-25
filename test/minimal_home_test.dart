@@ -10,6 +10,8 @@ import 'package:flauncher/l10n/app_localizations.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/discovery_service.dart';
 import 'package:flauncher/providers/discovery_hub.dart';
+import 'package:flauncher/providers/local_metadata_index.dart';
+import 'package:flauncher/widgets/metadata_search_page.dart';
 import 'package:flauncher/providers/bilibili_recommendations.dart';
 import 'package:flauncher/providers/dock_service.dart';
 import 'package:flauncher/models/discovery_media.dart';
@@ -110,6 +112,7 @@ void main() {
       MultiProvider(
         providers: [
           Provider<SharedPreferences>.value(value:preferences),
+          ChangeNotifierProvider(create:(_)=>LocalMetadataIndex()),
           ChangeNotifierProvider(create:(_)=>Personalization(preferences)),
           ChangeNotifierProvider(create:(_)=>MovieWatchStateStore(preferences)),
           ChangeNotifierProvider(create:(context)=>PlaybackController(preferences,context.read<MovieWatchStateStore>())),
@@ -157,6 +160,50 @@ void main() {
     expect(find.text('详情测试页'),findsNothing);
     expect(tester.widget<RailTile>(find.byKey(const ValueKey('page-0'))).selected,true);
     expect(identical(state,tester.state(find.byType(MinimalHome))),true);
+    await tester.pumpWidget(const SizedBox());apps.dispose();discovery.dispose();await tester.runAsync(db.close);
+  });
+
+  testWidgets('Search in the rail opens the poster search over all kinds and Back returns to the rail',(tester) async {
+    tester.view.physicalSize=const Size(960,540);tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
+    final (apps,db,dock,discovery,_)= (await tester.runAsync(()=>setup().timeout(const Duration(seconds:5))))!;
+    await tester.pumpWidget(harness(apps,dock,discovery));await tester.pumpAndSettle();
+    RailTile rail(int i)=>tester.widget<RailTile>(find.byKey(ValueKey('page-$i')));
+    rail(1).onPressed();await tester.pumpAndSettle();
+    rail(5).focusNode!.requestFocus();await tester.pumpAndSettle();
+    expect(find.byType(MetadataSearchPage),findsNothing);
+    for(final key in [LogicalKeyboardKey.enter,LogicalKeyboardKey.arrowRight]) {
+      await tester.sendKeyEvent(key);await tester.pumpAndSettle();
+      expect(tester.widget<MetadataSearchPage>(find.byType(MetadataSearchPage)).type,'all');
+      expect(find.text('全网搜'),findsNothing);
+      await tester.binding.handlePopRoute();await tester.pumpAndSettle(); // letter keyboard
+      await tester.binding.handlePopRoute();await tester.pumpAndSettle();
+      expect(find.byType(MetadataSearchPage),findsNothing);
+      expect(rail(5).focusNode!.hasFocus,true);
+      expect(rail(1).selected,true);
+    }
+    await tester.pumpWidget(const SizedBox());apps.dispose();discovery.dispose();await tester.runAsync(db.close);
+  });
+
+  testWidgets('Another batch sits beside its heading and keeps the focus when pressed',(tester) async {
+    tester.view.physicalSize=const Size(960,540);tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
+    final (apps,db,dock,discovery,_)= (await tester.runAsync(()=>setup().timeout(const Duration(seconds:5))))!;
+    await tester.pumpWidget(harness(apps,dock,discovery));await tester.pumpAndSettle();
+    final button=find.ancestor(of:find.text('换一批'),matching:find.byType(TvTile));
+    final heading=tester.getRect(find.text('今日推荐').last),place=tester.getRect(button);
+    expect((heading.center.dy-place.center.dy).abs(),lessThan(4));
+    expect(place.left-heading.right,inInclusiveRange(1,30));
+    final node=tester.widget<TvTile>(button).focusNode!;
+    node.requestFocus();await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);await tester.pump();expect(find.text('正在换…'),findsOneWidget);await tester.pump(const Duration(seconds:9));await tester.pumpAndSettle();
+    expect(find.text('换一批'),findsOneWidget);
+    expect(node.hasFocus,true);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);await tester.pumpAndSettle();
+    expect(node.hasFocus,true);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);await tester.pumpAndSettle();
+    expect(node.hasFocus,false);
+    expect(tester.takeException(),isNull);
     await tester.pumpWidget(const SizedBox());apps.dispose();discovery.dispose();await tester.runAsync(db.close);
   });
 

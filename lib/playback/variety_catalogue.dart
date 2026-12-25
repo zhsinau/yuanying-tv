@@ -15,7 +15,7 @@ class VarietyEpisode {
     final name = original.replaceAll(
         RegExp(r'\.(zip|mkv|mp4|ts|avi)$', caseSensitive: false), '');
     var variant =
-        RegExp(r'陪看|加更|纯享|花絮|先导|预告|彩蛋|未播|幕后|抢先|抢鲜|沉浸版|真心话|会员版|精编|特别篇|旅行|周末|精选|精华|看点|片段|速看|reaction|clip|cut',
+        RegExp(r'陪看|陪你看|加更|纯享|花絮|先导|预告|彩蛋|未播|幕后|抢先|抢鲜|沉浸版|真心话|会员版|精编|特别篇|旅行|周末|精选|精华|看点|片段|速看|reaction|clip|cut',
                     caseSensitive: false)
                 .firstMatch(name)
                 ?.group(0) ??
@@ -28,6 +28,17 @@ class VarietyEpisode {
     final issue = issueMatch == null
         ? null
         : EpisodicParser.number(issueMatch[1] ?? issueMatch[2] ?? issueMatch[3] ?? issueMatch[4]!);
+    if (issueMatch != null && variant == '正片') {
+      // 回顾特辑第1期, 福利篇第1期 and 限定企划第1期 count their own issues. Only the
+      // words right before the number tell: a subtitle after it may say 回顾 too.
+      // 全景声 is mostly a sound format, so it names a programme (2026.12.08_
+      // 无损全景声第1期, a concert recording) only between the date and the number.
+      final sideMatch = RegExp(r'((?:回顾|福利|特辑|番外|衍生|(?:限定|特别)?企划)[特辑篇版]{0,3})[\s._·:：\-–—]*$'
+              r'|20\d{2}[-._]?[01]\d[-._]?[0-3]\d[\s._\-–—]*((?:无损)?全景声)$')
+          .firstMatch(name.substring(0, issueMatch.start));
+      final side = sideMatch?[1] ?? sideMatch?[2];
+      if (side != null && !_plain(title).contains(side)) variant = side;
+    }
     final dm = RegExp(r'(?<!\d)(20\d{2})[-._]?([01]\d)[-._]?([0-3]\d)(?!\d)')
         .firstMatch(name);
     String? date;
@@ -50,6 +61,10 @@ class VarietyEpisode {
     if (pm != null && pm[3] != null && variant == '正片') {
       final segment = _segment(tail.substring(0, pm.start));
       if (segment != null && !_withinTitle(segment, title)) variant = segment;
+    }
+    if (variant == '正片') {
+      final after = pm != null && pm[1] != null ? tail.substring(pm.end) : tail;
+      variant = _sideSegment(after, issue: issue != null, part: part != null, title: title) ?? variant;
     }
     final known =
         (issue != null || date != null) && !RegExp(r'^(?:-\d|\.\d{1,2}(?![\dpPkK]))').hasMatch(tail);
@@ -91,6 +106,14 @@ class VarietyEpisode {
         known && variant == '正片' && part == null);
   }
 
+  /// The broadcast date written in a file name.
+  static DateTime? dateOf(String name) {
+    final m = RegExp(r'(?<!\d)(20\d{2})[-._]?([01]\d)[-._]?([0-3]\d)(?!\d)').firstMatch(name);
+    if (m == null) return null;
+    final d = DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+    return d.month == int.parse(m[2]!) && d.day == int.parse(m[3]!) ? d : null;
+  }
+
   static String _plain(String s) =>
       s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u4e00-\u9fff]'), '');
 
@@ -103,6 +126,25 @@ class VarietyEpisode {
         RegExp(r'^(?:正片|完整版|版|期)$').hasMatch(s)) return null;
     return s;
   }
+
+  /// Words that say how a copy is made, or where in the season it stands.
+  static final _neutral = RegExp(r'完整|正片|正式|高清|超清|蓝光|删减|原画|原版|国语|粤语|杜比|臻彩|全景声|码率|高码|内嵌|'
+      r'中字|双语|字幕|水印|卫视|网络|电视|导演|剧场|版本|结局|收官|决赛|首播|开播|首期|更新|大结局');
+  static final _sideEnding = RegExp(r'(?:版|室|聚会|时间|特辑|合集|日记|直拍|专访|采访|游戏)$');
+
+  /// 第1期喜人聚会：… is a side programme of issue 1, not issue 1: a name written
+  /// right against the number. 第1期：… and 第1期 … go on with the issue's own title.
+  static String? _sideSegment(String tail, {required bool issue, required bool part, required String title}) {
+    final m = RegExp(issue ? r'^([\u4e00-\u9fff]{2,12})(\s*[：:]|\s*$)' : r'^[\s._\-–—]*([\u4e00-\u9fff]{2,12})(\s*[：:])').firstMatch(tail);
+    final s = m?[1];
+    if (s == null || _neutral.hasMatch(s) || _withinTitle(s, title)) return null;
+    // A colon after such a name closes it; otherwise only the words themselves tell.
+    final named = issue && !part && m![2]!.isNotEmpty && m[2]!.trim().isNotEmpty;
+    return named || (issue ? _sideEnding : RegExp(r'(?:特辑|合集)$')).hasMatch(s) ? s : null;
+  }
+
+  /// Categories [parse] knows by a word; others were read from the name's shape.
+  static final _listed = RegExp(r'^(?:陪看|陪你看|加更|纯享|花絮|先导|预告|彩蛋|未播|幕后|抢先|抢鲜|沉浸版|真心话|会员版|精编|特别篇|旅行|周末|精选|精华|看点|片段|速看|reaction|clip|cut|未核实日期)$', caseSensitive: false);
 
   static bool _withinTitle(String segment, String title) {
     final t = _plain(title), s = _plain(segment);
@@ -176,9 +218,14 @@ class VarietyEpisode {
     final whole = parsed.where((r) => r.whole).map((r) => r.base).toSet()
       ..removeAll(failedWhole)
       ..removeAll(split);
+    // An issue known only by a named segment still shows, under that name: the
+    // name may be its title after all.
+    final main = parsed.where((r) => r.known && r.category == '正片').map((r) => r.base).toSet();
     final shown = all.where((v) {
       final e = parse(v);
       return more ||
+          e.known && e.base.startsWith('issue:') && !main.contains(e.base) &&
+              !_listed.hasMatch(e.category) && RegExp(r'第\s*[0-9一二三四五六七八九十百]+\s*[期集](?:' + RegExp.escape(e.category) + r')').hasMatch(e.original) ||
           e.known && e.category == '正片' &&
               (e.whole ? !split.contains(e.base) : !whole.contains(e.base));
     }).toList();

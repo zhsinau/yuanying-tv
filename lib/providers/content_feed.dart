@@ -133,6 +133,10 @@ class ContentFeed extends ChangeNotifier {
   final bool daily;
   final bool brisbaneDaily;
   final bool localDaily;
+  /// A new day replaces a long list from the top, page by page. The rest of
+  /// yesterday's list stays in place until its page has arrived, so the wall
+  /// neither shrinks to one page nor waits for each page again.
+  final bool keepTail;
   final _admissionStop=Cancellation();
   bool get _calendarDaily=>brisbaneDaily||localDaily;
   String _calendarDay(DateTime d)=>localDaily?localDay(d):brisbaneDay(d);
@@ -146,6 +150,12 @@ class ContentFeed extends ChangeNotifier {
   int page = 0, _generation = 0, _failures = 0;
   DateTime? _retryAfter;
   DateTime? updatedAt;
+  // Set while the list still ends with yesterday's pages, up to _tailPage.
+  int? _fresh;
+  int _tailPage = 0;
+  /// How many items from the top belong to the pages loaded since the last
+  /// refresh. Everything after them is yesterday's order.
+  int get freshCount => (_fresh ?? items.length).clamp(0, items.length);
   bool _disposed = false;
   // Counts saves per stored list, so a feed knows whether another feed sharing
   // the list has changed it since this one last read or wrote it.
@@ -186,6 +196,7 @@ class ContentFeed extends ChangeNotifier {
       this.daily = false,
       this.brisbaneDaily = false,
       this.localDaily = false,
+      this.keepTail = false,
       this.queueForcedRefresh = false,
       this.requestTimeout = const Duration(seconds: 18),
       this.request = const FeedRequest('popular')})
@@ -213,6 +224,7 @@ class ContentFeed extends ChangeNotifier {
     _queuedForce = false;
     _generation++;
     items = [];
+    _fresh = null;
     page = 0;
     hasMore = false;
     loading = false;
@@ -226,6 +238,11 @@ class ContentFeed extends ChangeNotifier {
       _load(reset: true, force: force);
   Future<void> loadMore() async {
     if (hasMore) await _load(reset: false);
+  }
+
+  /// Replaces the next page of yesterday's order with today's.
+  Future<void> renewMore() async {
+    if (_fresh != null) await _load(reset: false, renew: true);
   }
 
   static final _encoded = Expando<String>();
@@ -251,7 +268,7 @@ class ContentFeed extends ChangeNotifier {
         .writeEncoded(api.provider, value.key, header, texts);
   }
 
-  Future<void> _load({required bool reset, bool force = false}) async {
+  Future<void> _load({required bool reset, bool force = false, bool renew = false}) async {
     if (_disposed || !enabled) return;
     if (loading) {
       if (force && queueForcedRefresh) _queuedForce = true;
@@ -279,6 +296,13 @@ class ContentFeed extends ChangeNotifier {
                     ContentItem.fromJson(Map<String, dynamic>.from(entry)))
                 .toList();
             page = (cache['page'] as num).toInt();
+            // Only today's list still knows how far it was renewed.
+            _fresh = keepTail && _freshAt(DateTime.tryParse('${cache['saved']}') ?? DateTime(0))
+                ? (cache['fresh'] as num?)?.toInt() : null;
+            if (_fresh != null) {
+              _tailPage = page;
+              page = (cache['freshPage'] as num).toInt();
+            }
             hasMore = cache['hasMore'] == true;
             cached = items.isNotEmpty;
             _notify();
@@ -331,7 +355,8 @@ class ContentFeed extends ChangeNotifier {
           /* Content remains available if preferences cannot be persisted. */
         }
       }
-      final next = reset ? 1 : page + 1;
+      final extend = !reset && !renew && _fresh != null;
+      final next = reset ? 1 : (extend ? _tailPage : page) + 1;
       final releaseBackground=await PlaybackPriority.shared.inBackground(()=>PlaybackPriority.shared.admit(_admissionStop));
       FeedPage result;
       try {
@@ -339,14 +364,35 @@ class ContentFeed extends ChangeNotifier {
         result=await PlaybackPriority.shared.essential(()=>api.fetch(selected,next).timeout(requestTimeout));
       } finally {releaseBackground();}
       if (!current()) return;
-      final merged = reset ? <ContentItem>[] : [...items];
+      final merged = reset ? <ContentItem>[] : renew ? items.take(freshCount).toList() : [...items];
+      final old = reset ? items : renew ? items.sublist(freshCount) : const <ContentItem>[];
       final seen = merged.map((item) => item.key).toSet();
       for (final item in result.items) {
         if (seen.add(item.key)) merged.add(item);
       }
+      final arrived = merged.length;
+      final more = result.hasMore && result.items.isNotEmpty;
+      if (reset) {
+        final pages = _fresh == null ? page : _tailPage;
+        _fresh = null;
+        if (keepTail && more && pages > 1 && old.length > arrived) {
+          // Never longer than yesterday, or leftovers would pile up.
+          merged.addAll(old.where((item) => seen.add(item.key)).take(old.length - arrived));
+          _fresh = arrived;
+          _tailPage = pages;
+        }
+        page = next;
+        hasMore = more;
+      } else if (renew) {
+        merged.addAll(old.where((item) => seen.add(item.key)));
+        page = next;
+        _fresh = more && next < _tailPage ? arrived : null;
+        if (!more) hasMore = false;
+      } else {
+        if (extend) {_tailPage = next;} else {page = next;}
+        hasMore = more;
+      }
       items = merged;
-      page = next;
-      hasMore = result.hasMore && result.items.isNotEmpty;
       if (reset || updatedAt == null) updatedAt = clock();
       _failures = 0;
       _retryAfter = null;
@@ -356,8 +402,9 @@ class ContentFeed extends ChangeNotifier {
         await _save(selected, {
           'saved': updatedAt!.toIso8601String(),
           if(_calendarDaily) 'successDay': reset ? today : _calendarDay(updatedAt!),
-          'page': page,
+          'page': _fresh == null ? page : _tailPage,
           'hasMore': hasMore,
+          if (_fresh != null) ...{'fresh': _fresh, 'freshPage': page},
         }, items);
         if (current()) _synced(selected, saved: true);
         if(_calendarDaily && reset) await storage.write('${api.provider}-daily-state-v1','_daily_state:${selected.key}',{'day':today,'failures':0});

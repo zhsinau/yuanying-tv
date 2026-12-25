@@ -16,6 +16,7 @@ class AttemptsApi extends f.ArchiveApi {
   final tasks = <String, Map<String, dynamic>>{};
   final saved = <String, String>{}, generated = <String, String>{};
   int saves = 0, extracts = 0;
+  bool previewFails = false;
   bool loseResponse = false, reuseFid = false, renamed = false, reject = false, badReceipt = false;
   @override Future<Map<String,dynamic>> archiveSubmission(String path,Cancellation t,Map<String,dynamic> body) =>
     reject ? Future.error(const PlaybackFailure('ARCHIVE_BUSINESS_REJECTED')) : archiveApi(path,t,body:body);
@@ -51,6 +52,7 @@ class AttemptsApi extends f.ArchiveApi {
       return {'data':{'task_id':id}};
     }
     if(path=='task') return {'data':tasks[params['task_id']]};
+    if(path=='archive/preview_tree' && previewFails) throw const PlaybackFailure('NETWORK_FAILED');
     if(path=='archive/preview_tree') return {'data':{'finish':true,'total_file_count':1,
       'total_file_size':9000000000,'file_list':[{'file_name':'S01E09.mkv'}]}};
     throw StateError(path);
@@ -167,9 +169,10 @@ void main() {
     final a=AttemptsApi(),m=f.Memory(),t=Cancellation()..cancel();
     await expectLater(run(a,m,token:t),throwsA(isA<PlaybackFailure>()));expect(a.saves,0);
   });
-  test('UNKNOWN and quarantine cannot become GC eligible just by age',() {
-    for(final state in ['UNKNOWN','QUARANTINED_UNKNOWN','PENDING_SERVER_TASK']) {
-      expect(QuarkWorkspace.collectable({'createdByLauncher':true,'state':state,'lastUsed':'2020-01-01'},DateTime(2026)),false);
+  test('an uncertain save is kept for 30 days, then goes like any other',() {
+    for(final state in ['QUARANTINED_UNKNOWN','PENDING_SERVER_TASK']) {
+      expect(QuarkWorkspace.collectable({'createdByLauncher':true,'state':state,'lastUsed':'2026-01-01'},DateTime(2026,1,30)),false);
+      expect(QuarkWorkspace.collectable({'createdByLauncher':true,'state':state,'lastUsed':'2026-01-01'},DateTime(2026,2,1)),true);
     }
   });
   test('retry UNKNOWN allows another isolated ZIP but a new UNKNOWN stops later jobs',() async {
@@ -258,6 +261,22 @@ void main() {
     expect(m.data[pointer['journal']]!['saveState'],'CANCELLED_BEFORE_SEND');
     expect(await run(a,m),isNotEmpty);expect(a.saves,1);
     expect((m.data[ledgerKey]!['attempts'] as List).length,1);
+  });
+  test('an archive saved in a run that was cut short and deleted since is saved again',() async {
+    final a=AttemptsApi()..previewFails=true,m=f.Memory();
+    await expectLater(run(a,m),throwsA(isA<PlaybackFailure>()));
+    expect(a.saves,1);expect(a.extracts,0);
+    a.previewFails=false;
+    // Still there: the run goes on with the archive it saved.
+    final kept=AttemptsApi()..previewFails=true,k=f.Memory();
+    await expectLater(run(kept,k),throwsA(isA<PlaybackFailure>()));
+    kept.previewFails=false;
+    expect(await run(kept,k),isNotEmpty);expect(kept.saves,1);
+    // Deleted on the website: its record is given up, then it is saved afresh.
+    a.saved.clear();
+    await expectLater(run(a,m),throwsA(isA<PlaybackFailure>().having((e)=>e.kind,'kind','ARCHIVE_SAVED_GONE')));
+    expect(a.saves,1);
+    expect(await run(a,m),isNotEmpty);expect(a.saves,2);expect(a.extracts,1);
   });
   test('concurrent repeated click cannot submit duplicate tasks',() async {
     final a=AttemptsApi(),m=f.Memory();

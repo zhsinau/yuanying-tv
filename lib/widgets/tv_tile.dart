@@ -21,6 +21,8 @@ class TvTile extends StatefulWidget {
   final double radius;
   final ValueChanged<bool>? onFocusChanged;
   final KeyEventResult Function(LogicalKeyboardKey)? onDirection;
+  /// Whether a held key may take another step now. Single presses always do.
+  final bool Function()? acceptRepeat;
   const TvTile(
       {super.key,
       required this.child,
@@ -40,7 +42,8 @@ class TvTile extends StatefulWidget {
       this.focusedSurfaceColor,
       this.radius = UiStyle.radius,
       this.onFocusChanged,
-      this.onDirection});
+      this.onDirection,
+      this.acceptRepeat});
   @override
   State<TvTile> createState() => _TvTileState();
 }
@@ -49,6 +52,13 @@ class _TvTileState extends State<TvTile> {
   late final FocusNode _ownedNode = FocusNode();
   FocusNode get _node => widget.focusNode ?? _ownedNode;
   bool _focused = false;
+  @override
+  void didUpdateWidget(TvTile old) {
+    super.didUpdateWidget(old);
+    // A node that moved on to another tile no longer reports to this one.
+    if (old.focusNode != widget.focusNode) _focused = _node.hasFocus;
+  }
+
   @override
   void dispose() {
     _ownedNode.dispose();
@@ -88,6 +98,8 @@ class _TvTileState extends State<TvTile> {
           : (_, event) {
               if (event is KeyRepeatEvent &&
                   AppCardKeys.validationKeys.contains(event.logicalKey))
+                return KeyEventResult.handled;
+              if (event is KeyRepeatEvent && widget.acceptRepeat?.call() == false)
                 return KeyEventResult.handled;
               if (event is KeyDownEvent || event is KeyRepeatEvent)
                 return _pressed(event.logicalKey);

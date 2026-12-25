@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/models/content_item.dart';
@@ -9,6 +10,7 @@ import 'package:flauncher/playback/pansou.dart';
 import 'package:flauncher/playback/quark_workspace.dart';
 import 'package:flauncher/playback/resource.dart';
 import 'package:flauncher/playback/search_provider.dart';
+import 'package:flauncher/playback/serial_archive_attempts.dart';
 import 'package:flauncher/playback/smart_preparation.dart';
 import 'package:flauncher/playback/smart_preparation_service.dart';
 import 'package:flauncher/providers/variety_youtube.dart';
@@ -56,6 +58,36 @@ class Api extends base.Api {
     if (dead.contains(file.share.shareId)) throw PlaybackFailure(deadKind);
     return super.archiveShareAccess(file, t);
   }
+}
+
+const series = ContentItem(
+    id: 'series-gone-fixture', title: '嫁金钗', date: '2026', overview: '', isTv: true);
+
+class SeriesShares extends Shares {
+  SeriesShares(super.ids);
+  @override
+  Future<List<SearchResource>> search(SearchQuery q, {Cancellation? cancellation}) async => [
+        for (final share in ids)
+          SearchResource(title: '嫁金钗 2026 4K',
+              shareUrl: Uri.parse('https://pan.quark.cn/s/$share'), providerId: id)
+      ];
+}
+
+class SeriesApi extends Api {
+  /// Each share holds another encode, not the same file.
+  bool perShare = false;
+  int _size(String share) => perShare ? 6000000000 + share.codeUnitAt(0) * 10000000 : 6000000000;
+  @override
+  int sizeOf(String source) => _size(source[source.length - 1]);
+  @override
+  Future<SerialDirectoryListing> listSerialDirectory(
+          ShareCandidate share, String parent, String path, Cancellation t,
+          {int maxPages = 4}) async =>
+      SerialDirectoryListing([
+        for (var i = 1; i <= 2; i++)
+          ShareFile(share: share, id: 'episode$i${share.shareId}', parentId: parent,
+              name: 'S01E0$i.mkv', size: _size(share.shareId), duration: 3000, path: '$path/S01E0$i.mkv'),
+      ]);
 }
 
 Future<(SmartPreparationService, Api, String)> fixture(List<String> shares, Set<String> deadShares) async {
@@ -190,20 +222,106 @@ void main() {
     expect(smart.selectedMedia.keys, [slot]);
   });
 
-  test('variety: a prepared copy deleted later moves to another copy without re-saving the old source', () async {
+  test('a save cut off by a power loss before its first request does not block the others', () async {
+    final (smart, api, slot) = await fixture(['a', 'b'], {});
+    final memory = smart.service.discoveryStorage;
+    const other = 'serial-video-save:v1:fixture-account:another-show:file';
+    const guard = 'serial-archive:guard:v2:fixture-account';
+    await memory.write(other, {'account': 'fixture-account', 'sourceIdentity': 'file', 'movieKey': 'another-show',
+        'attemptId': 'save-only', 'attemptJournalKey': other});
+    await memory.write(guard, {'pausedBy': other, 'state': 'IN_FLIGHT', 'allowIndependent': false});
+    await smart.prepare(slot: slot);
+    expect(smart.selectedMedia.containsKey(slot), isTrue);
+    expect(api.saves, 1);
+    // One that may have been sent keeps its protection.
+    await memory.write(other, {'account': 'fixture-account', 'attemptJournalKey': other, 'saveSubmitted': true});
+    await memory.write(guard, {'pausedBy': other, 'state': 'IN_FLIGHT', 'allowIndependent': false});
+    await expectLater(SerialArchiveAttempts.isolatePrevious(memory, 'fixture-account', 'x'), throwsA(isA<PlaybackFailure>()));
+  });
+
+  for (final kind in ['tv', 'variety']) {
+    test('$kind: a saved file deleted from the drive is saved again from the same source', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance(), memory = f.Memory(), api = kind == 'tv' ? SeriesApi() : Api();
+      await memory.write('${QuarkWorkspace.registryKey}:fixture-account', {'rootFid': 'root', 'jobs': {}});
+      final controller = base.Controller(prefs, MovieWatchStateStore(prefs), api, memory, source: kind == 'tv' ? SeriesShares(['a', 'b']) : Shares(['a', 'b']));
+      final smart = SmartPreparationService(controller, kind == 'tv' ? series : show, EpisodeBindingStore(prefs));
+      smart.attachView(Object());
+      await smart.discover();
+      final slot = smart.choices.keys.firstWhere((k) => kind == 'tv' ? k == '1:1' : k.contains('"1"'));
+      await smart.prepare(slot: slot);
+      final input = smart.plan!.inputs[slot], old = smart.selectedMedia[slot]!;
+      expect(api.saves, 1);
+      void deleteFolder(String fid) {
+        for (final rows in api.owned.values) rows.removeWhere((r) => r.id == fid);
+        api.owned.remove(fid);
+      }
+      deleteFolder(old.parentId);
+      expect(await smart.recoverGone(slot), isTrue);
+      expect(smart.plan!.inputs[slot], input);
+      expect(smart.selectedMedia[slot]!.parentId, isNot(old.parentId));
+      expect(api.saves, 2);
+      // Its share is gone too: another copy.
+      deleteFolder(smart.selectedMedia[slot]!.parentId);
+      api.dead.add(smart.files[input]!.share.shareId);
+      final moved = kind == 'tv' ? await smart.recoverGone(slot) : await smart.recoverUnavailableVariety(slot);
+      expect(moved, isTrue);
+      expect(smart.plan!.inputs[slot], isNot(input));
+      expect(api.saves, 3);
+      // The app was killed while saving again: what the file was made from is not on record.
+      final now = smart.plan!.inputs[slot]!;
+      deleteFolder(smart.selectedMedia[slot]!.parentId);
+      smart.plan!.goneMedia.add(smart.selectedMedia[slot]!.identity.id);
+      smart.plan!.inputs.remove(slot);
+      smart.plan!.tasks.remove(slot);
+      expect(kind == 'tv' ? await smart.recoverGone(slot) : await smart.recoverUnavailableVariety(slot), isTrue);
+      expect(smart.plan!.inputs[slot], now);
+      expect(api.saves, 4);
+    });
+  }
+
+  test('tv: a saved file that does not play moves to another copy, never back to it', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance(), memory = f.Memory(), api = SeriesApi()..perShare = true;
+    await memory.write('${QuarkWorkspace.registryKey}:fixture-account', {'rootFid': 'root', 'jobs': {}});
+    final controller = base.Controller(prefs, MovieWatchStateStore(prefs), api, memory, source: SeriesShares(['a', 'b']));
+    final smart = SmartPreparationService(controller, series, EpisodeBindingStore(prefs));
+    smart.attachView(Object());
+    await smart.discover();
+    await smart.prepare(slot: '1:1');
+    final input = smart.plan!.inputs['1:1'], old = smart.selectedMedia['1:1']!;
+    expect(await smart.recoverGone('1:1', broken: true), isTrue);
+    expect(smart.plan!.inputs['1:1'], isNot(input));
+    expect(smart.selectedMedia['1:1']!.identity.id, isNot(old.identity.id));
+    expect(api.saves, 2);
+    // The damaged file is left to the usual cleanup, its record intact.
+    final registry = await memory.read('${QuarkWorkspace.registryKey}:fixture-account');
+    expect((registry!['jobs'] as Map).values.where((j) => j['journalKey'] == null), isEmpty);
+    // The other one does not play either: nothing is left, and it says so.
+    expect(await smart.recoverGone('1:1', broken: true), isFalse);
+    expect(smart.error, contains('放不了'));
+    expect(api.saves, 2);
+    // Not on record any more after a kill: still no way back to what does not play.
+    smart.plan!.inputs.remove('1:1');
+    expect(await smart.recoverGone('1:1', broken: true), isFalse);
+    expect(api.saves, 2);
+  });
+
+  test('variety: a prepared copy whose share is dead too moves to another copy', () async {
     final (smart, api, slot) = await fixture(['a', 'b'], {});
     await smart.prepare(slot: slot);
     final deadInput = smart.plan!.inputs[slot]!;
     final deadShare = smart.files[deadInput]!.share.shareId;
     expect(api.saves, 1);
+    api.dead.add(deadShare);
     expect(await smart.recoverUnavailableVariety(slot), isTrue);
     expect(smart.plan!.inputs[slot], isNot(deadInput));
     expect(smart.files[smart.plan!.inputs[slot]!]!.name, contains('第1期'));
     expect(api.saves, 2);
-    expect(api.accessed.where((s) => s == deadShare).length, 1);
     expect(smart.selectedMedia.keys, [slot]);
     // Nothing left to try: report false and keep the existing record untouched.
     final current = smart.plan!.inputs[slot];
+    api.dead.add('a'); api.dead.add('b');
     expect(await smart.recoverUnavailableVariety(slot), isFalse);
     expect(smart.plan!.inputs[slot], current);
     expect(api.saves, 2);
@@ -284,6 +402,93 @@ void main() {
     await tester.pumpAndSettle();
     expect(plays, [key(1), key(2)]);
     expect(find.textContaining('下一期还没有准备好'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+    controller.watch.dispose();
+  });
+
+  testWidgets('catalogue: the next programme is not ready yet: OK goes on with it, and the line says when it is', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final controller = base.Controller(prefs, MovieWatchStateStore(prefs), base.Api(), f.Memory());
+    String key(int n) => VarietyVideo('BoD8E1LIgFM', '心动的信号第九季 第$n期', 'UC883KJNurPvauCdi_2DppXw', 6000).episode.key;
+    final owner = PreparedOwner(controller, show, EpisodeBindingStore(prefs), key(1));
+    owner.choices[key(2)] = SmartChoice(SmartCandidate(source: 'fixture', file: 'fixture-2', slot: key(2),
+        label: '心动的信号第九季 第2期.mkv', bytes: 6000000000, state: EvidenceState.verified), [], false, 'fixture');
+    owner.plan!.inputs[key(2)] = 'fixture-2';
+    expect(owner.varietyNextSlot(key(1)), key(2));
+    final plays = <String>[];
+    late StateSetter refresh;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: StatefulBuilder(builder: (context, set) {
+      refresh = set;
+      return VarietyCatalogue(owner: owner,
+          youtubeFactory: () => NoYoutube(),
+          play: (slot) async => plays.add(slot),
+          nextAfter: (slot) async => (null, slot == key(1) ? '下一期还没有准备好：第2期' : ''),
+          details: (_) async {}, moreResources: () {}, library: () {});
+    }))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('第1期'));
+    await tester.pumpAndSettle();
+    expect(plays, [key(1)]);
+    expect(find.textContaining('下一期还没有准备好'), findsOneWidget);
+    owner.selectedMedia[key(2)] = base.Api.row('owned-fixture-2', 'scope', '心动的信号第九季 第2期.mkv');
+    refresh(() {});
+    await tester.pumpAndSettle();
+    expect(find.text('下一期已准备好，按确定播放'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(plays, [key(1), key(2)]);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+    controller.watch.dispose();
+  });
+
+  testWidgets('catalogue: after the next programme played, the first arrow key moves on from it', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final controller = base.Controller(prefs, MovieWatchStateStore(prefs), base.Api(), f.Memory());
+    String key(int n) => VarietyVideo('BoD8E1LIgFM', '心动的信号第九季 第$n期', 'UC883KJNurPvauCdi_2DppXw', 6000).episode.key;
+    final owner = PreparedOwner(controller, show, EpisodeBindingStore(prefs), key(1));
+    for (final n in [2, 3]) {
+      owner.choices[key(n)] = SmartChoice(SmartCandidate(source: 'fixture', file: 'fixture-$n', slot: key(n),
+          label: '心动的信号第九季 第$n期.mkv', bytes: 6000000000, state: EvidenceState.verified), [], false, 'fixture');
+      owner.plan!.inputs[key(n)] = 'fixture-$n';
+      owner.selectedMedia[key(n)] = base.Api.row('owned-fixture-$n', 'scope', '心动的信号第九季 第$n期.mkv');
+    }
+    // The page opens on 第2期; the viewer goes back to 第1期 and plays it.
+    owner.plan!.target = key(2);
+    var ended = false;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: VarietyCatalogue(owner: owner,
+        youtubeFactory: () => NoYoutube(),
+        play: (_) async {},
+        nextAfter: (slot) async {
+          if (ended) return (null, '');
+          ended = true;
+          return (key(2), '');
+        },
+        details: (_) async {}, moreResources: () {}, library: () {}))));
+    await tester.pumpAndSettle();
+    String at() => ['第1期', '第2期', '第3期'].firstWhere(
+        (label) => find.descendant(of: find.byElementPredicate((e) => e == primaryFocus?.context),
+            matching: find.text(label)).evaluate().isNotEmpty, orElse: () => 'none');
+    Future<void> press(LogicalKeyboardKey k) async { await tester.sendKeyEvent(k); await tester.pumpAndSettle(); }
+    expect(at(), '第2期');
+    await press(LogicalKeyboardKey.arrowLeft);
+    expect(at(), '第1期');
+    await tester.tap(find.text('第1期'));
+    await tester.pumpAndSettle();
+    expect(at(), '第2期');
+    await press(LogicalKeyboardKey.arrowRight);
+    expect(at(), '第3期');
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
     controller.watch.dispose();

@@ -116,6 +116,15 @@ class HeldController extends f.Controller {
   MediaReadiness get mediaReadiness => held;
 }
 
+/// Every episode here is a zip: nothing plays from the share before it is saved.
+class ZipSmart extends SmartPreparationService {
+  ZipSmart(super.service, super.target, super.store);
+  @override
+  bool waitsForArchive(String slot) => !selectedMedia.containsKey(slot);
+  @override
+  ShareFile? directPlayable(String slot) => null;
+}
+
 Future<(f.Controller, SmartPreparationService)> setup(f.Api api,
     {bool variety = false, SearchProvider? source}) async {
   SharedPreferences.setMockInitialValues({});
@@ -390,6 +399,86 @@ void main() {
       owner.dispose();
       people.dispose();
       primary.dispose();
+    }
+  });
+  test('an episode seen to its end prepares what follows, however fast it was watched', () async {
+    for (final (completed, stopped) in [(true, false), (false, false), (true, true)]) {
+      final api = f.Api();
+      final (owner, smart) = await setup(api);
+      await smart.discover();
+      final first = SmartSlots.ordered(smart.choices.keys).first;
+      await smart.prepare(slot: first);
+      expect(api.saves, 1);
+      if (stopped) smart.cancelFuture();
+      final revision = smart.plan!.revision;
+      await smart.onWatch('watch', revision, 60000);
+      await smart.playbackReturned(smart.selectedMedia[first]!.identity.id, revision, completed);
+      await smart.afterPlayback(revision);
+      for (var i = 0; i < 100 && smart.selectedMedia.length < smart.choices.length; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(smart.selectedMedia.length, completed && !stopped ? smart.choices.length : 1);
+      owner.dispose();
+    }
+  });
+  test('a variety programme seen to its end prepares only the next one, however fast', () async {
+    for (final completed in [true, false]) {
+      final api = VarietyApi();
+      final (owner, smart) = await setup(api, variety: true);
+      await smart.discover();
+      final first = SmartSlots.ordered(smart.choices.keys).firstWhere((k) => smart.varietyNextSlot(k) != null);
+      final next = smart.varietyNextSlot(first)!;
+      await smart.prepare(slot: first);
+      final revision = smart.plan!.revision;
+      final file = smart.selectedMedia[first]!.identity.id;
+      await smart.onWatch('watch', revision, 60000, file: file);
+      await smart.playbackReturned(file, revision, completed);
+      await smart.afterPlayback(revision);
+      for (var i = 0; i < 40; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(smart.selectedMedia.keys.toSet(), completed ? {first, next} : {first});
+      owner.dispose();
+    }
+  });
+  testWidgets('a chosen zip episode opens by itself once unpacked, not after leaving the page', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.runAsync(ContextQualifier.load);
+    for (final leaves in [false, true]) {
+      final (owner, plain) = await setup(f.Api());
+      final smart = ZipSmart(owner, plain.target, plain.store), people = Personalization(owner.preferences);
+      owner.smartPreparations['default:${smart.target.key}'] = smart;
+      final model = SerialContentController(smart.target, smart.store,
+          search: (_, __) async => [], read: (_, __, ___, ____) async => const SerialDirectoryListing([]));
+      final played = <String>[], nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: people),
+            ChangeNotifierProvider.value(value: owner.watch),
+            ChangeNotifierProvider<PlaybackController>.value(value: owner)
+          ],
+          child: MaterialApp(navigatorKey: nav, home: Scaffold(body: SerialContentPage(
+              content: smart.target, controller: model, startController: false,
+              detailPresentation: true, embedded: true, playFile: (file) async => played.add(file.name))))));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('准备观看'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('先查看可用集数'));
+      await tester.pumpAndSettle();
+      final chosen = SmartSlots.ordered(smart.choices.keys)[1];
+      await tester.tap(find.text(SmartSlots.label(chosen)));
+      if (leaves) unawaited(nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const SizedBox())));
+      await tester.pumpAndSettle();
+      if (!leaves) expect(smart.selectedMedia.keys, contains(chosen));
+      expect(played, leaves ? isEmpty : hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      model.dispose();
+      owner.dispose();
+      plain.dispose();
+      people.dispose();
     }
   });
   test(

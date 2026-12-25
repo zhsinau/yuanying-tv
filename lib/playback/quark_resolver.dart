@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../app_identity.dart';
 import 'dart:convert';
 import 'episode_binding.dart';
@@ -71,6 +72,42 @@ class QuarkShareResolver {
     return result;
   }
 
+  /// Playback waits for this one, and asking twice changes nothing: when no
+  /// answer came for a while, a second connection is tried beside the first.
+  static const secondRequestAfter = Duration(milliseconds: 3500);
+  Future<Map<String, dynamic>> _firstAnswer(
+      Future<Map<String, dynamic>> Function(Cancellation) ask,
+      Cancellation? cancellation) async {
+    final both = [Cancellation(), Cancellation()];
+    void stop() { for (final t in both) t.cancel(); }
+    cancellation?.check();
+    cancellation?.attach(stop);
+    final answer = Completer<Map<String, dynamic>>();
+    var open = 0, second = false;
+    Future<void> start(Cancellation token) async {
+      open++;
+      try {
+        final result = await ask(token);
+        if (!answer.isCompleted) answer.complete(result);
+      } catch (e, trace) {
+        open--;
+        if (answer.isCompleted) return;
+        // Only silence is worth the other one; Quark's own answer counts at once.
+        if (!(e is PlaybackFailure && e.kind == 'TIMEOUT') || second && open == 0)
+          answer.completeError(e, trace);
+      }
+    }
+    final later = Timer(secondRequestAfter, () { second = true; unawaited(start(both[1])); });
+    unawaited(start(both[0]));
+    try {
+      return await answer.future;
+    } finally {
+      later.cancel();
+      cancellation?.detach(stop);
+      stop();
+    }
+  }
+
   Future<Map<String, dynamic>> _api(String path,
       {Map<String, dynamic>? body,
       Map<String, String> params = const {},
@@ -106,10 +143,13 @@ class QuarkShareResolver {
         relay.markDown(e.kind);
       }
     }
-    result ??= await _request(
+    Future<Map<String, dynamic>> direct(Cancellation? token) => _request(
         Uri.https('drive-pc.quark.cn', '/1/clouddrive/$path', query),
         body: body,
-        cancellation: cancellation);
+        cancellation: token);
+    result ??= path == 'file/download'
+        ? await _firstAnswer(direct, cancellation)
+        : await direct(cancellation);
     if (result['status'] != 200 && result['code'] != 0) {
       searchTrace('quarkApiFailure',
           {'path': path, 'status': result['status'], 'code': result['code']});
@@ -271,9 +311,35 @@ class QuarkShareResolver {
     cancellation.check();
     if (await workspaceAccount()!=account || !await stillCollectable())
       throw const PlaybackFailure('GC_SCOPE_CHANGED');
+    await _deleteChild(rootFid, jobFid, cancellation);
+  }
+
+  /// Cleanup only: the folder of one work, made by this app, with nothing in it.
+  Future<void> deleteEmptyWork({required String account, required String rootFid,
+      required String workFid, required String workName, required Cancellation cancellation}) async {
+    ShareFile scope(String parent) => ShareFile(
+      share: const ShareCandidate(shareId:'owned', name:cloudFolder),
+      id:parent, parentId:parent, name:'', size:0, accountOwned:true);
+    cancellation.check();
+    if (rootFid.isEmpty || workFid.isEmpty || rootFid == workFid || workName.isEmpty ||
+        await workspaceAccount() != account) throw const PlaybackFailure('GC_SCOPE_INVALID');
+    final roots = await listOwned(scope('0'), cancellation);
+    if (!roots.any((f)=>f.id==rootFid && f.parentId=='0' && f.directory && f.name==cloudFolder))
+      throw const PlaybackFailure('GC_SCOPE_INVALID');
+    final works = await listOwned(scope(rootFid), cancellation);
+    if (!works.any((f)=>f.id==workFid && f.parentId==rootFid && f.directory && f.name==workName))
+      throw const PlaybackFailure('GC_SCOPE_INVALID');
+    // Last look right before deleting: whatever is in there is kept.
+    if ((await listOwned(scope(workFid), cancellation)).isNotEmpty || await workspaceAccount() != account)
+      throw const PlaybackFailure('GC_SCOPE_CHANGED');
+    await _deleteChild(rootFid, workFid, cancellation);
+  }
+
+  /// Callers have proven that [fid] is this app's own folder in [parent].
+  Future<void> _deleteChild(String parent, String fid, Cancellation cancellation) async {
     final result = await _api('file/delete', workspaceDelete:true,
       cancellation:cancellation,
-      body:{'action_type':2,'filelist':[jobFid],'exclude_fids':[]});
+      body:{'action_type':2,'filelist':[fid],'exclude_fids':[]});
     bool success(Map data) => (data['status']==200 || data['code']==0) &&
       (data['status']==null || data['status']==200) && (data['code']==null || data['code']==0);
     if (!success(result)) throw const PlaybackFailure('GC_DELETE_FAILED');
@@ -293,8 +359,10 @@ class QuarkShareResolver {
       }
       if(!complete) throw WorkspaceDeletePending(task);
     }
-    final remaining=await listOwned(scope(rootFid),cancellation);
-    if(remaining.any((f)=>f.id==jobFid)) throw const PlaybackFailure('GC_DELETE_NOT_CONFIRMED');
+    final remaining=await listOwned(ShareFile(
+      share: const ShareCandidate(shareId:'owned', name:cloudFolder),
+      id:parent, parentId:parent, name:'', size:0, accountOwned:true),cancellation);
+    if(remaining.any((f)=>f.id==fid)) throw const PlaybackFailure('GC_DELETE_NOT_CONFIRMED');
   }
 
   /// Only the exact saved intermediate ZIP may be deleted; never its scope/output.
@@ -631,7 +699,9 @@ class QuarkShareResolver {
           if (!file.accountOwned) 'stoken': token,
           if (!file.accountOwned) 'fids_token': [current['share_fid_token']]
         },
-        cancellation: cancel);
+        cancellation: cancel).onError<PlaybackFailure>((e, trace) => Error.throwWithStackTrace(
+            // For a saved file the caller then looks in its folder to be sure.
+            e.kind != 'FILE_NOT_FOUND' ? e : PlaybackFailure(file.accountOwned ? 'LINK_BAD' : 'NETWORK_FAILED'), trace));
     final data = result['data'];
     final download = data is List
         ? data.whereType<Map>().firstOrNull

@@ -49,6 +49,15 @@ class ScopeApi extends QuarkShareResolver {
       {'_page':page,'_size':50,'_count':rows.length,'_total':0}};
   }
 }
+class SilentReads extends ScopeApi {
+  SilentReads(this.silent);
+  int silent;
+  @override Future<Map<String,dynamic>> archiveApi(String path,Cancellation t,
+      {Map<String,dynamic>? body,Map<String,String> params=const {}}) async {
+    if(path=='file/sort' && created && silent-->0)throw const PlaybackFailure('TIMEOUT');
+    return super.archiveApi(path,t,body:body,params:params);
+  }
+}
 class ReceiptFail extends f.Memory {
   bool failReceipt=true,failRead=false;
   @override Future<Map<String,dynamic>?> readCritical(String key) async {
@@ -93,6 +102,14 @@ void main() {
       expect(await ScopeCreation(a,m).create('attempt13',j,Cancellation()),'fresh');expect(a.creates,1);
     });
   }
+  test('one unanswered folder read is asked again, two give up',() async {
+    var a=SilentReads(1),m=f.Memory();await setup(m);
+    expect(await ScopeCreation(a,m).create('attempt13',journal(),Cancellation()),'fresh');
+    expect(a.creates,1);
+    a=SilentReads(2);m=f.Memory();await setup(m);
+    await expectLater(ScopeCreation(a,m).create('attempt13',journal(),Cancellation()),throwsA(isA<PlaybackFailure>()));
+    expect(a.creates,1);
+  });
   for(final entry in {
     'invisible':'ARCHIVE_SCOPE_UNCERTAIN','duplicate':'ARCHIVE_SCOPE_DUPLICATE_FID',
     'wrong_parent':'ARCHIVE_SCOPE_PARENT_CONFLICT','response_parent_conflict':'ARCHIVE_SCOPE_PARENT_CONFLICT',

@@ -26,7 +26,7 @@ internal class LtvVerifyTrace : EventListener() {
     override fun dnsEnd(call:Call,domainName:String,inetAddressList:List<InetAddress>)=end("dns:$domainName:${Thread.currentThread().id}","dns")
     override fun connectStart(call:Call,inetSocketAddress:InetSocketAddress,proxy:Proxy){if(tried.size<6)tried.add(inetSocketAddress.address?.hostAddress?:"?");start("tcp:$inetSocketAddress")}
     override fun connectEnd(call:Call,inetSocketAddress:InetSocketAddress,proxy:Proxy,protocol:Protocol?){com.nuvio.tv.core.network.UnreachableAddresses.connected(inetSocketAddress);end("tcp:$inetSocketAddress","connect")}
-    override fun connectFailed(call:Call,inetSocketAddress:InetSocketAddress,proxy:Proxy,protocol:Protocol?,ioe:java.io.IOException)=com.nuvio.tv.core.network.UnreachableAddresses.connectFailed(inetSocketAddress,ioe)
+    override fun connectFailed(call:Call,inetSocketAddress:InetSocketAddress,proxy:Proxy,protocol:Protocol?,ioe:java.io.IOException)=com.nuvio.tv.core.network.UnreachableAddresses.connectFailed(inetSocketAddress,ioe,com.nuvio.tv.core.network.UnreachableAddresses.SHORT_TTL)
     override fun secureConnectStart(call:Call)=start("tls:${Thread.currentThread().id}")
     override fun secureConnectEnd(call:Call,handshake:Handshake?)=end("tls:${Thread.currentThread().id}","tls")
     override fun responseHeadersStart(call:Call)=start("headers")

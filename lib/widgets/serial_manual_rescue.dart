@@ -240,7 +240,7 @@ Future<List<SerialExtractionResult>> extractSerialArchives(
           beforeNewWrite: () async {
         try {
         final media = await service.quark.resolveManualFile(archive, token);
-        final kind = await ManualMediaProbe.inspect(media, token);
+        final kind = await service.mediaReadiness.container(media, token);
         if (kind != 'ZIP')
           throw const SerialPlaybackFailure(
               'ARCHIVE_IS_VIDEO', '文件实际是视频，请使用“尝试按视频播放”');

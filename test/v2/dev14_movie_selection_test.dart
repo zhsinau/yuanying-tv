@@ -55,6 +55,13 @@ void main(){TestWidgetsFlutterBinding.ensureInitialized();
  await ContextQualifier.load();final sources=DynamicSources(),ready=Ready();final s=MovieSession('dynamic',base.target,DynamicInspector(),sources,ready,f.Memory());
  try{s.start();await base.until(()=>s.resources.isNotEmpty);expect(s.defaultResource!.file.size,17300000000);sources.lateSource.complete();await base.until(()=>s.resources.length==2);expect(s.defaultResource!.file.size,17400000000);}finally{s.dispose();sources.close();ready.close();}
  });
+ test('a film that does not play gives way to its next copy and does not come back',()async{
+ await ContextQualifier.load();final sources=DynamicSources(),ready=Ready();final s=MovieSession('broken',base.target,DynamicInspector(),sources,ready,f.Memory());
+ try{s.start();sources.lateSource.complete();await base.until(()=>s.resources.length==2);
+ final bad=s.defaultResource!;expect(bad.file.size,17400000000);expect(s.hasOther(bad),isTrue);
+ expect(s.moveOnFrom(bad)!.file.size,17300000000);expect(s.resources.length,1);expect(s.hasOther(s.defaultResource!),isFalse);
+ expect(s.moveOnFrom(s.defaultResource!),isNull);expect(s.defaultResource,isNull);}finally{s.dispose();sources.close();ready.close();}
+ });
  test('a later directory failure cannot override an already verified resource', () async {
    await ContextQualifier.load();
    final sources = DynamicSources(), ready = Ready();

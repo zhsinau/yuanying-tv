@@ -150,6 +150,17 @@ object UnreachableAddresses {
         return !all.isNullOrEmpty() && all.all(::listed)
     }
 
+    /** Whether [found] only leads to servers that did not connect, and no other server of [host] is known to work. */
+    fun noneConnects(host: String, found: List<InetAddress>): Boolean {
+        if (found.isEmpty() || failures.get() == 0 || hasGood(host)) return false
+        val bad = found.count { listed(it) }
+        return bad == found.size || bad >= 2 && found.all { listed(it) || isAvoided(it) }
+    }
+
+    /** Whether [found] only leads to a group that just left a request hanging, and no better server of [host] is known. */
+    fun allAvoided(host: String, found: List<InetAddress>) =
+        !hasGood(host) && found.any { (avoided[it.hostAddress!!] ?: 0L) > now() } && found.all { listed(it) || isAvoided(it) }
+
     /** Whether every server the lookups of [host] gave failed lately, by not connecting or by hanging. */
     fun nothingLeft(host: String): Boolean {
         val all = synchronized(named) { named[host]?.values?.toList() }

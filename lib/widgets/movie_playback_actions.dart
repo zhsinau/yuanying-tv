@@ -96,6 +96,7 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
       if(await _service.quark.workspaceAccount()!=account)return;
       if(!mounted || token.cancelled || generation!=_preferenceGeneration || context.read<Personalization>().activeId!=owner || _service.watch.isWatched(owner,widget.movie))return;
       setState((){_historyOwner=owner;_historyAccount=account;_historyResource=VerifiedMovieResource(fresh,qualification,media,userConfirmed:true);});
+      _checkWish();
     } catch(_) {/* A transient miss never deletes the saved preference. */}
     finally {session.lifetime.detach(token.cancel);token.cancel();}
   }
@@ -121,12 +122,14 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
     if (!mounted) return;
     _syncPulse();
     setState(() {});
+    if (_waiting) _checkWish();
   }
 
   @override
   void didUpdateWidget(MoviePlaybackActions old) {
     super.didUpdateWidget(old);
     if (old.movie.key != widget.movie.key) {
+      _dropWish();
       _session.removeListener(_updated);
       _service.leaveMovie(_session);
       _attach();
@@ -136,8 +139,68 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
     }
   }
 
-  Future<void> _play() => PlaybackPriority.shared.user(_play9016);
-  Future<void> _play9016() async {
+  /// Play was pressed before a source was ready: it starts by itself then.
+  final _wish = Stopwatch(), _found = Stopwatch();
+  Timer? _wishTick;
+  bool get _waiting => _wishTick != null;
+  void _startWish() {
+    if (_waiting) return;
+    searchTrace('moviePlayWish', {'sessionId': _session.id, 'state': _session.state.name});
+    _wish..reset()..start();
+    _found..stop()..reset();
+    _failure = null;
+    _wishTick = Timer.periodic(const Duration(seconds: 1), (_) => _checkWish());
+    setState(() {});
+  }
+
+  void _dropWish() {
+    _wishTick?.cancel();
+    _wishTick = null;
+  }
+
+  void _checkWish() {
+    if (!_waiting || !mounted) return;
+    final life = WidgetsBinding.instance.lifecycleState;
+    if (_playing || life != null && life != AppLifecycleState.resumed || ModalRoute.of(context)?.isCurrent == false) {
+      setState(_dropWish);
+      return;
+    }
+    if (_defaultResource != null) {
+      _found.start();
+      // Something better may be a moment away; nothing better is worth a long wait.
+      if (_historyResource != null || !_session.discovering || _session.state == MovieResourceState.ready ||
+          _found.elapsed >= const Duration(seconds: 3)) {
+        _dropWish();
+        unawaited(_play());
+        return;
+      }
+    } else if (!_session.discovering) {
+      _dropWish();
+    }
+    setState(() {});
+  }
+
+  Future<void> _play() => PlaybackPriority.shared.user(() async {
+    for (var moves = 0; moves < 4; moves++) {
+      final played = _defaultResource;
+      await _play9016(notice: moves == 0 ? null : '上一个文件放不了，已自动换成另一个来源');
+      if (!mounted || played == null || !_service.takeBroken()) return;
+      _historyResource = null;
+      _manualSelectedId = null;
+      final next = _session.moveOnFrom(played);
+      setState(() => _failure = next == null
+          ? '这个文件放不了（文件坏了，或这台设备不支持它的格式），暂时没有其他来源，可稍后再试'
+          : '这个文件放不了，正在换下一个来源…');
+      if (next == null) return;
+      // The page is only back a moment after the player has closed.
+      for (var i = 0; i < 50 && mounted && WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      if (!mounted) return;
+      setState(() => _failure = null);
+    }
+  });
+  Future<void> _play9016({String? notice}) async {
     var resource = _defaultResource;
     if (_playing || resource == null) return;
     searchTrace('playStartup', {
@@ -168,6 +231,8 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
         _session.refreshVerifiedMedia(resource, media);
       }
       if (!mounted || context.read<Personalization>().activeId!=owner || preferenceGeneration!=_preferenceGeneration) return;
+      _service.canSwitchBroken = _session.hasOther(resource);
+      _service.playerNotice = notice;
       await _service.play(resource.file,
           movie: widget.movie,
           profileId: owner,
@@ -222,6 +287,7 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
   CandidateDisplayPreset get _morePreset =>
       CandidateDisplayPreferences.load(_service.preferences, 'movie');
   Future<void> _more() async {
+    if (_waiting) setState(_dropWish);
     final preferSuspected = _session.defaultResource == null &&
         _session.candidatesForDisplay(_morePreset).isNotEmpty;
     final selection = Cancellation();
@@ -651,6 +717,7 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
     if (widget.detailPresentation)
       return _detail(state, resource, saved, owner);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (_waiting) Text(_wishText, style: const TextStyle(fontSize: 13)),
       if (saved?.continuing == true)
         Text(
             '继续观看 ${Duration(milliseconds: saved!.positionMs).toString().split('.').first}',
@@ -697,7 +764,7 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
                             ? '重试'
                             : '播放',
                 () {
-                  if (_playing) return;
+                  if (_playing || _waiting) return;
                   if (state == MovieResourceState.suspectedOnly) {
                     unawaited(_more());
                   } else if (state == MovieResourceState.noResource ||
@@ -706,6 +773,8 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
                     _session.retry();
                   } else if (resource != null) {
                     unawaited(_play());
+                  } else {
+                    _startWish();
                   }
                 },
                 null
@@ -759,6 +828,10 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
                     BoxDecoration(color: color, shape: BoxShape.circle))));
   }
 
+  String get _wishText => _defaultResource != null
+      ? '已找到，正在看有没有更好的，马上播放…'
+      : '正在寻找资源，找到后自动播放 · 已等 ${_wish.elapsed.inSeconds} 秒';
+
   Widget _detail(MovieResourceState state, VerifiedMovieResource? resource,
       MovieWatchState? saved, String owner) {
     final wants = context.watch<WatchlistStore?>();
@@ -770,17 +843,22 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
         if (mounted && _wantedFocus.hasFocus)
           (widget.primaryFocus ?? widget.libraryFocus)?.requestFocus();
       });
+    // Possible sources turn into playable ones while the search goes on. The
+    // button must not change under the finger; the list is the one beside it.
+    final onlyList = state == MovieResourceState.suspectedOnly && !_session.discovering;
     final label = _playing
         ? '正在启动…'
-        : state == MovieResourceState.suspectedOnly
+        : _waiting
+            ? '找到就播'
+        : onlyList
             ? '查看资源'
             : state == MovieResourceState.noResource ||
                     state == MovieResourceState.temporarilyUnavailable
                 ? '重试'
                 : '立即播放';
     void primary() {
-      if (_playing) return;
-      if (state == MovieResourceState.suspectedOnly) {
+      if (_playing || _waiting) return;
+      if (onlyList) {
         unawaited(_more());
       } else if (state == MovieResourceState.noResource ||
           state == MovieResourceState.temporarilyUnavailable) {
@@ -788,6 +866,8 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
         _session.retry();
       } else if (resource != null) {
         unawaited(_play());
+      } else {
+        _startWish();
       }
     }
 
@@ -864,9 +944,11 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
                 overflow: TextOverflow.ellipsis,
                 style:
                     const TextStyle(color: Colors.orangeAccent, fontSize: 12)),
-          if (resource == null)
+          if (_waiting || resource == null)
             Text(
-                state == MovieResourceState.searching
+                _waiting
+                    ? _wishText
+                    : state == MovieResourceState.searching || state == MovieResourceState.suspectedOnly && _session.discovering
                     ? '正在寻找资源…'
                     : state == MovieResourceState.noResource
                         ? '暂无可用资源'
@@ -935,6 +1017,7 @@ class _MoviePlaybackActionsState extends State<MoviePlaybackActions>
 
   @override
   void dispose() {
+    _dropWish();
     _preferenceGeneration++;_preferenceToken?.cancel();
     _session.removeListener(_updated);
     _service.leaveMovie(_session);

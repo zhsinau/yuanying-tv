@@ -45,6 +45,8 @@ public final class PlaybackIntegration {
             try {
                 switch(call.method) {
                     case "verifyMedia" -> com.nuvio.tv.ui.screens.player.LtvMediaVerifier.verify((Map<String,Object>)call.arguments,result);
+                    case "dolbyVision" -> new Thread(() -> { Boolean can=com.nuvio.tv.ui.screens.player.LtvDolbyVisionCompatibility.Companion.deviceSupport();
+                        activity.runOnUiThread(() -> result.success(can)); },"dolby-vision").start();
                     case "networkState" -> { long since=((Number)call.argument("since")).longValue(); Map<String,Object> row=new HashMap<>();
                         row.put("online",com.nuvio.tv.core.network.NetworkWatch.INSTANCE.getOnline());
                         row.put("disturbed",com.nuvio.tv.core.network.NetworkWatch.INSTANCE.disturbedSince(since)); result.success(row); }
@@ -100,6 +102,10 @@ public final class PlaybackIntegration {
                             Number duration=(Number)nuvio.get("durationMs");
                             intent.putExtra("ltv_file_duration_ms",duration==null?0:duration.longValue());
                             intent.putExtra("ltv_has_next",Boolean.TRUE.equals(call.argument("hasNext")));
+                            intent.putExtra("ltv_can_switch",Boolean.TRUE.equals(call.argument("canSwitch")));
+                            intent.putExtra("ltv_notice",(String)call.argument("notice"));
+                            intent.putExtra("ltv_work",(String)call.argument("work"));
+                            intent.putExtra("ltv_foreign",Boolean.TRUE.equals(call.argument("foreign")));
                         }
                         // setType resets data; restore both together.
                         intent.setDataAndType(parsed,"video/*");
@@ -175,6 +181,8 @@ public final class PlaybackIntegration {
                 result.put("uri",activeUri);
                 result.put("completed","playback_completion".equals(data.getStringExtra("end_by")));
                 result.put("next",data.getBooleanExtra("ltv_next",false));
+                result.put("broken",data.getBooleanExtra("ltv_broken",false));
+                result.put("brokenFormat",data.getStringExtra("ltv_broken_format"));
                 if(data.hasExtra("position") && data.hasExtra("duration")) {
                     // Official Just Player contract uses integer milliseconds.
                     if(data.getBooleanExtra("ltv_nuvio",false)) {

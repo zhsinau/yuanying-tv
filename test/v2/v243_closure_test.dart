@@ -37,6 +37,7 @@ class WorkspaceApi extends fixture.ArchiveApi {
  String jobName=''; int deleted=0; bool wrongParent=false;
  @override Future<Map<String,dynamic>> archiveApi(String path,Cancellation token,{Map<String,dynamic>? body,Map<String,String> params=const {}}) async {
   if(path=='file') {jobName='${body?['dir_path']}'.split('/').last; return {'data':{'fid':jobName=='YUANYING'?'root':'scope'}};}
+  if(path=='file/sort') return {'data':{'list':[for(final r in await listOwned(ShareFile(share:fixture.share,id:'',parentId:params['pdir_fid']!,name:'',size:0),token)) {'fid':r.id,'pdir_fid':r.parentId,'file_name':r.name,'dir':r.directory}]}};
   if(path=='file/delete') {expect(body?['filelist'],['scope']);deleted++;return {'code':0};}
   return super.archiveApi(path,token,body:body,params:params);
  }
@@ -174,11 +175,15 @@ void main() {
   await w.checked(movie,available:false);expect(w.nextDue(DateTime.now()),null);expect(w.nextDue(DateTime.now().add(const Duration(days:1,seconds:1)))?.key,movie.key);
   w.dispose();watch.dispose();
  });
- test('GC protects all non-idle and unowned artifacts', () {
+ test('GC protects unowned artifacts and saves in progress', () {
   final row={'createdByLauncher':true,'state':'IDLE','lastUsed':DateTime.now().subtract(const Duration(days:31)).toIso8601String()};
   expect(QuarkWorkspace.collectable(row,DateTime.now()),true);
-  for(final state in ['ACTIVE','SAVING','EXTRACTING','PLAYING','PENDING_SERVER_TASK','UNKNOWN']) expect(QuarkWorkspace.collectable({...row,'state':state},DateTime.now()),false);
+  for(final state in ['SAVING','EXTRACTING','UNKNOWN']) expect(QuarkWorkspace.collectable({...row,'state':state},DateTime.now()),false);
+  for(final state in ['ACTIVE','PENDING_SERVER_TASK']) expect(QuarkWorkspace.collectable({...row,'state':state,'lastUsed':DateTime.now().subtract(const Duration(days:29)).toIso8601String()},DateTime.now()),false);
   expect(QuarkWorkspace.collectable({...row,'createdByLauncher':false},DateTime.now()),false);
+  // Switched off while playing: after a month that is no playback any more.
+  expect(QuarkWorkspace.collectable({...row,'state':'PLAYING'},DateTime.now()),true);
+  expect(QuarkWorkspace.collectable({...row,'state':'PLAYING','lastUsed':DateTime.now().toIso8601String()},DateTime.now()),false);
  });
  test('TMDB trailer is official YouTube Trailer only and local language preferred', () {
   expect(TmdbMapper.trailerId({'videos':{'results':[{'site':'YouTube','type':'Trailer','official':true,'key':'abcdefghijk','iso_639_1':'en'},{'site':'YouTube','type':'Trailer','official':true,'key':'lmnopqrstuv','iso_639_1':'zh'}]}}),'lmnopqrstuv');
@@ -206,6 +211,21 @@ void main() {
   final registry=storage.data.values.firstWhere((r)=>r['jobs']!=null), row=(registry['jobs'] as Map)['scope'] as Map;
   row['state']='IDLE';row['lastUsed']=DateTime.now().subtract(const Duration(days:31)).toIso8601String();
   await workspace.collectOne(token);expect(api.deleted,1);expect(storage.data['bound-journal'],isEmpty);
+ });
+ test('GC: a folder deleted by hand, or one that fails, does not block the others', () async {
+  final api=WorkspaceApi(), storage=fixture.Memory(); final workspace=QuarkWorkspace(api,storage);
+  await workspace.createJob('movie',Cancellation());
+  final key=storage.data.keys.firstWhere((k)=>storage.data[k]!['jobs']!=null);
+  Map jobs()=>storage.data[key]!['jobs'] as Map;
+  final old=DateTime.now().subtract(const Duration(days:31)).toIso8601String();
+  final row={...jobs()['scope'] as Map,'state':'IDLE','lastUsed':old};
+  storage.data[key]!['jobs']={'removed':{...row,'fid':'removed','name':'job_1'},'user-file':{...row,'fid':'user-file','name':'job_2'},'scope':row};
+  await workspace.collectOne(Cancellation());
+  expect(jobs().keys,['user-file','scope']);expect(api.deleted,0);
+  await workspace.collectOne(Cancellation()); // name no longer matches: kept, tried again tomorrow
+  expect(jobs().keys,['user-file','scope']);expect(api.deleted,0);
+  await workspace.collectOne(Cancellation());
+  expect(jobs().keys,['user-file']);expect(api.deleted,1);
  });
  test('GC ownership mismatch never deletes even matching basename', () async {
   final api=WorkspaceApi(), storage=fixture.Memory(),token=Cancellation(); final workspace=QuarkWorkspace(api,storage);

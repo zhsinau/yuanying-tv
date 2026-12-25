@@ -33,6 +33,7 @@ class LtvBadServerGroupTest {
     @Volatile private var delay = 280L
     @Volatile private var renewed: List<InetAddress>? = null
     private val renewals = AtomicInteger()
+    private val asked = ConcurrentHashMap<Long, AtomicInteger>()
     private lateinit var uri: Uri
 
     /** Addresses 203.x never answer; the others lead to the local server after a cross-border round trip. */
@@ -93,6 +94,8 @@ class LtvBadServerGroupTest {
             var range = ""; var line = input.readLine() ?: return
             while (line.isNotEmpty()) { if (line.startsWith("Range:", true)) range = line; line = input.readLine() ?: return }
             val (from, to) = Regex("(\\d+)-(\\d+)").find(range)!!.destructured.let { (a, b) -> a.toLong() to b.toLong() }
+            // The rest of a piece asked for directly is no download of that piece.
+            if (from % chunk == 0L) asked.computeIfAbsent(from / chunk) { AtomicInteger() }.incrementAndGet()
             Thread.sleep(60)
             out.write("HTTP/1.1 206 Partial Content\r\nContent-Length: ${to - from + 1}\r\nContent-Range: bytes $from-$to/$total\r\n\r\n".toByteArray())
             out.write(ByteArray((to - from + 1).toInt()) { ((from + it) % 127).toByte() }); out.flush()
@@ -147,6 +150,24 @@ class LtvBadServerGroupTest {
         println("START longest wait $longest s, tries on the bad group ${badTries()}, renewals ${renewals.get()}")
         assertTrue("waited $longest s", longest < 10)
         assertTrue(renewals.get() >= 1)
+    }
+    @Test fun aFileReadAtTwoPlacesDownloadsEachPieceOnce() {
+        val total = 24
+        // Sound and picture of one moment lie 30 pieces apart; the extractor takes half a piece here, half a piece there.
+        val ds = source()
+        pool.submit(Callable {
+            val bytes = ByteArray(8192)
+            for (step in 0 until total) for (place in listOf(0L, 30L)) {
+                ds.open(DataSpec.Builder().setUri(uri).setPosition(place * chunk + step * chunk / 2).build())
+                var left = (chunk / 2).toInt()
+                while (left > 0) left -= ds.read(bytes, 0, minOf(left, bytes.size))
+                ds.close()
+            }
+        }).get(60, TimeUnit.SECONDS)
+        val again = asked.filterKeys { it in 0L..12L || it in 30L..42L }.values.sumOf { it.get() - 1 }
+        println("TWO PLACES requests ${asked.values.sumOf { it.get() }}, repeated $again")
+        // About 190 when only one place is kept; a few to two dozen, by timing, when both are.
+        assertTrue("repeated $again", again <= 40)
     }
     @Test fun aSlowNetworkStillConnects() {
         delay = 4_000

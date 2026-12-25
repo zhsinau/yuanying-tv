@@ -68,6 +68,19 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Set by the page right before [play]: the player offers a next episode.
   bool hasNextEpisode = false;
+  /// For the next playback only: another copy can take over from a broken file,
+  /// and a line the player shows when it opens.
+  bool canSwitchBroken = false;
+  String? playerNotice;
+  bool _broken = false;
+  /// What this device cannot play in the last broken file; null when the file is damaged.
+  String? brokenFormat;
+  /// Whether the last playback ended because its file is broken, once.
+  bool takeBroken() {
+    final broken = _broken;
+    _broken = false;
+    return broken;
+  }
   PlaybackEnd? _playbackEnd;
   /// How the last playback ended, once; null when it was left early or failed.
   PlaybackEnd? takePlaybackEnd() {
@@ -99,6 +112,14 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
       !serialTransfers.values.any((batch)=>batch.running) &&
       _resolving == null &&
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  Future<void>? _cleanup;
+  /// A save the viewer waits for goes before the cleanup, which would refuse it.
+  Future<void> stopCleanup() async {
+    final running = _cleanup;
+    if (running == null) return;
+    _watchProbe?.cancel();
+    try { await running; } catch (_) {}
+  }
   Future<void> _checkOneWanted() async {
     if (!_backgroundIdle ||
         _watchProbe != null ||
@@ -111,10 +132,11 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
       final limit = Timer(const Duration(seconds: 8), cleanup.cancel);
       try {
         if (await quark.loggedIn())
-          await SerialArchiveAttempts.withLocalMaintenance(()=>QuarkWorkspace(quark, discoveryStorage).collectOne(cleanup));
+          await (_cleanup = SerialArchiveAttempts.withLocalMaintenance(()=>QuarkWorkspace(quark, discoveryStorage).collectOne(cleanup)));
       } catch (_) {
       } finally {
         limit.cancel();
+        _cleanup = null;
         if (identical(_watchProbe, cleanup)) _watchProbe = null;
       }
       return;
@@ -440,6 +462,11 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
     return _proxy = LocalRangeProxy(root, log: _playbackLog);
   }
 
+  /// Made without any Chinese-speaking place. Unknown is not foreign.
+  @visibleForTesting
+  static bool foreignWork(List<String> countries) => countries.isNotEmpty &&
+      !countries.any(RegExp('中国|大陆|香港|台湾|澳门|china|hong ?kong|taiwan|macau|^(cn|hk|tw|mo)\$', caseSensitive: false).hasMatch);
+
   Future<void> play(ShareFile file,{ContentItem? movie,String? profileId,
       ResolvedMedia? preparedMedia,SerialProgressContext? serialProgress}) =>
     PlaybackPriority.shared.user(()=>_playWithPriority(file,movie:movie,profileId:profileId,
@@ -452,6 +479,10 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
     _playbackEnd = null;
     final hasNext = hasNextEpisode && serialProgress != null;
     hasNextEpisode = false;
+    final canSwitch = canSwitchBroken, notice = playerNotice;
+    canSwitchBroken = false;
+    playerNotice = null;
+    _broken = false;
     final serialRevision = serialProgress == null ? null : watch.serialRevision(serialProgress);
     final continueItem=serialProgress?.item ?? movie;
     final continueProfile=serialProgress?.profile ?? profileId;
@@ -563,13 +594,19 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
         'position': resumeMs,
         'playerPackage': playerPackage,
         'hasNext': hasNext,
+        'canSwitch': canSwitch,
+        if (notice != null) 'notice': notice,
+        if (continueItem != null) 'work': continueItem.key,
+        'foreign': continueItem != null && foreignWork(continueItem.countries),
         if (_nuvioBuild && _nuvioMedia != null) 'nuvio': {..._nuvioSnapshot(_nuvioMedia!), 'durationMs': (file.duration * 1000).round()},
       });
       // Returned URI must map to the captured session/profile, never current UI.
       final completed = result?['uri'] == url.toString() &&
           result?['completed'] == true;
       if (completed) _playbackEnd = PlaybackEnd.of(result!);
-      final failure = !completed && _proxy?.current?.id == id
+      _broken = result?['uri'] == url.toString() && result?['broken'] == true;
+      brokenFormat = _broken ? result!['brokenFormat'] as String? : null;
+      final failure = _broken ? 'MEDIA_BROKEN' : !completed && _proxy?.current?.id == id
           ? _proxy?.current?.failureKind : null;
       _playbackLog?.record('player_return', {
         'session': id,

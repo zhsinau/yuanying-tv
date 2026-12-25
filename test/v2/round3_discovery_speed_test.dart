@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flauncher/models/content_item.dart';
 import 'package:flauncher/playback/dead_share_registry.dart';
 import 'package:flauncher/playback/episode_binding.dart';
 import 'package:flauncher/playback/movie_watch_state.dart';
@@ -123,6 +124,41 @@ class ManyApi extends Api {
   }
 }
 
+/// The full title finds only links that are gone; the plain name finds a live one.
+class SeasonIndex implements SearchProvider {
+  final asked = <String>[];
+  @override
+  String get id => 'season';
+  @override
+  Future<List<SearchResource>> search(SearchQuery q, {Cancellation? cancellation}) async {
+    asked.add(q.keyword);
+    return [
+      if (q.keyword.contains('第二季'))
+        for (var i = 0; i < 5; i++)
+          res(ShareCandidate(shareId: 'front-$i', name: '嫁金钗 第二季 4K'), id)
+      else
+        res(const ShareCandidate(shareId: 'series', name: '嫁金钗 1-3季'), id),
+    ];
+  }
+}
+
+class SeasonApi extends Api {
+  final bool gone;
+  SeasonApi(this.gone);
+  @override
+  Future<SerialDirectoryListing> listSerialDirectory(
+      ShareCandidate s, String parent, String path, Cancellation t,
+      {int maxPages = 4}) async {
+    reads.add(s.shareId);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    if (gone && s.shareId.startsWith('front-')) throw const PlaybackFailure('SHARE_NOT_FOUND');
+    return SerialDirectoryListing([
+      ShareFile(share: s, id: '${s.shareId}-e1', parentId: parent, name: 'S02E01.mkv',
+          path: '$path/S02E01.mkv', size: 8000000000, videoWidth: 3840, duration: 2700),
+    ]);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -184,6 +220,28 @@ void main() {
     smart.detachView(owner);
     c.dispose();
   });
+
+  for (final gone in [true, false]) {
+    test(gone ? 'only dead links under the full title: the plain name is searched too'
+        : 'live links under the full title: no second search', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final api = SeasonApi(gone), memory = f.Memory(), index = SeasonIndex();
+      await memory.write('${QuarkWorkspace.registryKey}:fixture-account', {'rootFid': 'root', 'jobs': {}});
+      final c = Controller(prefs, MovieWatchStateStore(prefs), api, memory, [index]);
+      final smart = SmartPreparationService(c,
+          ContentItem(id: 'tmdb:tv:77', isTv: true, title: '嫁金钗  第二季', originalTitle: '', overview: '', date: '2026-01-01'),
+          EpisodeBindingStore(prefs));
+      final owner = Object();
+      smart.attachView(owner);
+      await smart.discover(owner: owner);
+      expect(index.asked, ['嫁金钗 第二季', if (gone) '嫁金钗'], reason: 'and one space only');
+      expect(api.reads.contains('series'), gone);
+      expect(smart.choices.keys, ['2:1']);
+      smart.detachView(owner);
+      c.dispose();
+    });
+  }
 
   test('episode list opens once two DV shares agree; the slow source keeps going', () async {
     SharedPreferences.setMockInitialValues({});

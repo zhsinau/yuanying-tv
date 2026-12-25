@@ -27,7 +27,10 @@ class Qualification {
   bool get confirmed => confidence == 'CONFIRMED';
   bool get hq => confirmed && (tier == 'HQ-A' || tier == 'HQ-B');
   bool get dv => tags.any((t) => RegExp(r'^(DV|DOVI|DOLBY[ ._-]*VISION)$', caseSensitive: false).hasMatch(t));
-  int get preferenceFit => QualityPreference.fit(height: resolution ?? 0, mbps: bitrate ?? 0, dv: dv);
+  /// Dolby Vision without a picture other devices can show. A disc copy always
+  /// has one.
+  bool get dvOnly => dv && !tags.any((t) => RegExp(r'HDR|HLG|blu[ ._-]?ray|remux', caseSensitive: false).hasMatch(t));
+  int get preferenceFit => QualityPreference.fit(height: resolution ?? 0, mbps: bitrate ?? 0, dv: dv, dvOnly: dvOnly);
   // In a 1080p mode the search may stop at the best-fitting 1080p file.
   bool get goodEnough => QualityPreference.fhd
       ? confirmed && preferenceFit == 6

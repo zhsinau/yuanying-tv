@@ -52,7 +52,17 @@ class _MetadataSearchPageState extends State<MetadataSearchPage> with WidgetsBin
     _controller.addListener(_changed);_shownItems=_controller.items;_shownSuggestions=_controller.suggestions;
     if(widget.controller==null)unawaited(context.read<LocalMetadataIndex>().initialize().then((_){if(mounted)_controller.refreshLocal();}));
   }
-  void _changed(){if(!mounted)return;setState((){
+  /// A suggestion was chosen: its first poster is what OK should act on next.
+  bool _toResults=false;
+  void _changed(){if(!mounted)return;
+    if(_toResults&&_controller.state!=MetadataSearchState.searching){
+      _toResults=false;
+      // Not when the viewer has moved on in the meantime.
+      if(_controller.items.isNotEmpty)WidgetsBinding.instance.addPostFrameCallback((_){
+        if(mounted&&_submit.hasFocus)_grid.currentState?.focusFirst();
+      });
+    }
+    setState((){
     if(_shownQuery!=_controller.query){_hold=false;_shownQuery=_controller.query;}
     if(!_hold){_shownItems=List.of(_controller.items);_shownSuggestions=List.of(_controller.suggestions);}
     else if(_controller.items.length>_shownItems.length && _shownItems.asMap().entries.every((e)=>_controller.items[e.key].key==e.value.key)){
@@ -60,6 +70,7 @@ class _MetadataSearchPageState extends State<MetadataSearchPage> with WidgetsBin
     }
   });}
   void _edit(String value,{bool submit=false}){
+    if(!submit)_toResults=false;
     _hold=false;_text.text=value;_text.selection=TextSelection.collapsed(offset:value.length);
     _controller.setQuery(value,immediate:submit);_changed();
   }
@@ -102,7 +113,7 @@ class _MetadataSearchPageState extends State<MetadataSearchPage> with WidgetsBin
   }
   Future<void> _select(SearchSuggestion suggestion) async {
     if(suggestion.item!=null){await _open(suggestion.item!);return;}
-    _edit(suggestion.title,submit:true);_hold=false;
+    _toResults=true;_edit(suggestion.title,submit:true);_hold=false;
     if(_system)_hideSystem();if(mounted)setState(()=>_keyboard=false);
     _submit.requestFocus();
   }
@@ -123,6 +134,7 @@ class _MetadataSearchPageState extends State<MetadataSearchPage> with WidgetsBin
     onFocused:(i)=>_lastKey=i,onEdit:_edit,
     onClose:(){setState(()=>_keyboard=false);_input.requestFocus();},
     onUp:_keyboardToggle.requestFocus,onDown:_submit.requestFocus,onRight:_focusSuggestions);
+  String _kind(ContentItem i)=>i.contentType=='variety'?'综艺':i.isTv?'电视剧':'电影';
   String get _status=>switch(_controller.state){
     MetadataSearchState.empty=>'输入片名、拼音或首字母',MetadataSearchState.searching=>'正在查询影视资料…',MetadataSearchState.results=>'${_controller.items.length} 个作品',
     MetadataSearchState.zeroResult=>'暂未找到匹配作品，可换用中文片名或原名',MetadataSearchState.authRequired=>'请在设置中配置 TMDB',
@@ -181,7 +193,7 @@ class _MetadataSearchPageState extends State<MetadataSearchPage> with WidgetsBin
                           child: Align(
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                  '${suggestion.title}${suggestion.item == null ? '' : ' · ${suggestion.item!.year}'}',
+                                  '${suggestion.title}${suggestion.item == null ? '' : ' · ${suggestion.item!.year}${_controller.type == 'all' ? ' · ${_kind(suggestion.item!)}' : ''}'}',
                                   style: UiStyle.searchMain,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis))))))
@@ -435,7 +447,7 @@ class _MetadataSearchPageState extends State<MetadataSearchPage> with WidgetsBin
                                                       _controller.loadingMore,
                                                   emptyMessage: _status,
                                                   subtitle: (i) =>
-                                                      '${i.year} · ${i.isTv ? '剧集/节目' : '电影'}',
+                                                      '${i.year} · ${_kind(i)}',
                                                   sceneId: 'metadata-search',
                                                   onRetry: () async {
                                                     _hold = false;

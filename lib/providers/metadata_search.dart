@@ -36,7 +36,7 @@ MetadataPage mapMetadataSearch(Map<String,dynamic> data,String type,int page) {
   for(final row in entries) {
     var item=TmdbMapper.fromJson(Map<String,dynamic>.from(row),isTv:type=='tv'||type=='variety');
     if(item.title.trim().isEmpty)continue;
-    if(type=='variety' && ((row['genre_ids'] as List? ?? []).any((g)=>[10764,10767].contains(g)))) {
+    if((type=='variety'||type=='all'&&item.isTv) && ((row['genre_ids'] as List? ?? []).any((g)=>[10764,10767].contains(g)))) {
       item=ContentItem.fromJson({...item.toJson(),'type':'variety','genres':{...item.genres,'综艺'}.toList()});
     }
     items.add(item);
@@ -178,7 +178,7 @@ class MetadataSearchController extends ChangeNotifier {
   MetadataSearchController({required this.lookup,required this.provider,required this.preferences,required this.local,this.type='movie'});
   bool get enabled=>preferences.getBool('metadata.suggestion.enabled')??true;
   void _notify(){if(!_disposed)notifyListeners();}
-  String _key(String q,int p)=>'metadata.search.v3:${jsonEncode([type,q.toLowerCase(),p])}';
+  String _key(String q,int p)=>'metadata.search.v3:${jsonEncode([type=='all'?'all+variety':type,q.toLowerCase(),p])}';
   bool current(int rev)=>!_disposed&&rev==_revision;
   void setQuery(String value,{bool immediate=false}) {
     value=value.trimLeft();if(value==query&&!immediate)return;

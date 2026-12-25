@@ -87,6 +87,9 @@ internal class ParallelRangeDataSource(
         // Covers one look-up of the link: connect (6 s per address) plus the first bytes (15 s).
         private const val LOOKUP_WAIT_CAP_MS = 30_000L
         private const val LOOKUP_POLL_MS = 100L
+        /** Later pieces that are ready while the first is missing, and how many beyond it may still start. */
+        private const val STARVED_READY = 8
+        private const val STARVED_NEXT = 2L
         // Earned prefetch: sequential bytes an open must serve before
         // lookahead prefetch is granted.
         private const val EARNED_PREFETCH_BYTES = 1L * 1024L * 1024L
@@ -415,6 +418,7 @@ internal class ParallelRangeDataSource(
             // cursor restores it immediately after; the 2 s touch guard covers
             // that window.
             @Volatile var lastReadChunkIndex: Long = -1L
+            val twoPlaces = LtvTwoPlaces()
 
             fun noteRead(chunkIndex: Long) {
                 frontierRecovery.observe(chunkIndex)
@@ -1068,6 +1072,7 @@ internal class ParallelRangeDataSource(
         session = attachedSession
         if (pipeline != null) {
             synchronized(attachedSession.pipelineLock) {
+                attachedSession.twoPlaces.opened(position / chunkSize, attachedSession.lastReadChunkIndex)
                 attachedSession.pipelineOwner = this; attachedSession.diagnostics = diagnostics
                 diagnostics?.attachPipeline(this)
                 attachedSession.lastPipelineDiagnostic = Long.MIN_VALUE
@@ -1667,7 +1672,12 @@ internal class ParallelRangeDataSource(
             val slots = (budget / chunkSize).coerceAtMost(effectivePrefetchDepth.toLong()).toInt()
             val parallel = if (background) bounds.parallelism().coerceIn(1, parallelConnections) else 1
             // Cancel stale Seek work; leases keep retired memory charged until the final copy ends.
-            val stale = s.futures.keys.filter { it < front || it > (if (background) front + minOf(last - front, effectivePrefetchDepth - 1L) else front) }
+            // A file whose sound lies far from its picture is read at two places in turn: both stay, each with half.
+            val other = if (background) s.twoPlaces.other(front) else -1L
+            val share = if (other < 0) horizon else (minOf(horizon, slots) / 2).coerceAtLeast(1)
+            val otherEnd = minOf(last, other + share - 1L)
+            val keepUntil = if (!background) front else front + minOf(last - front, (if (other < 0) effectivePrefetchDepth else share) - 1L)
+            val stale = s.futures.keys.filter { (it < front || it > keepUntil) && (other < 0 || it !in other..otherEnd) }
             // A jump opens many connections at once and may meet bad servers: a few that deliver now are kept for it.
             // They hold their request slots until done, so most slots stay free for the new position.
             val kept = if (!background || bounds.reclaimForPressure()) emptySet() else stale.mapNotNull { s.futures[it] }.filterNot { it.isDone }
@@ -1685,8 +1695,27 @@ internal class ParallelRangeDataSource(
                 }
             }
             run {
-                var ci = front
-                while (ci <= end && s.runningChunks.size < parallel && s.reservations.size < slots) {
+                // The other place goes after the first half of this one, which playback reads now.
+                val wanted = if (other < 0) (front..end).iterator() else {
+                    val here = (front..minOf(end, front + share - 1L)).toList(); val there = (other..otherEnd).filter { it !in here }
+                    (here.take(share / 2) + there.take(share / 2) + here.drop(share / 2) + there.drop(share / 2)).iterator()
+                }
+                // Playback waits for the first piece while many later ones are ready: more of those would
+                // only take its share of the line. They go on once it has arrived.
+                fun ready(ci: Long) = s.futures[ci]?.let { it.isDone && !it.isCompletedExceptionally && !it.isCancelled } == true
+                val starved = !ready(front) && (front + 1..end).count(::ready) >= STARVED_READY
+                val urgent = bounds.urgentChunks().coerceAtLeast(1)
+                // Counts what is still missing, not what has arrived: a slow first piece must not leave the line idle.
+                fun until(from: Long, to: Long): Long {
+                    var missing = 0
+                    return (from..to).firstOrNull { !ready(it) && ++missing > urgent } ?: to + 1L
+                }
+                val hereUntil = until(front, end)
+                val thereUntil = if (other < 0) 0L else until(other, otherEnd)
+                while (wanted.hasNext() && s.runningChunks.size < parallel && s.reservations.size < slots) {
+                    val ci = wanted.next()
+                    if (starved && ci > front + STARVED_NEXT) break
+                    if (ci >= (if (ci in front..end) hereUntil else thereUntil)) continue
                     // Do not cancel useful work; only defer admission beyond the nearest missing data.
                     if (ci > front + 1 && diagnostics?.connectionGate?.yielding() == true) break
                     val f = s.futures.computeIfAbsent(ci) {
@@ -1703,7 +1732,6 @@ internal class ParallelRangeDataSource(
                             "reservedBytes" to s.reservations.size.toLong() * chunkSize, "budgetBytes" to budget))
                         launchChunk(s, ci, f)
                     }
-                    ci++
                 }
             }
             bounds.onReservedBytes(s.reservations.size.toLong() * chunkSize)

@@ -37,3 +37,29 @@ class _ProgressState extends State<PreparationProgressView> {
     ]);
   }
 }
+
+/// A status line that counts the seconds while something is being waited for,
+/// so a step that takes a minute does not look stuck.
+class WaitedText extends StatefulWidget {
+  final String text;
+  final DateTime? since;
+  final TextStyle style;
+  const WaitedText(this.text, {super.key, this.since, required this.style});
+  @override State<WaitedText> createState() => _WaitedTextState();
+}
+class _WaitedTextState extends State<WaitedText> {
+  Timer? _timer;
+  void _sync() {
+    if (widget.since == null) { _timer?.cancel(); _timer = null; }
+    else _timer ??= Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() {}); });
+  }
+  @override void initState() { super.initState(); _sync(); }
+  @override void didUpdateWidget(WaitedText old) { super.didUpdateWidget(old); _sync(); }
+  @override void dispose() { _timer?.cancel(); super.dispose(); }
+  @override Widget build(BuildContext context) {
+    final since = widget.since;
+    final waited = since == null ? 0 : DateTime.now().difference(since).inSeconds;
+    return Text(waited < 3 ? widget.text : '${widget.text} · 已等 $waited 秒',
+        maxLines: 1, overflow: TextOverflow.ellipsis, style: widget.style);
+  }
+}

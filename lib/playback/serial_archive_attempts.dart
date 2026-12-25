@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../models/content_item.dart';
 import 'archive_rescue.dart';
 import 'discovery_storage.dart';
@@ -18,6 +19,12 @@ class SerialArchiveAttempts {
   static bool _busy = false;
   static bool _localMaintenance = false;
   static int _batches = 0;
+  /// Attempts that sent something since the app started. A request of these that
+  /// stayed without an answer is never sent again; one of an earlier run was cut
+  /// off with the app (TV switched off), and nobody is waiting for it any more.
+  static final Set<String> begunHere = {};
+  @visibleForTesting
+  static void restartForTest() => begunHere.clear();
   static void beginBatch() {
     if (_localMaintenance) throw const PlaybackFailure('ARCHIVE_BUSY');
     _batches++;
@@ -51,6 +58,8 @@ class SerialArchiveAttempts {
         !(previous.startsWith('serial-archive:v2:$account:') || previous.startsWith('serial-video-save:v1:$account:')))
       throw const PlaybackFailure('ARCHIVE_ATTEMPT_RECORD_MISSING');
     final record = await storage.readCritical(previous);
+    // Emptied (not missing): its saved file was deleted since, nothing is open.
+    if (record != null && record.isEmpty) return storage.write(guardKey, <String,dynamic>{});
     if (record == null || record['account'] != account)
       throw const PlaybackFailure('ARCHIVE_ATTEMPT_RECORD_MISSING');
     Map journal = record;
@@ -60,6 +69,7 @@ class SerialArchiveAttempts {
         throw const PlaybackFailure('ARCHIVE_ATTEMPT_RECORD_MISSING');
       final entry = attempts.last as Map;
       final stored = await storage.readCritical(entry['journal']);
+      if (stored != null && stored.isEmpty) return storage.write(guardKey, <String,dynamic>{});
       if (stored == null || stored['account'] != account || stored['archiveFid'] != record['archiveFid'] ||
           stored['parentFid'] != record['parentFid'] || stored['attemptId'] != entry['id'])
         throw const PlaybackFailure('ARCHIVE_IDENTITY_CONFLICT');
@@ -72,6 +82,11 @@ class SerialArchiveAttempts {
           job['journalKey'] != journal['attemptJournalKey'] || job['movieKey'] != journal['movieKey'])
         throw const PlaybackFailure('ARCHIVE_SCOPE_CONFLICT');
     } else if (journal['scopeCreateIntent'] != true) {
+      // Switched off between taking the gate and the first request: nothing was
+      // sent, and it must not hold back every later save.
+      if (!unknown(journal) && !const ['saveTask', 'savedFid', 'unarchiveTask'].any(journal.containsKey)) {
+        return storage.write(guardKey, <String,dynamic>{});
+      }
       throw const PlaybackFailure('ARCHIVE_SCOPE_EVIDENCE_MISSING');
     }
     await storage.write('$guardKey:held:$previous', {
@@ -115,6 +130,18 @@ class SerialArchiveAttempts {
       ledger.addAll({'schema': 2, 'account': account, 'shareId': archive.share.shareId,
         'archiveFid': archive.id, 'parentFid': archive.parentId, 'movieKey': target.key});
       final attempts = List<dynamic>.from(ledger['attempts'] ?? []);
+      // An emptied (not missing) journal: its result was deleted from the drive,
+      // by the cleanup or by hand, and the archive may be unpacked again.
+      while (attempts.isNotEmpty && attempts.last is Map &&
+          (await storage.readCritical('${(attempts.last as Map)['journal']}'))?.isEmpty == true) {
+        attempts.removeLast();
+        ledger.remove('retryUsed');
+        if (guard['pausedBy'] == key) {
+          // That save was cut off while it held the gate, and is gone with it.
+          await releaseGuard();
+          guard..remove('pausedBy')..remove('attemptId')..remove('state');
+        }
+      }
       if (attempts.isEmpty) {
         if (guard['pausedBy'] == key ||
             (registry['jobs'] as Map? ?? {}).values.whereType<Map>().any((job) =>
@@ -143,8 +170,27 @@ class SerialArchiveAttempts {
           await storage.write(key, ledger);
         }
       }
+      /// Lets an attempt the app was switched off in the middle of go on, in the
+      /// same folder of its own: at worst that folder holds one copy too many.
+      Future<void> resumeInterrupted(Map attempt) async {
+        final dataKey = attempt['journal'] as String;
+        if (attempt['id'] == 'legacy' || attempt['quarantined'] == true || begunHere.contains(dataKey)) return;
+        final journal = await storage.readCritical(dataKey);
+        if (journal == null || !unknown(journal) || journal['account'] != account ||
+            journal['attemptId'] != attempt['id'] || journal['recoveryType'] != null) return;
+        await ScopeCreation(quark, _StrictStorage(storage)).resumeInterrupted(dataKey, journal, token);
+        for (final stage in ['save', 'unarchive']) {
+          if (journal['${stage}Submitted'] != true || journal['${stage}Task'] != null ||
+              await storage.readCritical('$dataKey:receipt:$stage') != null) continue;
+          journal['${stage}Submitted'] = false;
+          journal['${stage}State'] = 'CUT_OFF_WITH_APP';
+          await storage.write(dataKey, journal);
+          searchTrace('archiveResumed', {'attemptId': attempt['id'], 'request': stage});
+        }
+      }
       Future<List<ShareFile>> run(Map attempt, bool readOnly) async {
         final dataKey = attempt['journal'] as String;
+        if (!readOnly) begunHere.add(dataKey);
         final journal = await storage.readCritical(dataKey);
         if (journal == null || journal.isEmpty)
           throw const PlaybackFailure('ARCHIVE_ATTEMPT_RECORD_MISSING');
@@ -233,7 +279,14 @@ class SerialArchiveAttempts {
         try {
           return await ArchiveRescue(quark, view).rescue(target, archive, token,
             manualSelection: true, serialSelection: true, recoveryOnly: readOnly);
-        } catch (_) {
+        } catch (e) {
+          if (!recoveryOnly && e is PlaybackFailure && e.kind == 'ARCHIVE_SAVED_GONE' && journal['scopeFid'] is String) {
+            // Its record is emptied, so the next attempt saves the archive again.
+            await QuarkWorkspace(quark, storage).releaseGone(journal['scopeFid']);
+            await storage.write(dataKey, {});
+            await releaseGuard();
+            rethrow;
+          }
           if (!readOnly) {
             final latest = await storage.readCritical(dataKey);
             if (latest != null && unknown(latest)) {
@@ -254,6 +307,11 @@ class SerialArchiveAttempts {
 
       if (attempts.isNotEmpty) {
         final current = Map<String, dynamic>.from(attempts.last);
+        if (safeBatch && !recoveryOnly) {
+          final scope = (await storage.readCritical(current['journal']))?['scopeFid'];
+          if (scope is String) await QuarkWorkspace(quark, _StrictStorage(storage)).renew(scope);
+          await resumeInterrupted(current);
+        }
         try {
           final files = await run(current, true);
           await releaseGuard();

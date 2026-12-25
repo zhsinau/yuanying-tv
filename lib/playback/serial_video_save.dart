@@ -52,6 +52,10 @@ class SerialVideoSave {
         await storage.write(key, journal);
         await storage.write(guardKey,
             {'pausedBy': key, 'state': 'IN_FLIGHT', 'allowIndependent': false});
+        // See [SerialArchiveAttempts.begunHere].
+        final cutOff = safeBatch && !SerialArchiveAttempts.begunHere.contains(key);
+        SerialArchiveAttempts.begunHere.add(key);
+        if (cutOff) await ScopeCreation(quark, storage).resumeInterrupted(key, journal, token);
         final scope = journal['scopeFid'] as String? ??
             await ScopeCreation(quark, storage).create(key, journal, token);
         if (await quark.workspaceAccount() != account)
@@ -66,11 +70,15 @@ class SerialVideoSave {
             !QuarkWorkspace.registeredRoot(registry??{},target.key,registered['rootFid']) ||
             registered['createdByLauncher'] != true)
           throw const PlaybackFailure('ARCHIVE_SCOPE_CONFLICT');
+        if (cutOff) await QuarkWorkspace(quark, storage).renew(scope);
         if (journal['savedFid'] == null) {
           String? task = journal['saveTask'] as String?;
           if (task == null) {
             final receipt = await storage.readCritical('$key:receipt:save');
-            if (receipt != null) {
+            // The receipt of an earlier save whose folder was deleted since.
+            final old = receipt?['scopeFid'];
+            final stale = old != scope && ((registry?['jobs'] as Map?)?[old] as Map?)?['journalKey'] != key;
+            if (receipt != null && !stale) {
               if (receipt['account'] != account ||
                   receipt['scopeFid'] != scope ||
                   receipt['sourceIdentity'] != source.identity.id ||
@@ -81,7 +89,17 @@ class SerialVideoSave {
               await storage.write(key, journal);
             }
           }
-          if (task == null) {
+          if (task == null && cutOff && journal['saveSubmitted'] == true) {
+            // Nothing else ever writes to this folder: the file is in it, or
+            // the save never arrived.
+            final there = (await quark.listOwned(
+                ShareFile(share: source.share, id: scope, parentId: scope, name: '', size: 0, accountOwned: true),
+                token)).where((f) => f.parentId == scope && f.isVideo && f.size == source.size).toList();
+            if (there.length == 1) journal['savedFid'] = there.single.id;
+            journal['saveSubmitted'] = false;
+            await storage.write(key, journal);
+          }
+          if (task == null && journal['savedFid'] == null) {
             if (journal['saveSubmitted'] == true)
               throw const PlaybackFailure('ARCHIVE_SUBMISSION_UNCERTAIN');
             final access = await quark.archiveShareAccess(source, token);
@@ -132,6 +150,7 @@ class SerialVideoSave {
               rethrow;
             }
           }
+          if (task != null) {
           final data =
               await ArchiveRescue(quark, storage).waitKnownTask(task, token);
           final saved = data['save_as'];
@@ -144,6 +163,7 @@ class SerialVideoSave {
             throw const PlaybackFailure('ARCHIVE_SAVE_AMBIGUOUS');
           journal['savedFid'] = ids.single;
           await storage.write(key, journal);
+          }
         }
         final rows = await quark.listOwned(
             ShareFile(

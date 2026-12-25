@@ -40,7 +40,117 @@ class FakeFeed implements ContentFeedApi {
   Future<ContentItem> detail(ContentItem item) async => item;
 }
 
+class DatedFeed implements ContentFeedApi {
+  String day = 'a';
+  int last = 9;
+  final asked = <int>[];
+  @override
+  String get provider => 'dated';
+  @override
+  Future<FeedPage> fetch(FeedRequest request, int page) async {
+    asked.add(page);
+    // Page 1 of day b has one new title; the rest moved down by one.
+    final from = (page - 1) * 4 - (day == 'b' ? 1 : 0);
+    return FeedPage([
+      for (var i = from; i < from + 4; i++) item(i < 0 ? 'new' : 't$i')
+    ], page < last);
+  }
+
+  @override
+  Future<ContentItem> detail(ContentItem item) async => item;
+}
+
 void main() {
+  group('A new day keeps the long list', () {
+    late DatedFeed api;
+    late MemoryFeedStorage storage;
+    late DateTime now;
+    ContentFeed open() => ContentFeed(api,
+        storage: storage, clock: () => now, brisbaneDaily: true, keepTail: true);
+    List<String> ids(ContentFeed feed) => feed.items.map((e) => e.id).toList();
+    setUp(() async {
+      api = DatedFeed();
+      storage = MemoryFeedStorage();
+      now = DateTime.utc(2026, 12, 24, 1);
+      final feed = open();
+      await feed.refresh();
+      for (var i = 0; i < 3; i++) await feed.loadMore();
+      expect(feed.items.length, 16);
+      expect(feed.freshCount, 16);
+      feed.dispose();
+      now = DateTime.utc(2026, 12, 25, 1);
+      api
+        ..day = 'b'
+        ..asked.clear();
+    });
+
+    test('new titles come first and nothing below them is lost', () async {
+      final feed = open();
+      final lengths = <int>[];
+      feed.addListener(() => lengths.add(feed.items.length));
+      await feed.refresh();
+      expect(ids(feed), ['new', for (var i = 0; i < 15; i++) 't$i']);
+      expect(lengths.skip(1), everyElement(16));
+      expect(feed.freshCount, 4);
+      // The end of the wall goes on where yesterday stopped.
+      await feed.loadMore();
+      expect(api.asked, [1, 5]);
+      expect(ids(feed).last, 't18');
+      expect(feed.freshCount, 4);
+      for (var i = 0; i < 3; i++) await feed.renewMore();
+      expect(api.asked, [1, 5, 2, 3, 4]);
+      expect(feed.freshCount, 16);
+      await feed.renewMore();
+      expect(feed.freshCount, feed.items.length);
+      await feed.renewMore();
+      await feed.loadMore();
+      expect(api.asked, [1, 5, 2, 3, 4, 5, 6]);
+      expect(ids(feed).toSet().length, feed.items.length);
+      feed.dispose();
+    });
+
+    test('a restart on the same day goes on from the renewed page', () async {
+      var feed = open();
+      await feed.refresh();
+      await feed.renewMore();
+      final before = ids(feed);
+      feed.dispose();
+      feed = open();
+      await feed.refresh();
+      expect(ids(feed), before);
+      expect(feed.freshCount, 8);
+      await feed.renewMore();
+      await feed.loadMore();
+      expect(api.asked, [1, 2, 3, 5]);
+      feed.dispose();
+      // Another list reading the same file simply continues at its end.
+      final plain = ContentFeed(api, storage: storage, clock: () => now, brisbaneDaily: true);
+      await plain.refresh();
+      expect(plain.freshCount, plain.items.length);
+      await plain.loadMore();
+      expect(api.asked.last, 6);
+      plain.dispose();
+    });
+
+    test('the leftovers do not pile up over many days', () async {
+      for (var d = 26; d < 40; d++) {
+        now = DateTime.utc(2026, 12, d, 1);
+        final feed = open();
+        await feed.refresh();
+        expect(feed.items.length, 16);
+        feed.dispose();
+      }
+    });
+
+    test('a list that became short is not filled with old titles', () async {
+      api.last = 1;
+      final feed = open();
+      await feed.refresh();
+      expect(feed.items.length, 4);
+      expect(feed.hasMore, false);
+      feed.dispose();
+    });
+  });
   test('News queues one explicit refresh while the first load is pending',
       () async {
     final api = FakeFeed(), wait = Completer<FeedPage>();

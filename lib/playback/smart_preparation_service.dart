@@ -29,10 +29,10 @@ import 'search_provider.dart';
 import 'resource.dart';
 import 'pansou.dart';
 import 'movie_watch_state.dart';
+import 'quality_preference.dart';
 import 'smart_preparation.dart';
 import 'episode_zero.dart';
 import 'serial_probe_gate.dart';
-import 'manual_media_probe.dart';
 
 String? smartEpisodeSlot(EpisodeLocator loc, String kind) {
   if (kind == 'movie') return 'movie';
@@ -145,7 +145,12 @@ class SmartPreparationService extends ChangeNotifier {
   Future<void>? _watchWriting;
   Map<String,dynamic>? _pendingWatch;
   String get _watchKey=>'smart-watch:v1:${plan!.account}:${store.profile}:${target.key}';
-  bool get safeIdle => _views.isEmpty && !pageDiscovery.hasConsumers && !discovering &&
+  /// Open pages, visible or not: a menu or the player over a page must not let
+  /// its plan be dropped, or watching would no longer prepare what follows.
+  final _pages = <Object>{};
+  void holdPage(Object page) => _pages.add(page);
+  void releasePage(Object page) => _pages.remove(page);
+  bool get safeIdle => _pages.isEmpty && _views.isEmpty && !pageDiscovery.hasConsumers && !discovering &&
     _discovery==null && _restoring==null && _persisting==0 && _queueRuns==0 &&
     _earlyWork==null && _watchWriting==null && !_watchDirty && batch?.running!=true && !_hasWorkSession &&
     (_durable || (files.isEmpty && plan==null));
@@ -440,6 +445,8 @@ class SmartPreparationService extends ChangeNotifier {
           bindings.any((b) => b.preparedSlots[pendingMedia.identity.id] == pending['slot'] &&
               b.snapshot.any((r) => r.available && r.file.accountOwned && r.file.identity.id == pendingMedia.identity.id));
       if (verifiedPending) evidenceRows[pending['slot']] = pending['candidate'];
+      final gone = {...?plan?.goneMedia,
+        if (peerPlan is Map) ...(peerPlan['goneMedia'] as List? ?? const []).whereType<String>()};
       for (final row in evidenceRows.entries) {
         if (row.key is! String || row.value is! Map) continue;
         final slot = row.key as String;
@@ -453,7 +460,7 @@ class SmartPreparationService extends ChangeNotifier {
         if (input != candidate.file || candidate.slot != slot || !scoped.containsKey(candidate.file)) continue;
         for (final binding in bindings) {
           final snapshot = binding.snapshot.where((r) => r.available &&
-              r.file.accountOwned && r.file.identity.id == mediaId &&
+              r.file.accountOwned && r.file.identity.id == mediaId && !gone.contains(mediaId) &&
               binding.preparedSlots[r.file.identity.id] == slot).firstOrNull;
           if (snapshot == null) continue;
           final normalized = target.contentType == 'variety'
@@ -527,9 +534,175 @@ class SmartPreparationService extends ChangeNotifier {
       }
     }
     if (choices.isNotEmpty && checked == null) checked = latest;
+    _settleVariety();
     catalogueRevision++;
     notifyListeners();
   }
+  /// A premiere shortly before the listed year still belongs to it.
+  DateTime? get _seasonStart {
+    final year = int.tryParse(target.year);
+    return year == null || titleSeason == null ? null : DateTime(year, 1, 1).subtract(const Duration(days: 60));
+  }
+  bool _earlierSeason(String name) {
+    final from = _seasonStart, d = VarietyEpisode.dateOf(name);
+    return from != null && d != null && d.isBefore(from);
+  }
+
+  /// Variety: what cannot be this programme, or cannot play, leaves the list.
+  /// Files of an earlier season mixed into the share go when the list also has
+  /// files of this season; a share known to be gone and a copy that proved
+  /// broken go while another copy of the programme is left. A prepared copy
+  /// stays when only its share is gone.
+  void _settleVariety() {
+    if (target.contentType != 'variety') return;
+    final p = plan;
+    String name(SmartCandidate c) => files[c.file]?.name ?? c.label.split('/').last;
+    final mixed = _seasonStart != null && choices.values.any((e) => [e.selected, ...e.backups].any((c) =>
+        VarietyEpisode.dateOf(name(c)) != null && !_earlierSeason(name(c))));
+    if (mixed && p != null && batch?.running != true) {
+      for (final slot in selectedMedia.keys.toList()) {
+        final input = files[p.inputs[slot]];
+        if (input == null || !_earlierSeason(input.name)) continue;
+        selectedMedia.remove(slot);
+        preparedCandidates.remove(slot);
+        p.inputs.remove(slot);
+        p.media.remove(slot);
+        p.manualChoices.remove(slot);
+        _published.remove(slot);
+      }
+    }
+    for (final slot in choices.keys.toList()) {
+      final choice = choices[slot]!, all = [choice.selected, ...choice.backups];
+      var rows = mixed ? all.where((c) => !_earlierSeason(name(c))).toList() : all;
+      if (rows.isEmpty) { choices.remove(slot); continue; }
+      final good = rows.where((c) => !varietyCopyBad(slot, c)).toList();
+      if (good.isNotEmpty) rows = good;
+      if (rows.length == all.length) continue;
+      choices[slot] = SmartChoice(rows.first, rows.skip(1).toList(), !rows.first.satisfactory, choice.reason);
+    }
+  }
+
+  /// The share is gone, or this copy (or one of the same size) broke off while playing.
+  bool varietyCopyBad(String slot, SmartCandidate c) =>
+      (plan?.brokenSizes[slot]?.any((n) => (n - c.bytes).abs() < 1 << 20) ?? false) ||
+      ((!selectedMedia.containsKey(slot) || plan?.inputs[slot] != c.file) &&
+          service.deadShares.isDead(c.source.split(':').first));
+
+  bool _provedBroken(String slot, SmartCandidate c) =>
+      plan?.brokenSizes[slot]?.any((n) => (n - c.bytes).abs() < 1 << 20) ?? false;
+
+  /// Series: [c] comes from a source this device could not play twice for the
+  /// same reason, or is the same file in another share.
+  bool _formatBad(String slot, SmartCandidate c) {
+    final p = plan;
+    if (target.contentType != 'tv' || p == null || p.formatFailures.isEmpty) return false;
+    final bad = p.unplayableSources;
+    if (bad.isEmpty) return false;
+    final choice = choices[slot];
+    return bad.contains(c.source) || [if (choice != null) choice.selected, ...?choice?.backups]
+        .any((o) => bad.contains(o.source) && (o.bytes - c.bytes).abs() < 1 << 20);
+  }
+
+  /// Series: a copy of [slot] to use instead of [current], which cannot be
+  /// played here; null when it can, was picked by hand, or nothing else is left.
+  SmartCandidate? _insteadOfFormat(String slot, SmartCandidate? current) {
+    final p = plan, choice = choices[slot];
+    if (p == null || choice == null || current == null || p.manualChoices.containsKey(slot) ||
+        !_formatBad(slot, current)) return null;
+    return [choice.selected, ...choice.backups].where((c) {
+      final f = files[c.file];
+      return f != null && c.usable && !c.unplayable && !p.excludedSources.contains(c.source) &&
+          !_formatBad(slot, c) && !_provedBroken(slot, c) && !service.deadShares.isDead(f.share.shareId) &&
+          _attemptCount(c.file) < 3 && !(_attemptCount(c.file) > 0 && _cooling(c.file));
+    }).firstOrNull;
+  }
+
+  /// Series: copies from a source that cannot be played here go behind the
+  /// others. They stay in the list, and first where nothing else is left.
+  void _settleFormats() {
+    if (target.contentType != 'tv' || plan?.unplayableSources.isNotEmpty != true) return;
+    for (final slot in choices.keys.toList()) {
+      final choice = choices[slot]!;
+      if (plan!.manualChoices.containsKey(slot) || !_formatBad(slot, choice.selected)) continue;
+      final next = choice.backups.where((c) => c.usable && !c.unplayable && !_formatBad(slot, c) && !_provedBroken(slot, c)).firstOrNull;
+      if (next == null) continue;
+      final rows = [choice.selected, ...choice.backups].where((c) => c != next).toList();
+      choices[slot] = SmartChoice(next, [...rows.where((c) => !_formatBad(slot, c)), ...rows.where((c) => _formatBad(slot, c))],
+          !next.satisfactory, '同一来源的其他集在这台设备上放不了');
+    }
+  }
+
+  /// The copy the prepared file of [slot] was made from. A recovery that was
+  /// cut off with the app leaves it unrecorded; the size then tells.
+  String? _inputOf(String slot) {
+    final known = plan?.inputs[slot], size = selectedMedia[slot]?.size ?? 0;
+    if (known != null || size <= 0) return known;
+    final was = preparedCandidates[slot], choice = choices[slot];
+    return [if (was != null) was, if (choice != null) choice.selected, ...?choice?.backups]
+        .where((c) => files[c.file]?.size == size).firstOrNull?.file;
+  }
+
+  /// The copy of [slot] just played did not play because of [problem].
+  void _noteFormatFailure(SmartPreparationPlan p, String slot, String? file, String problem) {
+    final choice = choices[slot], was = preparedCandidates[slot];
+    final c = [if (was != null) was, if (choice != null) choice.selected, ...?choice?.backups]
+        .where((c) => c.file == file).firstOrNull;
+    if (target.contentType != 'tv' || c == null) return;
+    p.formatFailures.putIfAbsent(c.source, () => {}).putIfAbsent(problem, () => {}).add(slot);
+    searchTrace('formatFailure', {'slot': slot, 'problem': problem, 'left': p.unplayableSources.contains(c.source)});
+    _settleFormats();
+  }
+
+  /// An episode of a source that plays: what failed there was that file alone.
+  void _notePlays(SmartPreparationPlan p, String file) {
+    if (p.formatFailures.isEmpty) return;
+    final slot = selectedMedia.entries.where((e) => e.value.identity.id == file).firstOrNull?.key;
+    final source = slot != null ? _prepared(slot)?.source
+        : choices.values.expand((c) => [c.selected, ...c.backups]).where((c) => c.file == file).firstOrNull?.source;
+    if (source != null && p.formatFailures.remove(source) != null) {
+      searchTrace('formatPlays', {'slot': slot});
+      unawaited(_persist());
+    }
+  }
+
+  /// Whether the prepared copy of [slot] should be left before it is played.
+  bool leavesFormat(String slot) => selectedMedia.containsKey(slot) && _insteadOfFormat(slot, _prepared(slot)) != null;
+
+  /// Prepares the copy [leavesFormat] asks for. What was there stays when that fails.
+  Future<bool> leaveFormat(String slot) async {
+    final p = plan;
+    if (p == null || !leavesFormat(slot)) return false;
+    _explicitIntent = true;
+    if (batch?.running == true) {
+      final previous = batch!;
+      previous.token.cancel();
+      p.switchSource();
+      final revision = p.revision;
+      await previous.completion;
+      if (!await _accepts(p, revision)) return false;
+    }
+    if (p.cancelled) p.switchSource();
+    final next = _insteadOfFormat(slot, _prepared(slot));
+    // The batch that was running may just have done it.
+    if (next == null) return selectedMedia.containsKey(slot);
+    p.target = slot;
+    error = '';
+    preparationStarted = DateTime.now();
+    await _persist();
+    await _run([slot], candidates: {slot: next});
+    return identical(plan, p) && p.inputs[slot] == next.file && selectedMedia.containsKey(slot);
+  }
+
+  /// The share answered "not found" when its folder was opened.
+  Future<void> noteGoneShare(String shareId) async {
+    service.deadShares.markDead(shareId);
+    unawaited(service.deadShares.flush());
+    _settleVariety();
+    catalogueRevision++;
+    notifyListeners();
+    await _persist();
+  }
+
   Future<void> restore() =>
       _restoring ??= _restoreAccount().whenComplete(() => _restoring = null);
   Future<void> _restoreAccount() async {
@@ -619,6 +792,7 @@ class SmartPreparationService extends ChangeNotifier {
             !selected.satisfactory,
             '恢复已保存的主备选择');
     }
+    _settleFormats();
 
     for (final entry in (data['media'] as Map).entries) {
       selectedMedia[entry.key] = deserializeSerialFile(
@@ -643,6 +817,7 @@ class SmartPreparationService extends ChangeNotifier {
         if(rest.isEmpty){choices.remove(key);continue;}
         choices[key]=SmartChoice(rest.first,rest.skip(1).toList(),!rest.first.satisfactory,c.reason);}
     }
+    _settleVariety();
     if(p != null && target.contentType=='variety'){
       final remapped=<String,ShareFile>{},inputs=<String,String>{};
       for(final e in selectedMedia.entries){final input=p.inputs[e.key];final original=input==null?null:files[input];if(original==null)continue;
@@ -822,7 +997,7 @@ class SmartPreparationService extends ChangeNotifier {
   @protected
   Future<void> verifyArchiveAvailability(ShareFile file, Cancellation token) async {
     final media = await service.quark.resolveManualFile(file, token);
-    if (await ManualMediaProbe.inspect(media, token) != 'ZIP') {
+    if (await service.mediaReadiness.container(media, token) != 'ZIP') {
       throw const PlaybackFailure('ARCHIVE_IDENTITY_WEAK');
     }
   }
@@ -1013,7 +1188,8 @@ class SmartPreparationService extends ChangeNotifier {
       final dead = service.deadShares;
       var skippedDead = 0, newlyDead = 0;
       var sourcesDone = false, stop = false, earlyStopped = false;
-      Completer<void>? wake;
+      Completer<void>? wake, drained;
+      var inspecting = 0;
       void poke() {
         final w = wake;
         wake = null;
@@ -1024,7 +1200,7 @@ class SmartPreparationService extends ChangeNotifier {
             (knownSources.contains(a.candidate.shareId) ? 1 : 0);
         if (known != 0) return known;
         // DV > HDR > other 4K/high bitrate > plain; then complete seasons.
-        int tier(String t) => _dvHint.hasMatch(t) ? 3 : _hdrHint.hasMatch(t) ? 2
+        int tier(String t) => QualityPreference.dolbyVision && _dvHint.hasMatch(t) ? 3 : _hdrHint.hasMatch(t) ? 2
             : _qualityHint.hasMatch(t) ? 1 : 0;
         final q = tier(b.title).compareTo(tier(a.title));
         if (q != 0) return q;
@@ -1149,7 +1325,7 @@ class SmartPreparationService extends ChangeNotifier {
         }
         return true;
       }
-      int rowTier(SearchResource row) => _dvHint.hasMatch(row.title) ? 3
+      int rowTier(SearchResource row) => QualityPreference.dolbyVision && _dvHint.hasMatch(row.title) ? 3
           : _hdrHint.hasMatch(row.title) ? 2 : _qualityHint.hasMatch(row.title) ? 1 : 0;
       // The list may open before the scan ends when every episode up to the
       // latest one has a copy, the latest episode is agreed by two shares (or
@@ -1314,7 +1490,13 @@ class SmartPreparationService extends ChangeNotifier {
           }
           final row = pendingRows.removeAt(0);
           inspectedShares++;
-          await inspect(row);
+          inspecting++;
+          try {
+            await inspect(row);
+          } finally {
+            if (--inspecting == 0) drained?.complete();
+            if (inspecting == 0) drained = null;
+          }
           if (rowTier(row) >= 1 && (shareTier[row.candidate.shareId] ?? -1) < 1) hintedMisses++;
           if (readyEnabled && !readyPublished) {
             final worst = bestTier.isEmpty ? -1 : bestTier.values.reduce((a, b) => a < b ? a : b);
@@ -1334,14 +1516,18 @@ class SmartPreparationService extends ChangeNotifier {
         for (var i = 0; i < _discoveryWorkers; i++)
           worker().then<Object?>((_) => null, onError: (Object e) => e)
       ];
+      var workersEnded = false;
+      final ended = Future.wait(workers).then((_) => workersEnded = true);
       Object? searchError;
       StackTrace? searchStack;
       final searchClock = Stopwatch()..start();
       try {
         if (needsSearch) {
+          // Douban writes some titles with two spaces, which indexes take literally.
+          final searchTitle = target.title.trim().replaceAll(RegExp(r'\s+'), ' ');
           final all = await service.manualResourceSearch.discover(
-              SearchQuery(target.title,
-                  title: target.title,
+              SearchQuery(searchTitle,
+                  title: searchTitle,
                   year: target.year,
                   mediaType: target.contentType,
                   trustedAliases: target.trustedAliases),
@@ -1370,7 +1556,13 @@ class SmartPreparationService extends ChangeNotifier {
           // marker, or as 第4季. Search the base title once when the full
           // title matched almost nothing; merge keeps only the wanted season.
           final base = seasonBaseTitle;
-          if (base != null && matchedRows < 3) {
+          // Dead shares found by the full title are no find either.
+          while (base != null && matchedRows >= 3 && evidence.isEmpty && !stop &&
+              (inspecting > 0 || pendingRows.isNotEmpty)) {
+            await Future.any<Object?>([(drained ??= Completer<void>()).future, ended]);
+            if (workersEnded) break;
+          }
+          if (base != null && !stop && (matchedRows < 3 || evidence.isEmpty)) {
             baseTitle = base;
             metrics.mark('season_fallback',{'matched':matchedRows});
             _setDiscoveryStatus('按节目名重新搜索：$base');
@@ -1592,6 +1784,8 @@ class SmartPreparationService extends ChangeNotifier {
       final all=[choice.selected,...choice.backups], selected=all.where((c)=>c.file==pin.value).firstOrNull;
       if(selected!=null)choices[pin.key]=SmartChoice(selected,all.where((c)=>c.file!=selected.file).toList(),selected.low,'用户指定来源');
     }
+    _settleVariety();
+    _settleFormats();
     for (final e in choices.entries) {
       if (previous[e.key] != e.value.selected.file || !selectedMedia.containsKey(e.key)) continue;
       final best = e.value.backups.where((c) => c.resolution > e.value.selected.resolution).length;
@@ -1677,7 +1871,118 @@ class SmartPreparationService extends ChangeNotifier {
     final requested = plan!.target;
     if (target.contentType == 'variety') await _resetNetworkBurnedAttempts(plan!);
     await _run([requested]);
-    if (target.contentType == 'variety') await _recoverVarietyTarget(requested);
+    if (target.contentType == 'variety') {
+      await _recoverVarietyTarget(requested);
+      _settleVariety();
+      catalogueRevision++;
+    }
+  }
+
+  /// Variety: prepares exactly this copy of the programme, as picked in its
+  /// source list, and keeps it. Other programmes are not touched. When it
+  /// cannot be prepared, what was there before stays.
+  Future<bool> useVarietyCopy(String slot, String file) async {
+    await restore();
+    if (target.contentType != 'variety') return false;
+    final account = await service.quark.workspaceAccount();
+    if (account == null || (plan != null && plan!.account != account)) {
+      error = '账号已变化，请重新登录并选择资源';
+      notifyListeners();
+      return false;
+    }
+    _explicitIntent = true;
+    if (batch?.running == true && plan != null) {
+      final p = plan!, previous = batch!;
+      previous.token.cancel();
+      p.switchSource();
+      final revision = p.revision;
+      await previous.completion;
+      if (!await _accepts(p, revision)) return false;
+    }
+    final before = choices[slot];
+    final chosen = before == null ? null
+        : [before.selected, ...before.backups].where((c) => c.file == file).firstOrNull;
+    if (chosen == null) {
+      error = '这个来源已不在目录里，请刷新节目目录';
+      notifyListeners();
+      return false;
+    }
+    _account = account;
+    plan ??= SmartPreparationPlan(
+        id: '${target.key}:${DateTime.now().microsecondsSinceEpoch}',
+        account: account, content: target.key, target: slot);
+    final p = plan!;
+    if (p.cancelled) p.switchSource();
+    final pin = p.manualChoices[slot], task = p.tasks[slot];
+    void put(String first, String reason) {
+      final now = choices[slot];
+      if (now == null) return;
+      final rows = [now.selected, ...now.backups];
+      final lead = rows.where((c) => c.file == first).firstOrNull;
+      if (lead != null) choices[slot] = SmartChoice(lead, rows.where((c) => c.file != first).toList(), !lead.satisfactory, reason);
+    }
+    bool ready() => identical(plan, p) && selectedMedia.containsKey(slot) && p.inputs[slot] == file;
+    p.target = slot;
+    p.manualChoices[slot] = file;
+    p.excludedSources.remove(chosen.source);
+    error = '';
+    if (!ready()) {
+      p.attempts.remove(file);
+      _precheckRecovery[file]?.attemptBase = 0;
+      preparationStarted = DateTime.now();
+      put(file, '用户指定来源');
+      await _persist();
+      await _run([slot], candidates: {slot: chosen});
+      if (!identical(plan, p)) return false;
+    }
+    final ok = ready();
+    if (ok) {
+      put(file, '用户指定来源');
+    } else {
+      if (pin == null) { p.manualChoices.remove(slot); } else { p.manualChoices[slot] = pin; }
+      if (task == null) { p.tasks.remove(slot); } else { p.tasks[slot] = task; }
+      put(before!.selected.file, before.reason);
+      error = selectedMedia.containsKey(slot) ? '这个来源没有准备成功，仍保留原来的来源' : '这个来源没有准备成功，请换一个';
+    }
+    _settleVariety();
+    catalogueRevision++;
+    await _persist();
+    notifyListeners();
+    return ok;
+  }
+
+  /// Copies tried after one broke off while playing.
+  static const varietyBrokenLimit = 3;
+
+  /// The prepared copy of [slot] has no more sound or picture at some point.
+  /// Moves this programme to the next copy that is not the same file; null when
+  /// none could be prepared.
+  Future<SmartCandidate?> replaceBrokenVariety(String slot) async {
+    await restore();
+    final p = plan, input = p?.inputs[slot];
+    if (target.contentType != 'variety' || p == null || input == null) return null;
+    for (final size in {files[input]?.size, selectedMedia[slot]?.size}.whereType<int>()) {
+      final known = p.brokenSizes.putIfAbsent(slot, () => []);
+      if (!known.contains(size)) known.add(size);
+    }
+    searchTrace('varietyBroken', {'slot': slot, 'sizes': p.brokenSizes[slot]});
+    await _persist();
+    final tried = {input};
+    var researched = false;
+    while (tried.length <= varietyBrokenLimit && identical(plan, p)) {
+      final choice = choices[slot];
+      final next = choice == null ? null : [choice.selected, ...choice.backups].where((c) =>
+          !tried.contains(c.file) && !varietyCopyBad(slot, c) && _varietyUpgradeEligible(c)).firstOrNull;
+      if (next == null) {
+        if (researched || !await _researchVariety(p)) return null;
+        researched = true;
+        continue;
+      }
+      tried.add(next.file);
+      if (await useVarietyCopy(slot, next.file)) return next;
+      if (_suspended || !_hasWorkSession) return null;
+    }
+    return null;
   }
 
   /// Variety-only terminal states after which the clicked programme may move to
@@ -1738,6 +2043,9 @@ class SmartPreparationService extends ChangeNotifier {
       if (deadInput != null) deadInput,
       if (deadInput == null && choices[slot] != null) choices[slot]!.selected.file
     };
+    // A copy picked by hand that no longer works does not hold back the others.
+    if (deadInput != null ? p.manualChoices[slot] == deadInput
+        : !done() && varietyRecoverableStates.contains(p.tasks[slot])) p.manualChoices.remove(slot);
     var checkState = deadInput == null;
     var budget = varietyFallbackLimit, round = 0, researched = false;
     final original = choices[slot], wasFallback = p.fallbackUsed.contains(slot);
@@ -1917,15 +2225,117 @@ class SmartPreparationService extends ChangeNotifier {
     return identical(plan, p) && !p.cancelled && !_suspended;
   }
 
+  /// Copies tried after the saved file of an episode was deleted.
+  static const goneCopyLimit = 3;
+
+  /// The saved file of [slot] was deleted from the drive, by hand or by the
+  /// cleanup. The same copy is saved again while its share still works, so the
+  /// quality stays; a series then moves on to its other copies and to one fresh
+  /// search. The old binding stays until something new can be played.
+  ///
+  /// With [broken] the saved file is still there but does not play (it is
+  /// damaged, or this device cannot decode it): only other copies are tried.
+  /// [format] says what in it the device cannot decode, when it is not damaged.
+  Future<bool> recoverGone(String slot, {bool broken = false, String? format}) async {
+    await restore();
+    final p = plan, media = selectedMedia[slot];
+    if (p == null || media == null) return false;
+    // Not known when the app was killed during an earlier recovery: a deleted
+    // file starts at the best copy again, a broken one blames no copy.
+    final dead = _inputOf(slot) ?? (broken ? null : choices[slot]?.selected.file);
+    if (dead == null && choices[slot] == null) return false;
+    final account = await service.quark.workspaceAccount();
+    if (account == null || account != p.account || !identical(plan, p)) return false;
+    _explicitIntent = true;
+    if (batch?.running == true) {
+      final previous = batch!;
+      previous.token.cancel();
+      p.switchSource();
+      final revision = p.revision;
+      await previous.completion;
+      if (!await _accepts(p, revision)) return false;
+    }
+    if (p.cancelled) p.switchSource();
+    searchTrace(broken ? 'savedFileBroken' : 'savedFileGone', {'slot': slot});
+    p.goneMedia.add(media.identity.id);
+    _localBeforeFamily.remove(slot);
+    if (broken) {
+      for (final size in {files[dead]?.size, media.size}.whereType<int>()) {
+        final known = p.brokenSizes.putIfAbsent(slot, () => []);
+        if (!known.contains(size)) known.add(size);
+      }
+      p.manualChoices.remove(slot);
+      if (format != null) _noteFormatFailure(p, slot, dead, format);
+    }
+    // A file that is still there goes with the usual cleanup.
+    if (!broken) await QuarkWorkspace(service.quark, service.discoveryStorage)
+        .releaseGone(media.provenance?.scopeFid.isNotEmpty == true ? media.provenance!.scopeFid : media.parentId);
+    await _forgetSaved(account, slot);
+    p.target = slot;
+    error = '';
+    preparationStarted = DateTime.now();
+    bool done() => identical(plan, p) && selectedMedia[slot] != null &&
+        !p.goneMedia.contains(selectedMedia[slot]!.identity.id);
+    final tried = <String>{};
+    var researched = false;
+    while (identical(plan, p) && !p.cancelled && !_suspended && !done()) {
+      final choice = choices[slot];
+      final rows = [if (choice != null) choice.selected, ...?choice?.backups];
+      // The copy that was saved may have left the list since.
+      final was = preparedCandidates[slot];
+      if (was != null && was.file == dead && !rows.any((c) => c.file == dead)) rows.add(was);
+      final next = tried.length >= goneCopyLimit + (researched ? 1 : 0) ? null
+          : [if (!broken) ...rows.where((c) => c.file == dead),
+             ...rows.where((c) => c.file != dead && !c.unplayable),
+             ...rows.where((c) => c.file != dead && c.unplayable)].where((c) {
+        final f = files[c.file];
+        return f != null && !(broken && varietyCopyBad(slot, c)) && !tried.contains(c.file) && c.usable && !p.excludedSources.contains(c.source) &&
+            !service.deadShares.isDead(f.share.shareId) && (c.file == dead || target.contentType != 'variety');
+      }).firstOrNull;
+      if (next == null) {
+        if (target.contentType == 'variety' || researched || !await _researchVariety(p)) break;
+        researched = true;
+        continue;
+      }
+      tried.add(next.file);
+      p.inputs.remove(slot);
+      p.tasks.remove(slot);
+      p.attempts.remove(next.file);
+      _precheckRecovery[next.file]?.attemptBase = 0;
+      phase = broken ? '这个文件放不了，正在换备用来源'
+          : next.file == dead ? '网盘里的文件已被删除，正在重新转存' : '原来源已失效，正在换备用来源';
+      notifyListeners();
+      await _persist();
+      await _run([slot], candidates: {slot: next});
+      if (!identical(plan, p)) return false;
+      if (!done() && dead != null) p.inputs[slot] = dead;
+      // Nothing ran (the page was left, the queue is busy), or the connection
+      // failed: no reason to settle for another copy.
+      if (p.tasks[slot] == null || !done() && varietyNetworkStates.contains(p.tasks[slot])) break;
+    }
+    if (!identical(plan, p)) return false;
+    if (!done() && target.contentType != 'variety') {
+      error = broken ? '这个文件放不了，其他来源也没有准备成功，可稍后再按一次'
+          : !researched ? '网盘里的文件已被删除，重新转存还没有完成，请再按一次重试'
+          : '网盘里的文件已被删除，重新搜索后也没有找到可用来源，可稍后再试';
+    }
+    catalogueRevision++;
+    await _persist();
+    notifyListeners();
+    return done();
+  }
+
   /// A prepared variety programme whose owned file is gone (RESOURCE_GONE /
-  /// LINK_BAD at play time). The old journal and binding stay untouched; only a
-  /// different source copy is prepared, through the normal upgrade publication.
+  /// LINK_BAD at play time): the same copy saved again, else another copy of it,
+  /// through the normal upgrade publication.
   Future<bool> recoverUnavailableVariety(String slot) async {
     await restore();
     final p = plan;
     if (target.contentType != 'variety' || p == null || batch?.running == true) return false;
-    final dead = p.inputs[slot];
+    final dead = _inputOf(slot) ?? choices[slot]?.selected.file;
     if (dead == null || !selectedMedia.containsKey(slot)) return false;
+    if (await recoverGone(slot)) return true;
+    if (!identical(plan, p) || batch?.running == true) return false;
     final account = await service.quark.workspaceAccount();
     if (account == null || account != p.account || !identical(plan, p)) return false;
     _explicitIntent = true;
@@ -2083,6 +2493,7 @@ class SmartPreparationService extends ChangeNotifier {
     final p = plan;
     if (p != null && target.contentType == 'variety') return _varietyWatch(p, revision, activeMs, file);
     if (p == null || !await _accepts(p, revision)) return;
+    if (file != null && activeMs >= 60000) _notePlays(p, file);
     searchTrace('smartWatch',{'revision':revision,'target':p.target,'activeMs':activeMs});
     final wasConfirmed=p.watch.confirmed;
     p.watch.record(session: session, total: activeMs, valid: true);
@@ -2098,6 +2509,13 @@ class SmartPreparationService extends ChangeNotifier {
       String file, int revision, bool completed) async {
     final p = plan;
     if (!completed || p == null || !await _accepts(p, revision)) return;
+    // The same for variety: its next programme only, once per programme.
+    if (target.contentType == 'variety') await _varietyWatch(p, revision, 300000, file);
+    // Seen to its end, however fast: the viewer goes on with this series.
+    if (target.contentType == 'tv' && !p.cancelled && !p.watch.confirmed) {
+      p.watch.confirmed = true;
+      await _saveWatch();
+    }
     final slot = selectedMedia.entries
         .where((e) => e.value.identity.id == file)
         .firstOrNull
@@ -2126,6 +2544,11 @@ class SmartPreparationService extends ChangeNotifier {
     // A copy prepared from another work (older loose title match) is replaced.
     final available = selectedMedia.containsKey(slot) && current != null && !_foreignSource(current);
     if (available && p.manualChoices.containsKey(slot)) return null;
+    // Prepared from a source that cannot be played here: only what is still to be watched.
+    if (available && SmartSlots.compare(slot, p.target) >= 0) {
+      final next = _insteadOfFormat(slot, current);
+      if (next != null) return next;
+    }
     if (!available || (target.contentType != 'tv' && target.contentType != 'variety')) {
       final selected = choice.selected;
       return p.inputs[slot] != selected.file && _attemptCount(selected.file) < 3
@@ -2153,6 +2576,8 @@ class SmartPreparationService extends ChangeNotifier {
       final previous = attempted[identity];
       if (previous != null && previous != candidate.file) continue;
       if (!seen.add(identity) || _cooling(candidate.file)) continue;
+      // Better on paper, but it does not play.
+      if (target.contentType == 'tv' && (_provedBroken(slot, candidate) || _formatBad(slot, candidate))) continue;
       // An automatic upgrade never unarchives a package that may hold other programmes.
       if (target.contentType == 'variety' && !_varietyUpgradeEligible(candidate)) continue;
       if (candidate.file != p.inputs[slot] &&
@@ -2312,10 +2737,18 @@ class SmartPreparationService extends ChangeNotifier {
     }));
   }
 
+  /// Background runs on their way to a batch, by the plan revision and episodes
+  /// they serve. A run told which copy to use is work of its own.
+  final Set<(SmartPreparationPlan?, int?, String)> _backgroundRuns = {};
   Future<void> _run(List<String> slots,{Map<String,SmartCandidate> candidates=const{}}) async {
+    // Two pages of news can ask for the same follow-up work at once; the second
+    // would list and check every episode again beside the first.
+    final claim = PlaybackPriority.shared.background && target.contentType == 'tv' && candidates.isEmpty
+        ? (plan, plan?.revision, slots.join('|')) : null;
+    if (claim != null && !_backgroundRuns.add(claim)) return;
     _queueRuns++;
     try { await _execute(slots,candidates:candidates); }
-    finally { _queueRuns--; service.scheduleSmartTrim(); }
+    finally { if (claim != null) _backgroundRuns.remove(claim); _queueRuns--; service.scheduleSmartTrim(); }
   }
   /// Diagnostics only: the slot's ranked Quark copies and why each would or
   /// would not be tried. Share ids are hashed; nothing here changes behaviour.
@@ -2371,7 +2804,11 @@ class SmartPreparationService extends ChangeNotifier {
       final row = await service.discoveryStorage.read(_savedKey(account, slot));
       if (row?['input'] is Map && row?['candidate'] is Map) {
         final f = deserializeSerialFile(Map.from(row!['input']), const ShareCandidate(shareId: '', name: ''));
-        if (await saved(f)) {
+        // Saved under this programme by an older reading of its name.
+        final other = target.contentType == 'variety' && (choices[slot] != null &&
+            ![choices[slot]!.selected, ...choices[slot]!.backups].any((c) => c.file == f.identity.id) &&
+            (VarietyEpisode.parse(f.name, title: target.title).key != slot || _earlierSeason(f.name)));
+        if (!other && _insteadOfFormat(slot, SmartCandidate.fromJson(row['candidate'])) == null && await saved(f)) {
           searchTrace('savedCopyReuse', {'slot': slot, 'via': 'pointer'});
           return (f, SmartCandidate.fromJson(row['candidate']));
         }
@@ -2379,7 +2816,7 @@ class SmartPreparationService extends ChangeNotifier {
       final choice = choices[slot];
       for (final c in [if (choice != null) choice.selected, ...?choice?.backups]) {
         final f = files[c.file];
-        if (f != null && await saved(f)) {
+        if (f != null && _insteadOfFormat(slot, c) == null && await saved(f)) {
           searchTrace('savedCopyReuse', {'slot': slot, 'via': 'journal'});
           return (f, c);
         }
@@ -2459,6 +2896,10 @@ class SmartPreparationService extends ChangeNotifier {
         _networkStrikes[f.identity.id] = (strike?.$1 ?? NetworkHealth.shared.now(), (startStrikes[f.identity.id] ?? 0) + added);
       }
       p.attempts[f.identity.id] = counted;
+      if (state == 'SHARE_NOT_FOUND' && !f.accountOwned) {
+        service.deadShares.markDead(f.share.shareId);
+        unawaited(service.deadShares.flush());
+      }
       if (added > 0 && state != 'COMPLETED' && state != 'RECOVERED') {
         p.failedAt[f.identity.id] = NetworkHealth.shared.now();
       }
@@ -2474,6 +2915,7 @@ class SmartPreparationService extends ChangeNotifier {
     service.serialTransfers[queueKey] = job;
     service.serialTransfers[familyKey] = job;
     try {
+    await service.stopCleanup();
     await job.start(inputs, (f, segment) async {
       if (!await _accepts(p, revision)) {
         job.token.cancel();

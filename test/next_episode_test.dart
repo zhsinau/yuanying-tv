@@ -14,6 +14,7 @@ import 'package:flauncher/playback/serial_content_controller.dart';
 import 'package:flauncher/playback/serial_progress.dart';
 import 'package:flauncher/models/content_item.dart';
 import 'package:flauncher/widgets/next_episode_dialog.dart';
+import 'package:flauncher/widgets/tv_tile.dart';
 import 'package:flauncher/widgets/serial_content_page.dart';
 import 'v2/serial_progress_association_test.dart' as serial;
 
@@ -23,6 +24,7 @@ class Player extends serial.LocalPlayback {
   final offered = <bool>[];
   final List<PlaybackEnd?> ends;
   PlaybackEnd? _last;
+  void Function()? whilePlaying;
   Player(super.p, super.w, super.b, this.ends);
   @override
   PlaybackEnd? takePlaybackEnd() {
@@ -36,6 +38,8 @@ class Player extends serial.LocalPlayback {
     offered.add(hasNextEpisode);
     hasNextEpisode = false;
     _last = ends.isEmpty ? null : ends.removeAt(0);
+    whilePlaying?.call();
+    whilePlaying = null;
   }
 }
 
@@ -51,13 +55,17 @@ void main() {
     expect(PlaybackEnd.of({'completed': true, 'next': true})?.nextAsked, true);
   });
 
-  Future<Player> open(WidgetTester t, List<PlaybackEnd?> ends, {int count = 12, List<String>? names}) async {
+  Future<Player> open(WidgetTester t, List<PlaybackEnd?> ends, {int count = 12, List<String>? names, bool smart = false}) async {
     t.view.physicalSize = const Size(1920, 1080);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
     final p = await SharedPreferences.getInstance(), w = MovieWatchStateStore(p);
-    final b = serial.source('B', explicit: true, count: count, names: names);
+    var b = serial.source('B', explicit: true, count: count, names: names);
+    if (smart) {
+      b = EpisodeSourceBinding.fromJson({...b.toJson(), 'directoryFid': 'smart:${serial.subject.key}',
+        'preparedSlots': {for (var i = 0; i < b.snapshot.length; i++) b.snapshot[i].file.identity.id: '1:${i + 1}'}});
+    }
     final store = EpisodeBindingStore(p, profile: 'dad');
     await store.save(serial.subject.key, [b]);
     final model = SerialContentController(serial.subject, store,
@@ -79,6 +87,8 @@ void main() {
   }
 
   Future<void> tapEpisode(WidgetTester t) async {
+    t.widgetList<TvTile>(find.ancestor(of: find.text('01').first, matching: find.byType(TvTile))).first.focusNode?.requestFocus();
+    await t.pump();
     await t.tap(find.text('01').first);
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
@@ -96,6 +106,25 @@ void main() {
     await t.pumpAndSettle();
     expect(player.played, ['S01E01.mp4', 'S01E02.mp4']);
     expect(find.textContaining('秒后播放下一集'), findsNothing);
+    // Coming back, OK goes on with episode 2.
+    expect(FocusManager.instance.primaryFocus?.debugLabel, startsWith('Serial unit:'));
+    expect(find.descendant(of: find.byWidgetPredicate((w) => w is TvTile && w.focusNode?.hasFocus == true),
+        matching: find.textContaining('02')), findsOneWidget);
+    await close(t, player);
+  });
+
+  testWidgets('a copy replaced while the episode before it played is the one that plays next', (t) async {
+    final player = await open(t, [const PlaybackEnd(nextAsked: true), null], smart: true);
+    player.whilePlaying = () {
+      final old = player.quark.binding.snapshot[1].file;
+      final now = ShareFile(share: old.share, id: 'again', parentId: old.parentId, name: 'again.S01E02.mp4',
+          path: '/fixture/again.S01E02.mp4', size: old.size, duration: old.duration, modified: old.modified);
+      player.quark.binding.snapshot[1] = EpisodeSnapshotFile(now);
+      player.smartPreparations.values.single.selectedMedia['1:2'] = now;
+    };
+    await tapEpisode(t);
+    await t.pumpAndSettle();
+    expect(player.played, ['S01E01.mp4', 'again.S01E02.mp4']);
     await close(t, player);
   });
 

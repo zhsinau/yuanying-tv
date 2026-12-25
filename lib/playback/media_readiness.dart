@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:pool/pool.dart';
 import 'local_range_proxy.dart';
+import 'manual_media_probe.dart';
 import 'pansou.dart';
 import 'resource.dart';
 import 'search_trace.dart';
@@ -25,7 +26,20 @@ class MediaReadiness {
     for(final raw in cookies) {try{final cookie=Cookie.fromSetCookieValue(raw);if(cookie.name=='__pus')return cookie.value;}catch(_) {}}
     return null;
   }
+  /// 'ZIP', 'MP4' or 'MKV'. The first bytes come over the same connection as
+  /// the check before playing, which leaves servers that cannot be reached.
+  Future<String> container(ResolvedMedia media, Cancellation token) async {
+    if(const bool.fromEnvironment('LTV_NUVIO_TEST')) {
+      try {
+        if(ManualMediaProbe.zip(await _nativePrefix(media,token,anyKind:true))) return 'ZIP';
+      } on PlaybackFailure catch(e) { if(e.kind!='VERIFY_UNAVAILABLE') rethrow; }
+    }
+    return ManualMediaProbe.inspect(media,token);
+  }
   Future<void> _nativeVerify(ResolvedMedia media, Cancellation token) async {
+    media.verifiedPrefix=await _nativePrefix(media,token);
+  }
+  Future<Uint8List> _nativePrefix(ResolvedMedia media, Cancellation token, {bool anyKind = false}) async {
     final lease = await _pool.request();
     final requestId = '${DateTime.now().microsecondsSinceEpoch}-${++_sequence}';
     final identity = media.file.identity.id;
@@ -36,19 +50,21 @@ class MediaReadiness {
       token.check(); if(_closed) throw const PlaybackFailure('CANCELLED');
       final accountBefore=await _nativeAccount();
       if(accountBefore==null)throw const PlaybackFailure('AUTH_REQUIRED');
-      final data = await _native.invokeMapMethod<String,dynamic>('verifyMedia', {'requestId':requestId,'identity':identity,'size':media.file.size,'backgroundActive':PlaybackPriority.shared.activeBackground,'playbackProtected':PlaybackPriority.shared.protected,'url':media.upstream.toString(),'headers':media.headers});
+      final data = await _native.invokeMapMethod<String,dynamic>('verifyMedia', {'requestId':requestId,'identity':identity,'size':media.file.size,'backgroundActive':PlaybackPriority.shared.activeBackground,'playbackProtected':PlaybackPriority.shared.protected,'url':media.upstream.toString(),'headers':media.headers,if(anyKind)'anyKind':true});
       token.check(); if(_closed) throw const PlaybackFailure('CANCELLED');
       if(await _nativeAccount()!=accountBefore)throw const PlaybackFailure('AUTH_REQUIRED');
       if(data?['requestId']!=requestId || data?['identity']!=identity || data?['size']!=media.file.size || data?['prefix'] is! Uint8List || (data!['prefix'] as Uint8List).length!=4096) throw const PlaybackFailure('RANGE_FAILED');
-      media.verifiedPrefix=data['prefix'] as Uint8List;
-      searchTrace('mediaReadinessSuccess',{'bytes':media.verifiedPrefix!.length,'elapsedMs':clock.elapsedMilliseconds,'transport':'okhttp'});
+      final prefix=data['prefix'] as Uint8List;
+      searchTrace('mediaReadinessSuccess',{'bytes':prefix.length,'elapsedMs':clock.elapsedMilliseconds,'transport':'okhttp'});
+      return prefix;
     } on PlatformException catch(e) {
       searchTrace('mediaReadinessFailure',{'step':'NATIVE_VERIFY','kind':e.code,'elapsedMs':clock.elapsedMilliseconds});
       final failure=PlaybackFailure(e.code);
-      await recordPreflightFailure(identity,'VERIFY',failure,clock.elapsedMilliseconds);
+      if(!anyKind)await recordPreflightFailure(identity,'VERIFY',failure,clock.elapsedMilliseconds);
       throw failure;
     } on PlaybackFailure catch(e) {
-      await recordPreflightFailure(identity,'VERIFY',e,clock.elapsedMilliseconds);rethrow;
+      if(!anyKind)await recordPreflightFailure(identity,'VERIFY',e,clock.elapsedMilliseconds);
+      rethrow;
     } finally { token.detach(abort); _nativeAborts.remove(abort); lease.release(); }
   }
   Future<ResolvedMedia> prepare(QuarkShareResolver quark, ShareFile selected,

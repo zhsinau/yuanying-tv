@@ -71,6 +71,8 @@ class MediaChannelPageState extends State<MediaChannelPage> {
                 title: '全部$_label',
                 listenable: feed,
                 items: () => primaryMovieDiscoveryItems(feed.items),
+                freshCount: () => feed.freshCount,
+                renewMore: feed.renewMore,
                 hasMore: () => feed.hasMore,
                 loading: () => feed.loading,
                 loadMore: feed.loadMore,
@@ -82,8 +84,7 @@ class MediaChannelPageState extends State<MediaChannelPage> {
                 subtitle: _subtitle,
                 doubleBackToExit: false)));
     if (mounted) {
-      if (widget.type == 'movie') _allFocus.requestFocus();
-      else focusNavigation();
+      _allFocus.requestFocus();
     }
   }
 
@@ -116,7 +117,7 @@ class MediaChannelPageState extends State<MediaChannelPage> {
       _releases = context.read<PlaybackController>().releases;
       _releases!.addListener(_changed);
     }
-    _all = ContentFeed(hub.douban.api, storage: hub.douban.storage, daily: widget.type=='variety', brisbaneDaily:widget.type!='variety', queueForcedRefresh:true)
+    _all = ContentFeed(hub.douban.api, storage: hub.douban.storage, daily: widget.type=='variety', brisbaneDaily:widget.type!='variety', queueForcedRefresh:true, keepTail:true)
       ..addListener(_changed);
     final requests = <FeedRequest>[
       FeedRequest(widget.type == 'movie'

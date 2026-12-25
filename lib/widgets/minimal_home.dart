@@ -1,7 +1,7 @@
 import 'ui_style.dart';
 import 'settings_appearance.dart';
 import 'media_channel_page.dart';
-import 'web_search_page.dart';
+import 'metadata_search_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -40,7 +40,6 @@ class _MinimalHomeState extends State<MinimalHome> with WidgetsBindingObserver {
   final _apps = GlobalKey<_AppsPageState>();
   final _biliPage = GlobalKey<ProviderDiscoveryPageState>();
   final _channels = List.generate(3, (_) => GlobalKey<MediaChannelPageState>());
-  final _webSearch = GlobalKey<WebSearchPageState>();
   final _forYou = GlobalKey<ForYouPageState>();
   final _published = GlobalKey<ContentGridState>();
   final _visited = <int>{0};
@@ -82,7 +81,13 @@ class _MinimalHomeState extends State<MinimalHome> with WidgetsBindingObserver {
         _visited.add(i);
       });
     if(i>=1 && i<=2) WidgetsBinding.instance.addPostFrameCallback((_){if(mounted && _page==i) _channels[i-1].currentState?.ensureVisible();});
-    if(i==_search)WidgetsBinding.instance.addPostFrameCallback((_){if(mounted && _page==_search)_webSearch.currentState?.openInput();});
+  }
+  /// Search is a page of its own on top of the current one, the same as the
+  /// one the film, series and variety pages open, but over all of them.
+  Future<void> _openSearch() async {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => const MetadataSearchPage(type: 'all')));
+    if (mounted) _pages[_search].requestFocus();
   }
 
   // Style B has no bottom Dock: favourite apps live on the Apps page.
@@ -95,10 +100,8 @@ class _MinimalHomeState extends State<MinimalHome> with WidgetsBindingObserver {
       _forYou.currentState?.focusNavigation();
     } else if (_page == _bilibili) {
       _biliPage.currentState?.focusNavigation();
-    } else if (_page == _appsPage) {
-      _apps.currentState?.focusFirst();
     } else {
-      _webSearch.currentState?.focusNavigation();
+      _apps.currentState?.focusFirst();
     }
   }
 
@@ -149,13 +152,6 @@ class _MinimalHomeState extends State<MinimalHome> with WidgetsBindingObserver {
           key: _channels[i - 1],
           type: ['movie', 'tv', 'variety'][i - 1],
           focusHeader: _pages[i].requestFocus,
-          focusDock: _focusDock,
-          showSettings: _showSettings);
-    if (i == _search)
-      return WebSearchPage(
-          key: _webSearch,
-          onInputExit:(){_select(0);_pages[0].requestFocus();},
-          focusHeader: _pages[_search].requestFocus,
           focusDock: _focusDock,
           showSettings: _showSettings);
     if (i == _bilibili)
@@ -237,8 +233,8 @@ class _MinimalHomeState extends State<MinimalHome> with WidgetsBindingObserver {
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowRight) {
-      if (i == _search && _page != _search) {
-        _select(_search);
+      if (i == _search) {
+        _openSearch();
         return KeyEventResult.handled;
       }
       _focusNavigation();
@@ -258,9 +254,9 @@ class _MinimalHomeState extends State<MinimalHome> with WidgetsBindingObserver {
           selected: _page == i,
           icon: _railIcons[i],
           label: names[i],
-          onPressed: () => _select(i),
+          onPressed: () => i == _search ? _openSearch() : _select(i),
           onFocusChanged: (focused) {
-            // Passing over Search must not open the keyboard.
+            // Passing over Search must not open it.
             if (focused && i != _search) _select(i);
           },
           onDirection: (key) => _railKey(i, key)));
@@ -378,15 +374,8 @@ class _MinimalHomeState extends State<MinimalHome> with WidgetsBindingObserver {
         // Back from inside a page returns to the rail first; Back on the rail
         // keeps its old meaning (exit confirmation).
         final onRail = _railSettings.hasFocus || _pages.any((n) => n.hasFocus);
-        if (_page != _search) {
-          if (onRail) return false;
-          _pages[_page].requestFocus();
-          return true;
-        }
-        if (_webSearch.currentState?.handleBack() != true) {
-          _select(0);
-          _pages[0].requestFocus();
-        }
+        if (onRail) return false;
+        _pages[_page].requestFocus();
         return true;
       },
       child: Stack(fit: StackFit.expand, children: [

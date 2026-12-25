@@ -1,6 +1,6 @@
 /// The app's name on screen. The launcher name and the names of its Android
 /// services are in android/app/src/main/res/values/app_name.xml.
-const appName = '远映';
+const appName = String.fromEnvironment('APP_NAME', defaultValue: '远映');
 const appNameLatin = 'Yuanying';
 
 /// The folder this app creates in the user's Quark drive for prepared episodes.

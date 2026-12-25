@@ -29,8 +29,16 @@ class ScopeCreation {
     final rows=<Map<String,dynamic>>[], seen=<String>{};
     for(var page=1;page<=4;page++) {
       token.check();
-      final result=await quark.archiveApi('file/sort',token,params:{
+      Future<Map<String,dynamic>> read()=>quark.archiveApi('file/sort',token,params:{
         'pdir_fid':parent,'_page':'$page','_size':'50'});
+      late final Map<String,dynamic> result;
+      try {result=await read();} on PlaybackFailure catch(e) {
+        // One unanswered read used to throw away a finished unpacking. Reading
+        // changes nothing, so ask once more before giving up.
+        if(e.kind!='TIMEOUT')rethrow;
+        token.check();
+        result=await read();
+      }
       if((result['status']!=null && result['status']!=200) ||
           (result['code']!=null && result['code']!=0))
         throw const PlaybackFailure('ARCHIVE_SCOPE_LIST_INVALID');
@@ -172,10 +180,33 @@ class ScopeCreation {
     jobs[fid]=previous??{'fid':fid,'rootFid':proof['rootFid'],'name':proof['name'],
       'movieKey':journal['movieKey'],'createdByLauncher':true,'journalKey':key,
       'state':'ACTIVE','lastUsed':DateTime.now().toUtc().toIso8601String()};
-    registry['jobs']=jobs;await storage.write(registryKey,registry);
+    registry['jobs']=jobs;
+    if(registry['begun'] is Map)registry['begun']={...registry['begun'] as Map}..remove(journal['requestedJobName']);
+    await storage.write(registryKey,registry);
     journal['scopeFid']=fid;journal['scopeValidation']='VERIFIED';
     await storage.write(key,journal);
     return fid;
+  }
+
+  /// The app was switched off while this folder was being created. Its name was
+  /// made for this one attempt, so the drive itself tells whether it exists.
+  Future<void> resumeInterrupted(String key,Map<String,dynamic> journal,Cancellation token) async {
+    if(journal['scopeCreateIntent']!=true || journal['scopeFid']!=null ||
+        await storage.readCritical(receiptKey(key))!=null)return;
+    final root=journal['requestedRootFid'],name=journal['requestedJobName'];
+    if(root is! String || name is! String || name.isEmpty)return;
+    final found=(await stableList(root,token)).rows.where((r)=>r['dir']==true && r['file_name']==name).toList();
+    if(found.length>1)return;
+    if(found.isEmpty) {
+      journal.remove('scopeCreateIntent');
+      journal['scopeCreateState']='NOT_CREATED';
+      return storage.write(key,journal);
+    }
+    await storage.write(receiptKey(key),{
+      for(final field in ['attemptId','account','shareId','archiveFid','parentFid','movieKey',
+          'attemptJournalKey','requestedRootFid','requestedJobName'])field:journal[field],
+      'state':'RECEIPT_UNVERIFIED','fid':found.single['fid'],'serverParent':found.single['pdir_fid'],
+      'receivedAt':DateTime.now().toUtc().toIso8601String()});
   }
 
   Future<String> create(String key,Map<String,dynamic> journal,Cancellation token) async {
@@ -200,6 +231,10 @@ class ScopeCreation {
       'beforeFids':_ids(before),'beforeListing':before.evidence,'scopeCreateIntent':true,
       'scopeCreateState':'SEND_INTENT','scopeCreateIntentAt':DateTime.now().toUtc().toIso8601String()});
     await storage.write(key,journal);token.check();
+    // For the cleanup, should this be cut off before the folder is registered.
+    final latest=await storage.readCritical('${QuarkWorkspace.registryKey}:$account')??{};
+    await storage.write('${QuarkWorkspace.registryKey}:$account',{...latest,'begun':{...?latest['begun'] as Map?,
+      name:{'journalKey':key,'movieKey':journal['movieKey'],'rootFid':root,'at':DateTime.now().toUtc().toIso8601String()}}});
     final response=await quark.archiveApi('file',token,body:{'pdir_fid':'0','file_name':'','dir_path':root==registry['rootFid']?'/$cloudFolder/$name':'/$cloudFolder/${(registry['works'] as Map)[journal['movieKey']]['name']}/$name','dir_init_lock':false});
     final data=response['data'];
     // Persist even a malformed response, so intent is never interpreted as no

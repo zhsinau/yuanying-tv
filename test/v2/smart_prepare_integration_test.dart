@@ -44,6 +44,7 @@ class Api extends QuarkShareResolver {
   final owned = <String, List<ShareFile>>{};
   final taskRows = <String, Map<String, dynamic>>{};
   int saves = 0, creates = 0, lastEpisode = 22;
+  int sizeOf(String source) => 6000000000;
   bool partial = false, failListing = false;
   String account = 'fixture-account';
   Api() {
@@ -51,13 +52,13 @@ class Api extends QuarkShareResolver {
     owned['root'] = [];
   }
   static ShareFile row(String id, String parent, String name,
-          {bool dir = false}) =>
+          {bool dir = false, int size = 6000000000}) =>
       ShareFile(
           share: const ShareCandidate(shareId: 'owned', name: 'fixture'),
           id: id,
           parentId: parent,
           name: name,
-          size: dir ? 0 : 6000000000,
+          size: dir ? 0 : size,
           directory: dir,
           accountOwned: true);
   @override
@@ -130,7 +131,7 @@ class Api extends QuarkShareResolver {
           parent,
           source == 'movie'
               ? '嫁金钗.2026.4K.DV.mkv'
-              : 'S01E${source.substring(7)}.mkv'));
+              : 'S01E${source.substring(7)}.mkv', size: sizeOf(source)));
       taskRows[task] = {
         'task_id': task,
         'status': 2,

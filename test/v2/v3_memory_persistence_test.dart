@@ -22,6 +22,17 @@ void main(){TestWidgetsFlutterBinding.ensureInitialized();
   x.controller.smartPreparations['dirty']=x.smart;x.controller.trimSmartPreparations();expect(x.controller.smartPreparations.length,6);expect(x.controller.smartPreparations['dirty'],same(x.smart));
   expect(x.controller.smartPreparations.values.where((s)=>s.safeIdle).length,4);expect(x.store.data,isEmpty);x.controller.dispose();
  });
+ test('a page covered by a menu or the player keeps its plan',()async{
+  final x=await fixture();final page=Object();
+  SmartPreparationService make(int i)=>x.controller.smartPreparations['w$i']=SmartPreparationService(x.controller,ContentItem(id:'work$i',title:'作品$i',date:'2026',overview:'',isTv:true),EpisodeBindingStore(x.controller.preferences));
+  final open=make(0)..holdPage(page)..attachView(page);
+  for(var i=1;i<10;i++){make(i);}
+  open.detachView(page);x.controller.trimSmartPreparations();
+  expect(x.controller.smartPreparations['w0'],same(open));expect(x.controller.smartPreparations.length,5);
+  open.releasePage(page);x.controller.trimSmartPreparations();
+  expect(x.controller.smartPreparations.containsKey('w0'),false);expect(x.controller.smartPreparations.length,4);
+  x.controller.dispose();
+ });
  test('watch checkpoints do not reserialize directory except reliable 300 second boundary',()async{
   final x=await fixture();await x.smart.onWatch('session',1,299999);expect(x.store.full,0);expect(x.smart.plan!.watch.confirmed,false);
   await x.smart.onWatch('session',1,300000);expect(x.store.full,1);expect(x.smart.plan!.watch.confirmed,true);

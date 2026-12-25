@@ -132,6 +132,10 @@ class PooledJsonTransport extends JsonTransport {
             QuarkRelay.isQuarkPath(uri, 'share/sharepage/token')) {
           throw const PlaybackFailure('SHARE_NOT_FOUND');
         }
+        // The same answer for an address means that the file itself is gone.
+        if (response.statusCode == 404 && QuarkRelay.isQuarkPath(uri, 'file/download')) {
+          throw const PlaybackFailure('FILE_NOT_FOUND');
+        }
         // Through the relay, Quark's own refusals arrive as JSON with a code;
         // the relay's own rejection ("forbidden") or a Worker error does not.
         if (QuarkRelay.isRelay(uri)) {

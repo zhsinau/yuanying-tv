@@ -11,6 +11,7 @@ import '../playback/manual_episode_assignment.dart';
 import '../playback/playback_controller.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/content_item.dart';
 import '../providers/content_feed.dart';
@@ -52,6 +53,19 @@ class ForYouPageState extends State<ForYouPage> with WidgetsBindingObserver {
     if(mounted&&!_loading&&_loadedDay!=today&&(_attemptDay!=today||_dailyFailures<3))unawaited(_load());
   }
   final _profile = FocusNode();
+  final _another = FocusNode(debugLabel: 'Another batch');
+  bool _changing = false;
+  Future<void> _anotherBatch() async {
+    if (_changing) return;
+    setState(() => _changing = true);
+    try {
+      await context.read<Personalization>().nextBatch();
+      // The posters have changed already; a slow network must not block the next press.
+      if (mounted) await _load(force: true).timeout(const Duration(seconds: 8), onTimeout: () {});
+    } finally {
+      if (mounted) setState(() => _changing = false);
+    }
+  }
   final _continueTab = FocusNode();
   bool _viewContinuing = false, _viewWanted = false;
   final _manualSeries=<String,Map<String,ManualEpisodeAssignment>>{};
@@ -445,7 +459,6 @@ class ForYouPageState extends State<ForYouPage> with WidgetsBindingObserver {
               onFocusChanged: (value) { if (value) setState(() => _viewWanted = true); },
               onPressed: () => setState(() => _viewWanted = true), child: Center(child: Text(wants.hasNew(owner) ? '想看 NEW!' : '想看',style:UiStyle.category,maxLines:1,overflow:TextOverflow.ellipsis))))),
             const Spacer(),
-            TextButton(onPressed: ()async{await people.nextBatch();if(mounted)await _load(force:true);}, child: const Text('换一批')),
             IconButton(
                 onPressed: widget.showSettings,
                 icon: const Icon(Icons.settings_outlined)),
@@ -479,7 +492,29 @@ class ForYouPageState extends State<ForYouPage> with WidgetsBindingObserver {
                             onDown: () => _grid.currentState?.focusContent()),
                       ],
                       const SizedBox(height: 12),
-                      const Text('今日推荐', style: UiStyle.shelfTitle),
+                      Row(children: [
+                        const Text('今日推荐', style: UiStyle.shelfTitle),
+                        const SizedBox(width: 14),
+                        SizedBox(
+                            width: 96,
+                            height: 26,
+                            child: TvTile(
+                                focusNode: _another,
+                                onPressed: _anotherBatch,
+                                onDirection: (key) {
+                                  if (key == LogicalKeyboardKey.arrowDown) {
+                                    _grid.currentState?.focusContent();
+                                  } else if (key == LogicalKeyboardKey.arrowUp) {
+                                    _hasStrip ? _strip.currentState?.focusContent() : _profile.requestFocus();
+                                  } else if (key != LogicalKeyboardKey.arrowRight) {
+                                    return KeyEventResult.ignored;
+                                  }
+                                  return KeyEventResult.handled;
+                                },
+                                child: Center(
+                                    child: Text(_changing ? '正在换…' : '换一批',
+                                        style: UiStyle.category)))),
+                      ]),
                       const SizedBox(height: 6),
                       Expanded(
                           child: ContentGrid(
@@ -494,7 +529,7 @@ class ForYouPageState extends State<ForYouPage> with WidgetsBindingObserver {
                   reason: batch
                       .firstWhere((r) => r.item.key == item.key)
                       .reason),
-              onUp: _hasStrip ? () => _strip.currentState?.focusContent() : _profile.requestFocus,
+              onUp: _another.requestFocus,
               onDown: widget.focusDock))
                     ])))
     ]);
@@ -509,6 +544,7 @@ class ForYouPageState extends State<ForYouPage> with WidgetsBindingObserver {
       f.dispose();
     }
     _profile.dispose();
+    _another.dispose();
     _continueTab.dispose();
 
     super.dispose();

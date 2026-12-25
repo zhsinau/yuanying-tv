@@ -29,6 +29,11 @@ class LtvMediaVerifierTest {
     @Test(expected=IOException::class) fun rejectsNonMediaPayload() {
         response(ByteArray(4096)).use { LtvMediaVerifier.readVerifiedPrefix(it,9000000000L) }
     }
+    @Test fun anArchiveIsReadOnlyWhenAnyKindIsAsked() {
+        val zip = ByteArray(4096).apply { this[0]=0x50;this[1]=0x4b;this[2]=3;this[3]=4 }
+        response(zip).use { assertArrayEquals(zip,LtvMediaVerifier.readVerifiedPrefix(it,9000000000L,anyKind=true)) }
+        response(zip).use { r -> org.junit.Assert.assertThrows(IOException::class.java) { LtvMediaVerifier.readVerifiedPrefix(r,9000000000L) } }
+    }
     @Test(expected=IOException::class) fun rejectsTruncatedPayload() {
         response(prefix().copyOf(3000)).use { LtvMediaVerifier.readVerifiedPrefix(it,9000000000L) }
     }

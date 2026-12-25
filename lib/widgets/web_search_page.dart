@@ -23,14 +23,13 @@ class WebSearchPage extends StatefulWidget {
   final ContentItem? archiveTarget;
   final Future<void> Function(ShareFile)? playVideo;
   final Future<void> Function(ShareFile,ResolvedMedia)? playPreparedVideo;
-  final VoidCallback? onInputExit;
   final Future<List<ShareCandidate>> Function(String,Cancellation)? search;
   final Future<List<ShareFile>> Function(ShareCandidate,String,Cancellation)? listDirectory;
   const WebSearchPage(
       {super.key,
       required this.focusHeader,
       required this.focusDock,
-      required this.showSettings,this.playVideo,this.playPreparedVideo,this.search,this.listDirectory,this.initialShare,this.onInputExit,this.archiveTarget});
+      required this.showSettings,this.playVideo,this.playPreparedVideo,this.search,this.listDirectory,this.initialShare,this.archiveTarget});
   @override
   State<WebSearchPage> createState() => WebSearchPageState();
 }
@@ -62,7 +61,7 @@ class WebSearchPageState extends State<WebSearchPage> {
       final value=await Navigator.of(context).push<String>(MaterialPageRoute(builder:(_)=>ResourceSearchInput(fullPage:true,nativeKeyboard:false,initial:_input.text,suggestionEnabled:context.read<SharedPreferences?>()?.getBool('metadata.suggestion.enabled')??true)));
       if(!mounted)return;
       _inputFocus.requestFocus();
-      if(value!=null && value.isNotEmpty){setState(()=>_input.text=value);_search();}else if(_shares.isEmpty && _files==null){widget.onInputExit?.call();}
+      if(value!=null && value.isNotEmpty){setState(()=>_input.text=value);_search();}
     } finally {_openingInput=false;}
   }
   void focusNavigation() => _searchFocus.requestFocus();

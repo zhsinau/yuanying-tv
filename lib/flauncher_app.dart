@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'package:flauncher/widgets/dialog_focus.dart';
 import 'package:flauncher/app_identity.dart';
 import 'package:flauncher/actions.dart';
 import 'package:flauncher/providers/apps_service.dart';
@@ -29,6 +30,8 @@ import 'package:provider/provider.dart';
 
 import 'flauncher.dart';
 import 'widgets/ui_theme.dart';
+
+final _dialogFocus = DialogFocus();
 
 class FLauncherApp extends StatelessWidget
 {
@@ -52,19 +55,15 @@ class FLauncherApp extends StatelessWidget
         final appLocale = tuple.$2;
 
         return MaterialApp(
+      navigatorObservers: [_dialogFocus],
       locale: appLocale,
       scrollBehavior: const MaterialScrollBehavior().copyWith(
         overscroll: false,
       ),
       shortcuts: {
-        ...WidgetsApp.defaultShortcuts,
+        ...okShortcuts,
         const SingleActivator(LogicalKeyboardKey.escape): _backIntents,
         const SingleActivator(LogicalKeyboardKey.gameButtonB): _backIntents,
-        const SingleActivator(LogicalKeyboardKey.select): const ActivateIntent(),
-        const SingleActivator(LogicalKeyboardKey.enter): const ActivateIntent(),
-        const SingleActivator(LogicalKeyboardKey.numpadEnter): const ActivateIntent(),
-        const SingleActivator(LogicalKeyboardKey.gameButtonA): const ActivateIntent(),
-        const SingleActivator(LogicalKeyboardKey.gameButtonSelect): const ActivateIntent(),
       },
       actions: {
         ...WidgetsApp.defaultActions,

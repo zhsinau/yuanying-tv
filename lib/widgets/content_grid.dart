@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'focus_keyboard_listener.dart';
 import 'discovery_filters.dart';
 import 'grid_metadata_filter.dart';
@@ -23,6 +24,9 @@ class ContentGrid extends StatefulWidget {
   final Future<void> Function()? onRetry;
   final bool fullScreen, hasMore, loading, focusedTitleOnly, gridSubtitle;
   final bool overscan, balanceMoviePoster;
+  /// Items from here on are from an earlier day and get replaced page by page.
+  final int? freshCount;
+  final Future<void> Function()? renewMore;
   final String? emptyMessage, sceneId;
   final Widget Function(ContentItem)? artwork;
   final String Function(ContentItem)? subtitle;
@@ -42,6 +46,8 @@ class ContentGrid extends StatefulWidget {
       this.gridSubtitle = false,
       this.overscan = true,
       this.balanceMoviePoster = false,
+      this.freshCount,
+      this.renewMore,
       this.hasMore = false,
       this.loading = false,
       this.focusedTitleOnly = false,
@@ -72,9 +78,14 @@ class ContentGridState extends State<ContentGrid>
   final _sceneSelections = <String, String?>{};
   int _center = 0;
   int _target = 0, _focusEpoch = 0, _gridColumns = 1;
-  double _step = 0;
+  double _step = 0, _artHeight = 0;
+  /// Where the wall is gliding to, or came to rest.
+  double? _goal;
+  /// A step was taken and its frame has not been drawn yet.
+  bool _stepping = false;
   bool _loadingMore = false, _endNoticeShown = false;
   int? _autoLoadLength;
+  Timer? _renew;
   List<ContentItem> get _visible =>
       widget.fullScreen ? widget.items : widget.items.take(10).toList();
   FocusNode node(ContentItem item) => _nodes.putIfAbsent(
@@ -109,6 +120,12 @@ class ContentGridState extends State<ContentGrid>
 
   void focusFirst() => _focus(0);
 
+  /// Whether the posters may change places without moving the one in use.
+  bool get hasContentFocus => _scope.hasFocus;
+  bool get atTop =>
+      !_scope.hasFocus ||
+      _visible.take(_gridColumns).any((item) => _nodes[item.key]?.hasFocus == true);
+
   void focusMore() {
     if (widget.fullScreen) {
       focusContent();
@@ -137,15 +154,23 @@ class ContentGridState extends State<ContentGrid>
       return;
     }
     if (i < 0 || i >= items.length) return;
+    _stepping = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _stepping = false);
+    WidgetsBinding.instance.ensureVisualUpdate();
     final target = node(items[i]);
     final epoch = ++_focusEpoch;
+    // A held key is faster than the glide. Finish the last step first: the next
+    // row is then in place already, and each step adds one row. Left behind, the
+    // wall would jump to a place where no row exists yet and make them all anew.
+    if (_goal != null && _scroll.hasClients && _scroll.position.isScrollingNotifier.value) {
+      _scroll.jumpTo(_goal!.clamp(0, _scroll.position.maxScrollExtent));
+    }
     if (target.context == null && _scroll.hasClients) {
-      _scroll.jumpTo(((i ~/ _gridColumns) * _step)
-          .clamp(0, _scroll.position.maxScrollExtent));
+      _scroll.jumpTo(_centred(i));
     }
     if (target.context != null && target.canRequestFocus) {
       target.requestFocus();
-      _reveal(target);
+      _glide(_centred(i));
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -160,6 +185,17 @@ class ContentGridState extends State<ContentGrid>
     });
   }
 
+  double _centred(int i) => (ContentGeometry.gridMargin + (i ~/ _gridColumns) * _step + _artHeight / 2 -
+          _scroll.position.viewportDimension / 2)
+      .clamp(0.0, _scroll.position.maxScrollExtent);
+
+  void _glide(double goal) {
+    if (!_scroll.hasClients) return;
+    _goal = goal;
+    if ((_scroll.offset - goal).abs() < 1) return;
+    _scroll.animateTo(goal, duration: const Duration(milliseconds: 80), curve: Curves.ease);
+  }
+
   void _reveal(FocusNode target) {
     final epoch = _focusEpoch;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -167,6 +203,14 @@ class ContentGridState extends State<ContentGrid>
           epoch != _focusEpoch ||
           !target.hasFocus ||
           target.context == null) return;
+      if (widget.fullScreen && _scroll.hasClients) {
+        final at = _visible.indexWhere((item) => identical(_nodes[item.key], target));
+        if (at >= 0) {
+          // Already on its way there.
+          if (_goal != _centred(at) || !_scroll.position.isScrollingNotifier.value) _glide(_centred(at));
+          return;
+        }
+      }
       // Explicit alignment works in both directions; keepVisibleAtEnd only
       // protected the lower boundary and left upward focus offscreen.
       Scrollable.ensureVisible(target.context!,
@@ -251,6 +295,20 @@ class ContentGridState extends State<ContentGrid>
     } finally {
       _loadingMore = false;
     }
+  }
+
+  /// The focused row is near the end of today's pages while older posters
+  /// follow: nothing is missing on screen, so wait until the keys rest.
+  void _renewSoon(int index, int columns) {
+    _renew?.cancel();
+    final fresh = widget.freshCount;
+    if (fresh == null || widget.renewMore == null || fresh >= widget.items.length ||
+        index < fresh - columns * 5) return;
+    _renew = Timer(const Duration(milliseconds: 700), () async {
+      if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
+      await widget.renewMore!();
+      if (mounted && widget.freshCount != fresh && !(_renew?.isActive ?? false)) _renewSoon(index, columns);
+    });
   }
 
   Future<void> _nextPage(int index, int columns, int length) async {
@@ -478,6 +536,7 @@ class ContentGridState extends State<ContentGrid>
                   _reveal(more ? _more : node(item));
                   // Ask for the next page five rows early: Douban takes 1-2 s per page.
                   if (index >= _visible.length - columns * 5) _load(automatic: true);
+                  _renewSoon(index, columns);
                 }
                 if (!widget.fullScreen) {
                   setState(() => _center = index);
@@ -489,6 +548,7 @@ class ContentGridState extends State<ContentGrid>
                         curve: Curves.easeOutCubic);
                 }
               },
+              acceptRepeat: () => !_stepping,
               onDirection: (key) => _direction(key, index, columns, _visible.length),
               onLongPress: more || widget.onLongPress==null ? null : ()=>widget.onLongPress!(item),
               onPressed: () async {
@@ -629,6 +689,7 @@ class ContentGridState extends State<ContentGrid>
         final extent = artHeight + label;
         _gridColumns = columns;
         _step = extent + vertical;
+        _artHeight = artHeight;
         if (visible.length <= columns * 2 && widget.hasMore) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && ModalRoute.of(context)?.isCurrent != false)
@@ -657,6 +718,7 @@ class ContentGridState extends State<ContentGrid>
       });
   @override
   void dispose() {
+    _renew?.cancel();
     _position.dispose();
     _carousel.dispose();
     _scope.dispose();
@@ -677,6 +739,8 @@ class ContentGridPage extends StatefulWidget {
   final Listenable listenable;
   final List<ContentItem> Function() items;
   final bool Function() hasMore, loading;
+  final int Function()? freshCount;
+  final Future<void> Function()? renewMore;
   final String? Function()? error;
   final Future<void> Function() loadMore;
   final Future<void> Function(ContentItem) onOpen;
@@ -694,6 +758,8 @@ class ContentGridPage extends StatefulWidget {
       required this.loading,
       required this.loadMore,
       required this.onOpen,
+      this.freshCount,
+      this.renewMore,
       this.filter,
       this.refresh, this.ensureFresh,
       this.search,
@@ -726,6 +792,22 @@ class _ContentGridPageState extends State<ContentGridPage> with WidgetsBindingOb
     }
     return [for (final k in _order) byKey[k]!];
   }
+  int? _freshSeen;
+  /// Today's first page puts new titles on top, unless someone is already
+  /// further down the wall; they find them there next time.
+  void _newDay() {
+    final fresh = widget.freshCount?.call();
+    if (fresh == null) return;
+    final before = _freshSeen;
+    _freshSeen = fresh;
+    if (before == null || fresh >= before) return;
+    final grid = _grid.currentState;
+    if (grid == null || !grid.atTop) return;
+    _order.clear();
+    if (grid.hasContentFocus) WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ModalRoute.of(context)?.isCurrent != false) grid.focusFirst();
+    });
+  }
   Future<void> _filterView() async {
     final result = await showDialog<Map<String,String>>(context: context, builder: (_) => DiscoveryFilters(
       provider: 'douban', initial: _viewFilters, column: widget.items().any((i) => i.contentType == 'variety') ? 'variety' : 'filters',
@@ -749,6 +831,7 @@ class _ContentGridPageState extends State<ContentGridPage> with WidgetsBindingOb
                       animation: widget.listenable,
                       builder: (context, _) {
                         final items = widget.items();
+                        _newDay();
                         return Column(children: [
                             NavigationRow(
                                 onUp: () {},
@@ -819,6 +902,8 @@ class _ContentGridPageState extends State<ContentGridPage> with WidgetsBindingOb
                                     onOpen: widget.onOpen,
                                     hasMore: widget.hasMore(),
                                     loading: widget.loading(),
+                                    freshCount: widget.freshCount?.call(),
+                                    renewMore: widget.renewMore,
                                     emptyMessage: widget.loading()
                                         ? '正在获取内容…'
                                         : '此条件下暂无内容，请调整筛选或返回重试',

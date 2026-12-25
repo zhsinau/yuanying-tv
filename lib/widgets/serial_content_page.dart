@@ -93,7 +93,17 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
     if(mounted){await model.addExtracted(binding);await _reconcilePreparedProgress();}
   }
 
+  static const _archiveNotice='这一集的最佳版本是压缩包，要先转存并在线解压，约半分钟，好了自动播放';
+  /// The zip episode the viewer chose to watch; it opens once it is unpacked.
+  String? _playWhenReady;
+  String? _archiveSlot;
   void _clearAwaitedNext(){
+    final current=smart,unpacking=_archiveSlot;
+    if(unpacking!=null && current!=null &&
+        (current.selectedMedia.containsKey(unpacking) || current.error.isNotEmpty)){
+      if(_playError==_archiveNotice)_playError=null;
+      _archiveSlot=null;
+    }
     final next=_awaitedNext;
     if(next==null || smart?.selectedMedia.containsKey(next)!=true)return;
     if(_playError?.startsWith('下一集还没有准备好')==true)_playError=null;
@@ -154,7 +164,7 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
       if(current!=null && slot!=null && current.upgradeStatus(slot).isNotEmpty)Padding(padding:const EdgeInsets.all(12),child:Text(current.upgradeStatus(slot))),
       if(media!=null)Padding(padding:const EdgeInsets.all(12),child:Text('当前云端媒体：${media.name} · ${(media.size/1073741824).toStringAsFixed(2)} GiB\n文件身份、Range及媒体前缀已通过准备验证；未取得HDR/DV码流验证。')),
       if(options.isEmpty&&unit!=null)for(final r in unit.resources)Padding(padding:const EdgeInsets.all(12),child:Text('${r.file.name} · ${(r.file.size/1073741824).toStringAsFixed(2)} GiB\n真实云端文件；未取得HDR/DV码流验证')),
-      for(final c in options)TvTile(autofocus:c==options.first,onPressed:(){final original=current?.files[c.file];if(original==null)return;showDialog<void>(context:ctx,builder:(_)=>ReadonlyResourceDirectory(selected:original,read:(share,fid,path,t)=>current!.service.quark.listSerialDirectory(share,fid,path,t,maxPages:4)));},child:Padding(padding:const EdgeInsets.all(12),child:Text(
+      for(final c in options)TvTile(autofocus:c==options.first,onPressed:(){final original=current?.files[c.file];if(original==null)return;showDialog<void>(context:ctx,builder:(_)=>ReadonlyResourceDirectory(selected:original,read:(share,fid,path,t)async{try{return await current!.service.quark.listSerialDirectory(share,fid,path,t,maxPages:4);}on PlaybackFailure catch(e){if(e.kind=='SHARE_NOT_FOUND')unawaited(current!.noteGoneShare(share.shareId));rethrow;}}));},child:Padding(padding:const EdgeInsets.all(12),child:Text(
         '${media!=null && current?.plan?.inputs[slot??current.plan?.target]==c.file?'当前已准备来源':choice?.selected==c?'首选候选（准备后才替换）':'备用候选'} · ${current?.files[c.file]?.share.name??'目录资源'}\n'
         '${c.label}\n点击浏览原始目录（只读）\n${(c.bytes/1073741824).toStringAsFixed(2)} GiB · ${c.zip?'ZIP':'直接视频'} · ${c.width>0?'API宽度 ${c.width}':'名称分辨率 ${c.resolution}'}\n'
         '分支声明：${c.qualityDeclaration}（不是码流验证）\n'
@@ -174,19 +184,45 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
     try {if(backup) {await smart?.useBackup();} else {await smart?.prepare(slot:slot);}}
     catch(e){if(mounted)setState(()=>_playError=e is PlaybackFailure?e.message:'准备暂未完成，可稍后重试');}
   }
+  /// Opens the unpacked episode, unless the viewer has gone elsewhere meanwhile.
+  Future<void> _playUnpacked(SmartPreparationService current, String slot) async {
+    if (_playWhenReady != slot) return;
+    await current.batch?.completion;
+    final file = current.selectedMedia[slot];
+    if (!mounted || _playWhenReady != slot) return;
+    _playWhenReady = null;
+    // It will not open by itself any more, so the page no longer says so.
+    if (_playError == _archiveNotice) setState(() => _playError = null);
+    if (file == null || _playing || !_readForeground || !identical(smart, current) || !_workVisible()) return;
+    final binding = _bindingOf(current, file), unit = _unitAt(binding, slot);
+    final row = unit?.resources.where((r) => r.file.identity.id == file.identity.id).firstOrNull;
+    await play(row ?? EpisodeSnapshotFile(file), unit: unit?.key, episodeUnit: unit, binding: binding);
+  }
   /// Starts the chosen episode's save. A non-zip copy also plays straight
   /// from the share at once; a zip copy has to be saved and unpacked first.
   Future<void> _startSmart(SmartPreparationService current, String slot) async {
     final direct = current.directPlayable(slot);
+    _playWhenReady = null;
     if (direct == null) {
       if (current.waitsForArchive(slot) && mounted) {
-        setState(() => _playError = '这一集的最佳版本是压缩包，要先转存并在线解压，约半分钟后可以播放');
+        setState(() {
+          _playError = _archiveNotice;
+          _archiveSlot = slot;
+          _playWhenReady = slot;
+        });
       }
       await _prepareSmart(slot: slot);
+      await _playUnpacked(current, slot);
       return;
     }
-    unawaited(_prepareSmart(slot: slot));
+    final saving = _prepareSmart(slot: slot);
     await _playSmartDirect(current, slot, direct);
+    if (mounted && widget.playFile == null && context.read<PlaybackController>().takeBroken()) {
+      // The copy being saved is the same file.
+      setState(() => _playError = _brokenNotice);
+      await saving;
+      if (mounted && identical(smart, current)) await _moveOnBroken(current, slot);
+    }
     await _continueAfter(slot);
   }
 
@@ -218,6 +254,7 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
       token.check();
       if (!mounted) return;
       service.hasNextEpisode = _nextSlot(slot) != null;
+      service.canSwitchBroken = true;
       await service.play(media.file,
           preparedMedia: media,
           serialProgress: SerialProgressContext.smartEpisode(
@@ -526,7 +563,7 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
     final smartOwner=context.read<PlaybackController?>();
     if(smartOwner!=null){
       smart=smartOwner.smartPreparations.putIfAbsent('${model.store.profile}:${widget.content.key}',()=>SmartPreparationService(smartOwner,widget.content,model.store));
-      smart!.noteMetadata(widget.content);smart!.onPublished=_publishPrepared;smart!.addListener(_smartChanged);smart!.attachView(this,isVisible:_workVisible);
+      smart!.noteMetadata(widget.content);smart!.onPublished=_publishPrepared;smart!.addListener(_smartChanged);smart!.holdPage(this);smart!.attachView(this,isVisible:_workVisible);
       unawaited(smart!.restore().catchError((Object _) {}));
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -720,13 +757,29 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
         await _startSmart(current, next);
       } else {
         setState(() {
-          _playError = '下一集还没有准备好：${SmartSlots.label(next)}';
+          _playError = '下一集还没有准备好：${SmartSlots.label(next)}'
+              '${current?.plan?.cancelled == false ? '，正在后台准备，请稍等' : ''}';
           _awaitedNext = next;
         });
       }
       return;
     }
+    final fromGrid = _inGrid;
     if (!await _confirmNext(end, next)) return;
+    // The page comes back on the episode that plays, not on the finished one.
+    final shown = binding ?? smart?.familyBinding, tile = unit ?? _unitAt(shown, next);
+    if (fromGrid && shown != null && tile != null) {
+      final target = node('unit:${shown.identity}:${tile.key}');
+      if (target.context != null) target.requestFocus();
+    }
+    // While the last episode played, the copy prepared for this one may have
+    // been replaced: the directory taken along from back then still lists the old one.
+    final current = smart, ready = current?.selectedMedia[next];
+    if (current != null && ready != null && binding?.directoryFid == 'smart:${widget.content.key}') {
+      final now = _bindingOf(current, ready) ?? binding!, there = _unitAt(now, next) ?? unit;
+      await play(EpisodeSnapshotFile(ready), unit: there?.key, episodeUnit: there, binding: now);
+      return;
+    }
     if (unit != null) {
       final rows = unit.resources.where((r) => r.available).toList();
       final row = rows.where((r) => binding!.preparedSlots.containsKey(r.file.identity.id)).firstOrNull ?? rows.first;
@@ -747,7 +800,8 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
     final end = _takeEnd(), next = end == null ? null : _nextSlot(slot);
     if (end == null || next == null) return (null, '');
     if (!end.nextAsked && !smart!.selectedMedia.containsKey(next)) {
-      return (null, '下一期还没有准备好：${SmartSlots.label(next)}');
+      return (null, '下一期还没有准备好：${SmartSlots.label(next)}'
+          '${smart!.plan?.cancelled == false ? '，正在后台准备，按确定就等它好了播放' : ''}');
     }
     return (await _confirmNext(end, next) ? next : null, '');
   }
@@ -757,10 +811,127 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
       EpisodeUnit? episodeUnit,
       EpisodeSourceBinding? binding}) async {
     if (_playing) return;
+    _playWhenReady = null;
     // Decided before playing: the finished copy may be replaced meanwhile.
     final slot = _slotOf(row.file, episodeUnit);
+    _lastPlayFailure = null;
+    bool prepared() => slot != null && widget.content.contentType == 'tv' &&
+        smart?.selectedMedia[slot]?.identity.id == row.file.identity.id;
+    final player = widget.playFile == null ? context.read<PlaybackController>() : null;
+    final service = smart;
+    if (service != null && prepared() && service.leavesFormat(slot!)) {
+      final next = await _leaveFormat(service, slot, row.file);
+      if (next == null) return;
+      if (next.identity.id != row.file.identity.id) {
+        row = EpisodeSnapshotFile(next);
+        binding = _bindingOf(service, next) ?? binding;
+        episodeUnit = _unitAt(binding, slot);
+        unit = episodeUnit?.key ?? unit;
+      }
+    }
+    player?.canSwitchBroken = prepared();
     await _playOnce(row, unit: unit, episodeUnit: episodeUnit, binding: binding, slot: slot);
+    player?.canSwitchBroken = false;
+    final failure = _lastPlayFailure, current = smart;
+    if (player?.takeBroken() == true && mounted && !_playing && current != null && prepared()) {
+      _lastPlayFailure = null;
+      await _moveOnBroken(current, slot!, unit: unit, binding: binding);
+      if (mounted) await _continueAfter(slot, binding);
+      return;
+    }
+    _lastPlayFailure = null;
+    if (failure?.kind == 'RESOURCE_GONE' && mounted && !_playing && slot != null && current != null &&
+        widget.content.contentType == 'tv' && current.selectedMedia[slot]?.identity.id == row.file.identity.id) {
+      final again = await _recoverGone(current, slot);
+      if (again == null || !mounted) return;
+      player?.canSwitchBroken = true;
+      await _playOnce(EpisodeSnapshotFile(again), unit: unit, binding: _bindingOf(current, again) ?? binding, slot: slot);
+      player?.canSwitchBroken = false;
+      _lastPlayFailure = null;
+      if (player?.takeBroken() == true && mounted && !_playing) {
+        await _moveOnBroken(current, slot, unit: unit, binding: binding);
+      }
+    }
     if (mounted) await _continueAfter(slot, binding);
+  }
+
+  /// The directory that lists the new file: it is what ties it to this
+  /// episode, and so to the place where the viewer stopped.
+  EpisodeSourceBinding? _bindingOf(SmartPreparationService current, ShareFile file) =>
+      [current.familyBinding, ...model.store.load(widget.content.key)]
+          .where((b) => b?.snapshot.any((r) => r.file.identity.id == file.identity.id) == true).firstOrNull;
+
+  static const _brokenNotice = '这个文件放不了（文件坏了，或这台设备不支持它的格式），正在换下一个来源，好了自动播放';
+  static const _formatNotice = '这个来源前面有两集在这台设备上放不了，正在给这一集换一个来源，好了自动播放';
+  /// The copy to play instead of [file] when its source cannot be played here;
+  /// [file] itself when none could be prepared, null when the viewer went away.
+  Future<ShareFile?> _leaveFormat(SmartPreparationService current, String slot, ShareFile file) async {
+    setState(() {
+      _playing = true;
+      _playError = _formatNotice;
+    });
+    try {
+      await current.leaveFormat(slot);
+    } catch (_) {
+    } finally {
+      if (mounted) {
+        setState(() {
+          _playing = false;
+          _playError = null;
+        });
+        _transferChanged();
+      }
+    }
+    if (!mounted || !identical(smart, current) || !_workVisible()) return null;
+    return current.selectedMedia[slot] ?? file;
+  }
+
+  /// A saved episode that does not play moves to its other copies, one after
+  /// another, until one plays or none is left.
+  Future<void> _moveOnBroken(SmartPreparationService current, String slot,
+      {String? unit, EpisodeSourceBinding? binding}) async {
+    final player = context.read<PlaybackController>();
+    for (var moves = 0; moves < SmartPreparationService.varietyBrokenLimit; moves++) {
+      // The page is only back a moment after the player has closed.
+      for (var i = 0; i < 50 && mounted && !_workVisible(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      if (!mounted || _playing || !identical(smart, current)) return;
+      final next = await _recoverGone(current, slot, broken: true, format: player.brokenFormat);
+      if (next == null || !mounted) return;
+      _lastPlayFailure = null;
+      player.canSwitchBroken = true;
+      player.playerNotice = '上一个文件放不了，已自动换成另一个来源';
+      await _playOnce(EpisodeSnapshotFile(next), unit: unit, binding: _bindingOf(current, next) ?? binding, slot: slot);
+      player.canSwitchBroken = false;
+      player.playerNotice = null;
+      _lastPlayFailure = null;
+      if (!mounted || !player.takeBroken()) return;
+    }
+  }
+
+  /// The saved file was deleted from the drive, or does not play ([broken]):
+  /// saves it again, or another copy, and returns it.
+  /// Null when that failed or the viewer went elsewhere meanwhile.
+  Future<ShareFile?> _recoverGone(SmartPreparationService current, String slot, {bool broken = false, String? format}) async {
+    setState(() {
+      _playing = true;
+      _playError = broken ? _brokenNotice : '夸克网盘里的${SmartSlots.label(slot)}已被删除，正在重新转存，好了自动播放';
+    });
+    var ok = false;
+    try {
+      ok = await current.recoverGone(slot, broken: broken, format: format);
+    } catch (_) {
+    } finally {
+      if (mounted) {
+        setState(() {
+          _playing = false;
+          _playError = ok ? null : current.error.isNotEmpty ? current.error : '重新转存没有成功，请再按一次重试';
+        });
+        _transferChanged();
+      }
+    }
+    return ok && mounted && identical(smart, current) && _workVisible() ? current.selectedMedia[slot] : null;
   }
 
   Future<void> _playOnce(EpisodeSnapshotFile row,
@@ -1642,7 +1813,7 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
     if(widget.embedded && widget.content.contentType=='variety' && smart!=null){
       return VarietyCatalogue(owner:smart!,primary:node('detail-play'),moreFocus:node('more'),libraryFocus:widget.libraryFocus??node('library'),above:widget.aboveFocus,
         moreResources:moreResources,library:widget.onLibrarySearch,details:(slot)=>_resourceDetails(slot:slot),
-        play:(slot)async{final file=smart!.selectedMedia[slot];if(file==null)return;final binding=smart!.familyBinding ?? model.store.load(widget.content.key).where((b)=>b.directoryFid=='smart:${widget.content.key}').firstOrNull;_lastPlayFailure=null;await _playOnce(EpisodeSnapshotFile(file),binding:binding,slot:slot);final failure=_lastPlayFailure;_lastPlayFailure=null;if(failure!=null)throw failure;},
+        play:(slot)async{final file=smart!.selectedMedia[slot];if(file==null)return;final binding=smart!.familyBinding ?? model.store.load(widget.content.key).where((b)=>b.directoryFid=='smart:${widget.content.key}').firstOrNull;_lastPlayFailure=null;final player=smart!.service;player.canSwitchBroken=true;await _playOnce(EpisodeSnapshotFile(file),binding:binding,slot:slot);player.canSwitchBroken=false;player.playerNotice=null;final failure=_lastPlayFailure;_lastPlayFailure=null;if(failure!=null)throw failure;if(player.takeBroken())throw const PlaybackFailure('MEDIA_BROKEN');},
         nextAfter:_varietyAfter);
     }
     if (widget.embedded) {
@@ -2047,6 +2218,7 @@ class _SerialContentPageState extends State<SerialContentPage> with WidgetsBindi
 
   @override
   void dispose() {
+    smart?.releasePage(this);
     smart?.detachView(this);
     smart?.removeListener(_smartChanged);
     _smartRebuild?.cancel();

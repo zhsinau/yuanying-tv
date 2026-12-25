@@ -49,6 +49,23 @@ void main() {
     QualityPreference.mode = QualityMode.auto;
     expect(SmartSelector.select([maxp, uhd4k])['1:1']!.selected.file, maxp.file);
   });
+  test('a device without Dolby Vision takes any copy it can show before a Dolby Vision one', () {
+    QualityPreference.mode = QualityMode.auto;
+    addTearDown(() => QualityPreference.dolbyVision = true);
+    final small = c('第1集.1080p.mkv', 2, seconds: 2700), hdr = c('第1集.4K.HDR.mkv', 5, seconds: 2700),
+        dolby = c('第1集.4K.DV.mkv', 9, seconds: 2700), both = c('第1集.4K.DV.HDR.mkv', 6, seconds: 2700);
+    String best(List<SmartCandidate> rows) => SmartSelector.select(rows)['1:1']!.selected.file;
+    expect(best([small, hdr, dolby]), dolby.file);
+    QualityPreference.dolbyVision = false;
+    expect(best([small, hdr, dolby]), hdr.file);
+    expect(best([small, dolby]), small.file);
+    expect(best([dolby]), dolby.file);
+    // With an HDR picture beside it, it still shows.
+    expect(both.unplayable, false);
+    expect(dolby.satisfactory, false);
+    expect(QualityPreference.fit(height: 2160, mbps: 20, dv: true), 0);
+    expect(QualityPreference.fit(height: 2160, mbps: 20, dv: true, dvOnly: true), -1);
+  });
   test('stored value round trip', () {
     expect(QualityPreference.parse('fhdSaver'), QualityMode.fhdSaver);
     expect(QualityPreference.parse('nonsense'), QualityMode.auto);

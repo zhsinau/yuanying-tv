@@ -64,11 +64,17 @@ android {
     defaultConfig {
         // The id decides which installed app a build updates.
         applicationId System.getenv('LTV_APPLICATION_ID') ?: 'app.yuanying.tv'
+        // A trial build stands beside the installed app: its own name, and not
+        // offered as a home screen (that would reset the device's choice).
+        def trial = System.getenv('LTV_TRIAL') == '1'
+        manifestPlaceholders = [
+            appLabel: trial ? '远映测试' : '@string/app_name',
+            homeCategory: trial ? 'android.intent.category.DEFAULT' : 'android.intent.category.HOME']
         compileSdk 35
         minSdk 24
         targetSdk 35
-        versionCode 81
-        versionName '2.9.5'
+        versionCode 82
+        versionName '2.9.6'
         ndk {
             abiFilters 'armeabi-v7a', 'arm64-v8a'
         }

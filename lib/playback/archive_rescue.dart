@@ -345,6 +345,7 @@ class ArchiveRescue {
           'pdir_save_all': false
         });
       }
+      final savedEarlier = journal['savedFid'] != null;
       if (journal['savedFid'] == null) {
         if (isolated) { journal['saveState'] = 'TASK_RUNNING'; await persist(); }
         final saved = await _task(saveTask, token);
@@ -374,8 +375,13 @@ class ArchiveRescue {
         journal['recoveryState']=='OUTPUT_VERIFIED'&&journal['unarchiveTask'] is String&&journal['generatedFid'] is String;
       if (!cleaned && !before.any(
           (f) => f.id == savedFid && !f.directory &&
-            (!isolated ? f.name == archive.name : f.parentId == scope)))
+            (!isolated ? f.name == archive.name : f.parentId == scope))) {
+        // Saved in an earlier run that was cut short, and deleted from the drive
+        // since: with the folder empty there is nothing to go on from.
+        if (isolated && savedEarlier && before.isEmpty)
+          throw const PlaybackFailure('ARCHIVE_SAVED_GONE');
         throw const PlaybackFailure('ARCHIVE_SAVED_IDENTITY');
+      }
       if (journal['unarchiveTask'] == null &&
           journal['unarchiveSubmitted'] != true) {
         // Quark preview is the concrete format/capability check, not ZIP-only.
