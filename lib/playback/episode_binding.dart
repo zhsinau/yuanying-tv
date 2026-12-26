@@ -268,6 +268,22 @@ class EpisodeBindingStore {
       throw StateError('片源记录保存失败');
     }
   }
+  /// Takes files out of the prepared list of [content]. [save] only ever adds
+  /// to it, so files that turned out to be another show need their own way out.
+  Future<void> dropPrepared(String content, Set<String> ids) async {
+    final rows = <Map<String, dynamic>>[];
+    for (final b in load(content)) {
+      final json = b.toJson();
+      if (b.directoryFid == 'smart:$content') {
+        final left = b.snapshot.where((r) => !ids.contains(r.file.identity.id)).toList();
+        if (left.isEmpty && b.snapshot.isNotEmpty) continue;
+        json['snapshot'] = [for (final r in left) {...serializeSerialFile(r.file), 'available': r.available}];
+        json['preparedSlots'] = {for (final e in b.preparedSlots.entries) if (!ids.contains(e.key)) e.key: e.value};
+      }
+      rows.add(json);
+    }
+    if (!await prefs.setString(key(content), jsonEncode(rows))) throw StateError('片源记录保存失败');
+  }
   void confirm(List<EpisodeSourceBinding> rows, EpisodeSourceBinding binding,
       {required bool user, bool activate = true}) {
     if (!rows.any((b) => b.identity == binding.identity)) rows.add(binding);

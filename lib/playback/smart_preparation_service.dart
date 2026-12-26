@@ -5,6 +5,7 @@ import 'preparation_metrics.dart';
 import 'preparation_progress.dart';
 import 'variety_catalogue.dart';
 import 'episode_anomalies.dart';
+import 'mixed_in_source.dart';
 import 'search_trace.dart';
 import 'candidate_display_policy.dart';
 import 'release_semantics.dart';
@@ -232,8 +233,43 @@ class SmartPreparationService extends ChangeNotifier {
     return switch(upgradeStates[slot]){'preparing'=>'正在准备高质量升级','failed'=>'升级暂未成功，保留原可播放资源',_=>'已发现更优候选，等待安全升级'};
   }
   /// Source folder named after another work that merely contains this title.
+  /// Or a series folder whose episodes are another show's under this title.
   bool _foreignSource(SmartCandidate c) => target.contentType != 'variety' &&
-      ContextQualifier.gluedTitle(ContextQualifier.titles(target), c.label.split('/').first);
+      (ContextQualifier.gluedTitle(ContextQualifier.titles(target), c.label.split('/').first) || _mixedInCopy(c));
+  final _mixedIn = <String>{};
+  /// A copy the user pointed at stays theirs.
+  bool _mixedInCopy(SmartCandidate c) => _mixedIn.contains(c.source) && plan?.manualChoices[c.slot] != c.file;
+  /// The verdict on a folder stands until later evidence can judge it again.
+  void _judgeSources(Iterable<SmartCandidate> rows) {
+    if (target.contentType != 'tv') return;
+    for (final e in foreignSeriesSources(rows, aired: _allSeasons ? null : doubanAired(_metadata ?? target),
+        season: titleSeason ?? focusSeason ?? 1).entries) {
+      if (!e.value) { _mixedIn.remove(e.key); }
+      else if (_mixedIn.add(e.key)) { searchTrace('smartSourceMixedIn', {'title': target.title, 'source': e.key}); }
+    }
+  }
+  /// Episodes already prepared from such a folder are taken back: each is
+  /// prepared again from a right source, or leaves the episode list.
+  void _dropMixedIn() {
+    if (_mixedIn.isEmpty || target.contentType != 'tv' || batch?.running == true) return;
+    final ids = <String>{};
+    for (final slot in selectedMedia.keys.toList()) {
+      final c = _prepared(slot), media = selectedMedia[slot]!;
+      if (c == null || !_mixedInCopy(c) || service.smartMediaPlaying(media.identity.id)) continue;
+      ids.add(media.identity.id);
+      selectedMedia.remove(slot);
+      preparedCandidates.remove(slot);
+      upgradeStates.remove(slot);
+      plan?.inputs.remove(slot);
+      plan?.media.remove(slot);
+      plan?.fallbackUsed.remove(slot);
+      _localBeforeFamily.remove(slot);
+      _published.remove(slot);
+    }
+    if (ids.isEmpty) return;
+    searchTrace('smartMixedInDropped', {'title': target.title, 'episodes': ids.length});
+    unawaited(store.dropPrepared(target.key, ids).catchError((Object _) {}));
+  }
   SmartCandidate? _prepared(String slot) => _measured(preparedCandidates[slot] ?? [if(choices[slot]!=null)choices[slot]!.selected,...?choices[slot]?.backups].where((c)=>c.file==plan?.inputs[slot]).firstOrNull, selectedMedia[slot]);
   /// A ZIP or unlabelled file is ranked by the folder's claim until it is
   /// opened; once the prepared copy is measured, its real width counts, so a
@@ -477,6 +513,14 @@ class SmartPreparationService extends ChangeNotifier {
         !identical(plan, ownerPlan) || plan?.revision != revision ||
         batch?.running == true || discovering) return;
     if (peerCandidates.isEmpty && prepared.isEmpty && _familyPrepared.isEmpty) return;
+    _judgeSources([...peerCandidates, ...preparedEvidence, ...preparedCandidates.values,
+      for (final choice in choices.values) ...[choice.selected, ...choice.backups]]);
+    preparedEvidence.removeWhere((c) {
+      if (!_mixedInCopy(c)) return false;
+      final media = prepared.remove((c.slot, c.file));
+      if (media != null) outputs.remove((c.slot, media.identity.id));
+      return true;
+    });
     for (final entry in _localBeforeFamily.entries) {
       final slot = entry.key;
       final (media, candidate, input, mediaId) = entry.value;
@@ -491,6 +535,7 @@ class SmartPreparationService extends ChangeNotifier {
       if (mediaId != null) plan?.media[slot] = mediaId;
     }
     _localBeforeFamily.clear();
+    _dropMixedIn();
     _familyPrepared..clear()..addAll(prepared);
     _familyOutputs..clear()..addAll(outputs);
     files.addAll(peerFiles);
@@ -771,6 +816,7 @@ class SmartPreparationService extends ChangeNotifier {
     }
     var restoredCandidates = [...(data['candidates'] as List),...(data['quarantinedCandidates'] as List? ?? [])].map((e){final row=Map<String,dynamic>.from(e);if(target.contentType=='variety')row['slot']=VarietyEpisode.parse(files[row['file']]?.name??row['label'].toString().split('/').last, title: target.title).key;return SmartCandidate.fromJson(row);}).toList();
     if (target.contentType=='tv') restoredCandidates = withoutEpisodeZeroClips(restoredCandidates);
+    _judgeSources([...restoredCandidates, ...preparedCandidates.values]);
     quarantined = target.contentType=='tv' ? episodeAnomalies(restoredCandidates) : {};
     quarantinedCandidates=restoredCandidates.where((c)=>quarantined.containsKey(c.slot)).toList();
     choices = SmartSelector.select(restoredCandidates.where((c)=>!quarantined.containsKey(c.slot)&&!_foreignSource(c)),excludedSources:p?.excludedSources??{});
@@ -810,6 +856,7 @@ class SmartPreparationService extends ChangeNotifier {
       }
     }
     _publication=null;
+    _dropMixedIn();
     if(target.contentType=='variety'){
       bool foreign(SmartCandidate c)=>ContextQualifier.foreignSceneTitle(target,c.label.split('/').last.split(' ').last);
       for(final key in choices.keys.toList()){final c=choices[key]!;final rest=[c.selected,...c.backups].where((x)=>!foreign(x)).toList();
@@ -941,7 +988,7 @@ class SmartPreparationService extends ChangeNotifier {
     final c=SmartCandidate(source:'${file.share.shareId}:${file.parentId}',file:file.identity.id,
       slot:slot,label:label,bytes:file.size,width:file.videoWidth,seconds:file.duration.round(),zip:zip,
       complete:complete,state:EvidenceState.verified);
-    if(!EarlyDvPreparation.qualifies(c,slot))return;
+    if(!EarlyDvPreparation.qualifies(c,slot)||_mixedInCopy(c))return;
     final account=await service.quark.workspaceAccount();token.check();
     if(account==null || account!=_account || (plan!=null && plan!.account!=account))return;
     // Discovery inspects several shares at once: re-check the claim after the await.
@@ -1761,6 +1808,9 @@ class SmartPreparationService extends ChangeNotifier {
       final clips=episodeZeroClips(candidates);
       candidates.removeWhere((c)=>clips.contains(c.file));
     }
+    _judgeSources([...candidates, ...preparedCandidates.values]);
+    candidates.removeWhere(_mixedInCopy);
+    _dropMixedIn();
     final priorQuarantined=quarantinedCandidates;
     quarantined=target.contentType=='tv'?episodeAnomalies(candidates,previous:quarantined):{};
     final freshFiles=candidates.map((c)=>c.file).toSet();

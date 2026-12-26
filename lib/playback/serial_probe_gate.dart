@@ -41,6 +41,15 @@ bool _acceptable(SmartChoice? choice) =>
     choice != null &&
     [choice.selected, ...choice.backups].any((c) => c.usable && c.satisfactory);
 
+/// Episodes out so far, from Douban's "更新至11集" for this very entry. Null for
+/// a finished series and wherever Douban gives no count.
+int? doubanAired(ContentItem item) {
+  final p = item.popularity, douban = item.providerIds['douban'];
+  if (douban == null || item.key != 'douban:$douban' || p['episodesInfoSubject'] != douban) return null;
+  final n = int.tryParse(RegExp(r'^\s*(?:更新至?|更至)\s*(?:第\s*)?(\d{1,4})\s*集').firstMatch(p['episodesInfo'] ?? '')?[1] ?? '');
+  return n == null || n < 1 ? null : n;
+}
+
 /// Combines trusted metadata with resource declarations.
 ///
 /// Order: explicit Douban detail text ("24集全" / "更新至11集"), TMDB status for
