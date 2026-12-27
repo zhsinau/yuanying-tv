@@ -99,6 +99,8 @@ void main() {
       expect(api.deleted, 1);
       expect(memory.data[key]!['jobs'], isEmpty);
       // The account's gate is not held by what is gone, and nothing of it is taken for the new save.
+      // Attempts are numbered by the clock, which may not have moved on yet here.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(await run(), isNotNull);
       expect(api.scopes.length, 1);
       expect(row()['state'], 'IDLE');
@@ -131,6 +133,8 @@ void main() {
         await collect();
         expect(api.deleted, arrives ? 1 : 0);
         expect(api.scopes, isEmpty);
+        // Attempts are numbered by the clock, which may not have moved on yet here.
+        await Future<void>.delayed(const Duration(milliseconds: 50));
         expect(await run(), isNotNull);
         expect(api.scopes.length, 1);
         expect(begun(), isEmpty, reason: 'registered: nothing left to look after');

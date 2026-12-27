@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flauncher/models/content_item.dart';
@@ -22,6 +23,49 @@ List<SmartCandidate> folder(String source, List<int> lengths) =>
 // share under the same title held fifteen episodes of another show.
 const real = [2301, 2046, 2034, 2374, 2374];
 const other = [2033, 2322, 2073, 2186, 2103, 2093, 1932, 2183, 2261, 2104, 2174, 2211, 2199, 2168, 2163];
+
+/// The rule written plainly; far too slow for the app.
+Map<String, bool> slowly(Iterable<SmartCandidate> input) {
+  const same = 5, apart = 60;
+  final bySlot = <String, List<SmartCandidate>>{}, bySource = <String, Map<String, SmartCandidate>>{};
+  final seen = <String>{};
+  for (final c in input) {
+    if (c.seconds < 300 || !seen.add('${c.source}:${c.file}:${c.slot}')) continue;
+    bySlot.putIfAbsent(c.slot, () => []).add(c);
+    bySource.putIfAbsent(c.source, () => {}).putIfAbsent(c.slot, () => c);
+  }
+  String share(SmartCandidate c) => c.source.split(':').first;
+  final out = <String, bool>{};
+  for (final entry in bySource.entries) {
+    final own = entry.key.split(':').first;
+    final differences = <int>[], ratios = <double>[];
+    for (final row in entry.value.entries) {
+      final length = row.value.seconds, all = bySlot[row.key]!;
+      Set<String> agreeing(int seconds) =>
+          {for (final c in all) if ((c.seconds - seconds).abs() <= same) share(c)};
+      var usual = 0;
+      var support = const <String>{};
+      for (final c in all) {
+        if (share(c) == own) continue;
+        final shares = agreeing(c.seconds)..remove(own);
+        if (shares.length > support.length) { support = shares; usual = c.seconds; }
+      }
+      if (support.length < 2) continue;
+      final rivals = all.where((c) => (c.seconds - usual).abs() > apart);
+      if (rivals.any((c) => support.length < 2 * agreeing(c.seconds).length)) continue;
+      differences.add(length - usual);
+      ratios.add((length - usual).abs() / usual);
+    }
+    if (differences.length < 3) continue;
+    final shift = ([...differences]..sort())[differences.length ~/ 2];
+    bool most(Iterable<int> off) => off.length >= 3 && off.length * 3 >= differences.length * 2;
+    final off = differences.where((d) => d.abs() > apart).toList();
+    ratios.sort();
+    out[entry.key] = most(off) && most(differences.where((d) => (d - shift).abs() > apart)) &&
+        (off.any((d) => d > 0) && off.any((d) => d < 0) || ratios[ratios.length ~/ 2] >= .25);
+  }
+  return out;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -56,6 +100,35 @@ void main() {
     expect(dropped([...folder('a:1', real), ...folder('a:2', real), ...folder('x:1', other)], 'x:1'), false);
     // Unknown lengths, as with ZIP files.
     expect(dropped([...good, ...folder('x:1', [0, 0, 0, 0, 0])], 'x:1'), false);
+  });
+
+  test('the quick way gives the same verdicts as comparing every file with every other', () {
+    final random = Random(7);
+    var foreign = 0;
+    for (var round = 0; round < 300; round++) {
+      final shares = 2 + random.nextInt(9), episodes = 3 + random.nextInt(8);
+      final shows = [for (var k = 0; k < 3; k++) [for (var e = 0; e < episodes; e++) 1800 + random.nextInt(900)]];
+      final rows = <SmartCandidate>[];
+      for (var s = 0; s < shares; s++) {
+        for (var d = 0; d <= random.nextInt(2); d++) {
+          final show = shows[random.nextInt(10) < 7 ? 0 : 1 + random.nextInt(2)];
+          final shift = random.nextInt(4) == 0 ? random.nextInt(200) - 100 : 0;
+          rows.addAll(folder('s$s:$d', [for (final l in show) random.nextInt(8) == 0 ? 0 : l + shift + random.nextInt(4)]));
+        }
+      }
+      final expected = slowly(rows);
+      expect(mixedInSources(rows), expected);
+      foreign += expected.values.where((v) => v).length;
+    }
+    expect(foreign, greaterThan(50));
+  });
+
+  test('hundreds of folders do not hold up the screen', () {
+    final rows = [for (var s = 0; s < 400; s++) ...folder('s$s:d', [for (var e = 0; e < 40; e++) 2000 + e * 37 % 300 + s % 90])];
+    final watch = Stopwatch()..start();
+    mixedInSources(rows);
+    // Comparing every file with every other took minutes here.
+    expect(watch.elapsedMilliseconds, lessThan(1500));
   });
 
   test('a folder far ahead of what is out is another show; a little ahead or supported is not', () {

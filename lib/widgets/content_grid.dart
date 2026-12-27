@@ -831,6 +831,8 @@ class _ContentGridPageState extends State<ContentGridPage> with WidgetsBindingOb
                       animation: widget.listenable,
                       builder: (context, _) {
                         final items = widget.items();
+                        // Not reached is not the same as nothing there.
+                        final failed = items.isEmpty && widget.error?.call() != null;
                         _newDay();
                         return Column(children: [
                             NavigationRow(
@@ -889,7 +891,7 @@ class _ContentGridPageState extends State<ContentGridPage> with WidgetsBindingOb
                                               const Center(child: Text('返回',style:UiStyle.action)))),
                                 ])),
                             const SizedBox(height: 6),
-                            if (widget.error?.call() != null)
+                            if (items.isNotEmpty && widget.error?.call() != null)
                               Text(widget.error!.call()!,
                                   style:
                                       const TextStyle(color: Colors.white54)),
@@ -906,7 +908,10 @@ class _ContentGridPageState extends State<ContentGridPage> with WidgetsBindingOb
                                     renewMore: widget.renewMore,
                                     emptyMessage: widget.loading()
                                         ? '正在获取内容…'
-                                        : '此条件下暂无内容，请调整筛选或返回重试',
+                                        : failed
+                                            ? '这次没有取到内容，按确定键重试'
+                                            : '此条件下暂无内容，请调整筛选或返回重试',
+                                    onRetry: failed ? widget.refresh : null,
                                     loadMore: widget.loadMore,
                                     artwork: widget.artwork,
                                     onUp: _header.requestFocus,

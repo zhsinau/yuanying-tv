@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+import 'bounded_http.dart';
 
 class ArtworkFailure implements Exception {
   final String kind;
@@ -167,7 +168,7 @@ class PosterCache {
     Object? failure;
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
-        final request = await _client.getUrl(uri).timeout(timeout);
+        final request = await openWithin(_client, uri, timeout);
         if (uri.host.endsWith('doubanio.com')) {
           request.headers.set('Referer', 'https://movie.douban.com/');
         } else if (uri.host.endsWith('hdslb.com')) {
@@ -175,7 +176,7 @@ class PosterCache {
         }
         request.headers
             .set(HttpHeaders.acceptHeader, 'image/jpeg,image/png,image/webp');
-        final response = await request.close().timeout(timeout);
+        final response = await answerWithin(request, timeout);
         if (response.statusCode != 200) {
           await response.drain<void>().timeout(timeout);
           throw ArtworkFailure('http_${response.statusCode}');

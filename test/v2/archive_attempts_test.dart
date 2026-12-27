@@ -276,6 +276,8 @@ void main() {
     a.saved.clear();
     await expectLater(run(a,m),throwsA(isA<PlaybackFailure>().having((e)=>e.kind,'kind','ARCHIVE_SAVED_GONE')));
     expect(a.saves,1);
+    // Attempts are numbered by the clock, which may not have moved on yet here.
+    await Future<void>.delayed(const Duration(milliseconds:50));
     expect(await run(a,m),isNotEmpty);expect(a.saves,2);expect(a.extracts,1);
   });
   test('concurrent repeated click cannot submit duplicate tasks',() async {

@@ -1,5 +1,6 @@
 import '../playback/playback_priority.dart';
 import '../playback/pansou.dart';
+import 'bounded_http.dart';
 import 'daily_refresh_policy.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -215,7 +216,9 @@ class ContentFeed extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> select(FeedRequest value) async {
+  /// [asked]: someone chose this and is waiting for it, so earlier failures do
+  /// not hold it back the way they hold back automatic updates.
+  Future<void> select(FeedRequest value, {bool asked = false}) async {
     if (value.key == request.key && items.isNotEmpty) {
       await refresh();
       return;
@@ -231,7 +234,7 @@ class ContentFeed extends ChangeNotifier {
     error = null;
     updatedAt = null;
     _notify();
-    await refresh();
+    await _load(reset: true, asked: asked);
   }
 
   Future<void> refresh({bool force = false}) =>
@@ -268,7 +271,7 @@ class ContentFeed extends ChangeNotifier {
         .writeEncoded(api.provider, value.key, header, texts);
   }
 
-  Future<void> _load({required bool reset, bool force = false, bool renew = false}) async {
+  Future<void> _load({required bool reset, bool force = false, bool renew = false, bool asked = false}) async {
     if (_disposed || !enabled) return;
     if (loading) {
       if (force && queueForcedRefresh) _queuedForce = true;
@@ -325,7 +328,7 @@ class ContentFeed extends ChangeNotifier {
         final attempt =
             await storage.read(api.provider, '_attempt:${selected.key}');
         if (!current()) return;
-        if (attempt?['day'] == today) {
+        if (attempt?['day'] == today && !asked) {
           error = '今日更新未成功，请手动重试';
           return;
         }
@@ -333,7 +336,7 @@ class ContentFeed extends ChangeNotifier {
       if (_calendarDaily && reset) {
         dailyState=await storage.read('${api.provider}-daily-state-v1', '_daily_state:${selected.key}');
         if(!current()) return;
-        if(!force && dailyState?['day']==today) {
+        if(!force && !asked && dailyState?['day']==today) {
           final count=dailyState?['failures'] as int? ?? 0;
           final retry=DateTime.tryParse(dailyState?['retryAt'] as String? ?? '');
           if(count>=3 || (retry!=null && clock().toUtc().isBefore(retry))) {
@@ -342,7 +345,7 @@ class ContentFeed extends ChangeNotifier {
         }
       }
       if(_calendarDaily && dailyState?['day'] != today) {_retryAfter=null;_failures=0;}
-      if (!force && _retryAfter != null && clock().isBefore(_retryAfter!)) {
+      if (!force && !asked && _retryAfter != null && clock().isBefore(_retryAfter!)) {
         error = '稍后重试';
         return;
       }
@@ -460,11 +463,10 @@ class PublicJsonClient {
   static Future<Map<String, dynamic>> _offThread(Uint8List data) =>
       Isolate.run(() => _decode(data));
   Future<Map<String, dynamic>> get(Uri uri, {required String referer}) async {
-    final request =
-        await client.getUrl(uri).timeout(const Duration(seconds: 10));
+    final request = await openWithin(client, uri, const Duration(seconds: 10));
     request.headers.set('Referer', referer);
     request.headers.set('Accept', 'application/json');
-    final response = await request.close().timeout(const Duration(seconds: 10));
+    final response = await answerWithin(request, const Duration(seconds: 10));
     if (response.statusCode != 200) {
       await response.drain<void>();
       throw HttpException('HTTP ${response.statusCode}');

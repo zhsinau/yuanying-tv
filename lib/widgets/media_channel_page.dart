@@ -75,6 +75,7 @@ class MediaChannelPageState extends State<MediaChannelPage> {
                 renewMore: feed.renewMore,
                 hasMore: () => feed.hasMore,
                 loading: () => feed.loading,
+                error: () => feed.items.isEmpty ? feed.error : null,
                 loadMore: feed.loadMore,
                 onOpen: _open,
                 filter: _filter,
@@ -195,7 +196,7 @@ class MediaChannelPageState extends State<MediaChannelPage> {
     _filters = value;
     unawaited(
         context.read<DiscoveryHub>().saveFilters('v2-${widget.type}', value));
-    unawaited(_all!.select(FeedRequest('filters', {'type': _label, ...value})));
+    unawaited(_all!.select(FeedRequest('filters', {'type': _label, ...value}), asked: true));
     if (openAll) {
       await _showAll();
     } else if (ModalRoute.of(context)?.isCurrent == true) {
@@ -289,6 +290,8 @@ class MediaChannelPageState extends State<MediaChannelPage> {
                     primarySourceItems(_categoryRows(full: true)[index].$2),
                 hasMore: () => feeds.any((f) => f.hasMore),
                 loading: () => feeds.any((f) => f.loading),
+                error: () => _categoryRows(full: true)[index].$2.isNotEmpty ? null
+                    : _scope(index).map((f) => f.error).nonNulls.firstOrNull,
                 loadMore: () async {
                   await Future.wait(
                       feeds.where((f) => f.hasMore).map((f) => f.loadMore()));

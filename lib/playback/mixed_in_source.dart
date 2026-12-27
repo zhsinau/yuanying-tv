@@ -13,34 +13,27 @@ import 'smart_preparation.dart';
 ///
 /// Returns true for another show, false for a folder that fits; a folder that
 /// cannot be judged is absent.
+///
+/// This runs on the UI thread several times while a page opens, with hundreds
+/// of folders for a popular show, so the work must stay close to the number of
+/// files: what an episode's other copies agree on is worked out once per
+/// distinct length and once per share, not once per file.
 Map<String, bool> mixedInSources(Iterable<SmartCandidate> input) {
   const same = 5, apart = 60;
-  final bySlot = <String, List<SmartCandidate>>{}, bySource = <String, Map<String, SmartCandidate>>{};
+  final bySlot = <String, _Lengths>{}, bySource = <String, Map<String, SmartCandidate>>{};
   final seen = <String>{};
   for (final c in input) {
     if (c.seconds < 300 || !seen.add('${c.source}:${c.file}:${c.slot}')) continue;
-    bySlot.putIfAbsent(c.slot, () => []).add(c);
+    bySlot.putIfAbsent(c.slot, () => _Lengths(same, apart)).add(c.seconds, c.source.split(':').first);
     bySource.putIfAbsent(c.source, () => {}).putIfAbsent(c.slot, () => c);
   }
-  String share(SmartCandidate c) => c.source.split(':').first;
   final out = <String, bool>{};
   for (final entry in bySource.entries) {
     final own = entry.key.split(':').first;
     final differences = <int>[], ratios = <double>[];
     for (final row in entry.value.entries) {
-      final length = row.value.seconds, all = bySlot[row.key]!;
-      Set<String> agreeing(int seconds) =>
-          {for (final c in all) if ((c.seconds - seconds).abs() <= same) share(c)};
-      var usual = 0;
-      var support = const <String>{};
-      for (final c in all) {
-        if (share(c) == own) continue;
-        final shares = agreeing(c.seconds)..remove(own);
-        if (shares.length > support.length) { support = shares; usual = c.seconds; }
-      }
-      if (support.length < 2) continue;
-      final rivals = all.where((c) => (c.seconds - usual).abs() > apart);
-      if (rivals.any((c) => support.length < 2 * agreeing(c.seconds).length)) continue;
+      final length = row.value.seconds, usual = bySlot[row.key]!.usualFor(own);
+      if (usual == null) continue;
       differences.add(length - usual);
       ratios.add((length - usual).abs() / usual);
     }
@@ -53,6 +46,46 @@ Map<String, bool> mixedInSources(Iterable<SmartCandidate> input) {
         (off.any((d) => d > 0) && off.any((d) => d < 0) || ratios[ratios.length ~/ 2] >= .25);
   }
   return out;
+}
+
+/// The lengths one episode has in all shares.
+class _Lengths {
+  final int same, apart;
+  _Lengths(this.same, this.apart);
+  final _shares = <int, Set<String>>{}, _agreeing = <int, Set<String>>{};
+  final _usual = <String, int?>{};
+  // Of equally common lengths the one seen first counts: per length the first
+  // share that has it and when, and when another share had it too.
+  final _first = <int, (String, int)>{}, _other = <int, int>{};
+  var _count = 0;
+
+  void add(int seconds, String share) {
+    _count++;
+    _shares.putIfAbsent(seconds, () => {}).add(share);
+    if (_first.putIfAbsent(seconds, () => (share, _count)).$1 != share) _other.putIfAbsent(seconds, () => _count);
+  }
+
+  Set<String> _agree(int seconds) => _agreeing[seconds] ??= {
+    for (var s = seconds - same; s <= seconds + same; s++) ...?_shares[s],
+  };
+
+  /// The length the shares other than [own] agree on, or null when fewer than
+  /// two do or another length has more than half as many behind it.
+  int? usualFor(String own) => _usual.putIfAbsent(own, () {
+    var usual = 0, support = 0, seen = 0;
+    for (final seconds in _shares.keys) {
+      final (share, at) = _first[seconds]!;
+      final when = share == own ? _other[seconds] : at;
+      if (when == null) continue;
+      final all = _agree(seconds), count = all.length - (all.contains(own) ? 1 : 0);
+      if (count > support || count == support && when < seen) { support = count; usual = seconds; seen = when; }
+    }
+    if (support < 2) return null;
+    for (final seconds in _shares.keys) {
+      if ((seconds - usual).abs() > apart && support < 2 * _agree(seconds).length) return null;
+    }
+    return usual;
+  });
 }
 
 /// Series still airing: which folders hold episodes that cannot be out yet.

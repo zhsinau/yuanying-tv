@@ -20,6 +20,7 @@ import 'playback_diagnostic.dart';
 import 'playback_diagnostic_export.dart';
 import 'dart:async';
 import 'dart:io';
+import 'package:flauncher/playback/quiet_moment.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -50,6 +51,8 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
   final serialTransfers = <String, SerialTransferBatch>{};
   Timer? _smartTrimTimer;
   static const retainedIdleWorks=4;
+  /// Reading a saved series back takes a while on a TV; it waits for a pause.
+  final quiet=QuietMoment();
   void scheduleSmartTrim() {
     if(_disposed || _smartTrimTimer!=null)return;
     _smartTrimTimer=Timer(Duration.zero,() { _smartTrimTimer=null; trimSmartPreparations(); });
@@ -246,6 +249,7 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
       : movieSources = movieSources ?? FrozenMovieSources() {
     SourceHealthStore.shared = sourceHealth;
     WidgetsBinding.instance.addObserver(this);
+    quiet.start();
     if (PlaybackDiagnosticExport.compiledEnabled) {
       _diagnosticExport = PlaybackDiagnosticExport(
           getApplicationSupportDirectory()
@@ -339,6 +343,8 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
         final profile=row['profile'] as String;
         final content=resolveBoundSerialContent(incoming,EpisodeBindingStore(preferences,profile:profile),watch);
         final key='$profile:${content.key}';
+        await quiet.wait();
+        if(_disposed)return;
         final smart=smartPreparations.putIfAbsent(key,()=>SmartPreparationService(this,content,EpisodeBindingStore(preferences,profile:profile)));
         await smart.restore();
         yield (key, smart);
@@ -346,19 +352,28 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
       finally {trimSmartPreparations();}
     }
   }
+  /// Reads the plans that stay in memory anyway ahead of their page being
+  /// opened, one at a time and only while nobody is using the remote.
   Future<void> restoreSmartPreparationPlans() async {
     try {
       final index=jsonDecode(preferences.getString('smart.prepare.index')??'{}') as Map;
       if(index.isEmpty)return;
       final account=await quark.workspaceAccount();if(account==null||_disposed)return;
+      final plans=<String,(ContentItem,String)>{};
       for(final row in index.values.whereType<Map>()) {
-        if(row['account']!=account||_disposed)continue;
+        if(row['account']!=account)continue;
         final incoming=ContentItem.fromJson(Map<String,dynamic>.from(row['content']));
         // Movies use the sealed 9016 flow; never resume obsolete smart movie plans.
         if(incoming.contentType=='movie')continue;
         final profile=row['profile'] as String;
         final content=resolveBoundSerialContent(incoming,EpisodeBindingStore(preferences,profile:profile),watch);
-        final smart=smartPreparations.putIfAbsent('$profile:${content.key}',()=>SmartPreparationService(this,content,EpisodeBindingStore(preferences,profile:profile)));
+        plans['$profile:${content.key}']=(content,profile);
+      }
+      for(final e in plans.entries.skip(math.max(0,plans.length-retainedIdleWorks))) {
+        await quiet.wait();
+        if(_disposed)return;
+        final (content,profile)=e.value;
+        final smart=smartPreparations.putIfAbsent(e.key,()=>SmartPreparationService(this,content,EpisodeBindingStore(preferences,profile:profile)));
         await smart.restore();
         trimSmartPreparations();
       }
@@ -782,6 +797,7 @@ class PlaybackController extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _watchTimer?.cancel();
     _smartRestoreTimer?.cancel();
+    quiet.dispose();
     _watchProbe?.cancel();
     _resolving?.cancel();
     releases.dispose();
